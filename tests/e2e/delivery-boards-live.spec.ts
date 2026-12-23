@@ -14,6 +14,7 @@ const returns = (over: Record<string, unknown> = {}) => ({
   why, who: [{ side: "CUSTOMER", count: 38, sharePercent: 95 }, { side: "STORE", count: 2, sharePercent: 5 }, { side: "COURIER", count: 0, sharePercent: 0 }, { side: "UNKNOWN", count: 0, sharePercent: 0 }],
   cost: { total: 2400, knownTotal: 2400, perReturn: 60, returnsWithBothFees: 40, returns: 40 },
   areas: { storeReturnRate: 20, minParcels: 10, hiddenForTooFewParcels: 3, rows: [{ area: "Delta", parcels: 30, returned: 9, returnRate: 30, previousReturnRate: 25, vsStore: 10 }, { area: "Cairo", parcels: 80, returned: 12, returnRate: 15, previousReturnRate: null, vsStore: -5 }] },
+  districts: { storeReturnRate: 20, minParcels: 10, hiddenForTooFewParcels: 1, rows: [{ area: "Cairo, Nasr City", parcels: 20, returned: 5, returnRate: 25, previousReturnRate: null, vsStore: 5 }] },
   drivers: { state: "NOT_AVAILABLE", reason: "The courier driver is not stored yet, so returns cannot be ranked by driver." }, mayBeIncomplete: false, ...over,
 });
 const noReturns = { courierConnected: false, note: "Connect a courier to see why parcels come back." };
@@ -91,8 +92,9 @@ test("returns: the rate against the previous period, the reasons, who, the cost 
   const areas = board.getByTestId("returns-areas");
   await expect(areas.locator("li").first()).toContainText("Delta");
   await expect(areas.locator("li").first()).toContainText("+10 pts against the store");
-  await expect(areas).toContainText("3 areas have too few parcels to judge (under 10)");
-  await expect(board.getByTestId("returns-drivers")).toHaveCount(0);
+  await expect(areas).toContainText("3 cities have too few parcels to judge (under 10)");
+  await expect(board.getByTestId("returns-districts").locator("li")).toContainText(["Cairo, Nasr City"]);
+  await expect(board.getByTestId("returns-drivers")).toContainText("By driver: not available.");
 });
 
 test("an Unknown return cost stays Unknown, never the smaller known part as a total", async ({ page }) => {

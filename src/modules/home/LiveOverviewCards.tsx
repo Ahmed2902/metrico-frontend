@@ -29,7 +29,7 @@ const pct = (n: number) => `${Number(n.toFixed(1))}%`;
 const SIGN: Record<BreakdownLine["kind"], string> = { add: "+", subtract: "−", memo: "·", total: "=" };
 
 /* One read of the overview endpoint feeds every card below, so the cards share a loading and error state. */
-export function LiveOverviewCards({ storeId, currency }: { storeId: string; currency: string }) {
+export function LiveOverviewCards({ storeId, currency, ranked = true }: { storeId: string; currency: string; /** False where the layout above already lists top products and returns by city. */ ranked?: boolean }) {
   const { filters, timeZone } = useSharedFilters();
   const { data, error, retry } = useRead<Overview>(() => getOverview(storeId, { from: filters.from, to: filters.to }), [storeId, filters.from, filters.to]);
   const top = useRead(() => getTopSkus(storeId, { from: filters.from, to: filters.to }), [storeId, filters.from, filters.to]);
@@ -84,7 +84,7 @@ export function LiveOverviewCards({ storeId, currency }: { storeId: string; curr
         </Card>
       </div>
 
-      <div className="mx-grid mx-grid-2">
+      {ranked ? <div className="mx-grid mx-grid-2">
         {data.rtoByCity && data.rtoByCity.state === "AVAILABLE" ? (
           <Card title="RTO by city">
             <ol className="mx-plain mx-ranked" data-testid="rto-by-city" aria-label="Return rate by city">
@@ -102,7 +102,7 @@ export function LiveOverviewCards({ storeId, currency }: { storeId: string; curr
               : <ol className="mx-plain mx-ranked" aria-label="Top products by revenue">{top.data.items.map((i: TopSku) => <li key={i.rank} data-rank={i.rank}><span>{i.title}</span> <strong>{i.revenue === null ? "—" : `${top.data!.currency} ${Math.round(i.revenue).toLocaleString("en-US")}`}</strong> <span className="mx-note">{i.units.toLocaleString("en-US")} units</span></li>)}</ol>}
           </div>
         </Card>
-      </div>
+      </div> : null}
 
       {data.monthSoFar?.cumulative && data.monthSoFar.cumulative.length > 1 ? (
         <Card title="Month so far" money>

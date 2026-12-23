@@ -776,8 +776,8 @@ test('Products board: chip counts match the rows, summary cards carry the shared
     assert.ok(Math.abs(b.netSales.value - sum) < 1);
     assert.equal(b.coverage.known, data.items.filter((p) => p.cogs.kind !== 'unknown').length);
     assert.ok(b.coverage.known < b.coverage.total, 'the demo has a product without a cost');
-    // Sales with no campaign tag are not tracked yet: Unknown, never 0.
-    assert.equal(b.adSales.noTag.value, null);
+    // Every sample ad link carries a campaign tag, so none of its sales are without one.
+    assert.equal(b.adSales.noTag.value, 0);
     assert.equal(b.discounts.buyers, null);
     assert.equal(b.discounts.given.goodWhen, 'down');
     assert.ok(b.discounts.marginWith.value !== null && b.discounts.marginWithout.value !== null);
@@ -842,7 +842,11 @@ test('Funnel board: step percentages use the funnel read\'s denominators, channe
     assert.equal(b.channels.flatMap((g) => g.sources).length, data.funnel.bySource.length);
     assert.ok(b.channels.some((g) => g.sources.some((x) => x.tooFew)), `${scenario}: a small source is marked ${JSON.stringify(b.channels.map((g) => g.sources.map((x) => [x.label, x.sessions])))}`);
     assert.equal(b.cancelled, null);
-    assert.equal(b.campaigns, null);
+    // The sample campaigns split the ad channels' visits, so they add up to them.
+    const paidVisits = data.funnel.bySource.filter((x) => ['Meta', 'TikTok', 'Google Ads'].includes(x.label)).reduce((s, x) => s + x.sessions, 0);
+    assert.equal(b.campaigns.items.reduce((s, x) => s + x.visits, 0), paidVisits);
+    assert.equal(b.campaigns.taggedVisits, paidVisits);
+    assert.ok(b.campaigns.items.every((x) => x.visits >= x.carts && x.carts >= x.orders));
     assert.equal(b.afterOrder === null, scenario !== 'bosta');
   }
   const bosta = (await createDemoClient('bosta', TODAY).trackingDetail(range)).data.board.afterOrder;

@@ -157,7 +157,8 @@ export function buildProductsBoard(w: DemoWorld, scenario: Scenario, range: Rang
     adSales: {
       matched: metric(sumOf(matchedOrders), sumOf(prevMatched), "up", ["SHOPIFY", "META", "TIKTOK", "GOOGLE_ADS"]),
       mismatched: metric(sumOf(paid) - sumOf(matchedOrders), sumOf(prevPaid) - sumOf(prevMatched), "down", ["SHOPIFY", "META", "TIKTOK", "GOOGLE_ADS"]),
-      noTag: buildMetric({ value: null, previous: null, goodWhen: "up", sources: ["SHOPIFY"] }),
+      // Every sample ad link carries its campaign tag.
+      noTag: buildMetric({ value: 0, previous: null, goodWhen: "down", sources: ["SHOPIFY"] }),
       byProduct: [...byProduct.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, v]) => ({ id, title: titleOf(id), metric: buildMetric({ value: Math.round(v), previous: null, goodWhen: "up", sources: ["SHOPIFY"] }) })),
     },
     advertisedStock: stock.map((p) => ({ id: p.id, title: p.title, daysOfCover: buildMetric({ value: Math.round(numOf(p.daysOfCover)!), previous: null, goodWhen: "up", sources: ["SHOPIFY"] }), adSpend: numOf(p.mappedAdSpend) === null ? buildMetric({ value: null, previous: null, goodWhen: "up", sources: [] }) : buildMetric({ value: Math.round(numOf(p.mappedAdSpend)!), previous: null, goodWhen: "up", sources: ["META", "TIKTOK", "GOOGLE_ADS"] }) })),

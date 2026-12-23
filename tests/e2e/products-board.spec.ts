@@ -23,7 +23,7 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       await expect(summary.getByTestId("products-net-sales").getByRole("progressbar")).toHaveAttribute("aria-label", /\d+ of \d+ products have a cost/);
       expect(await summary.getByTestId("products-top").locator("li").count()).toBeLessThanOrEqual(5);
       await expect(summary.getByTestId("products-ad-sales")).toContainText("Matched to a campaign");
-      await expect(summary.getByTestId("products-ad-sales").locator("li[data-part='no-tag']")).toContainText("Not tracked yet");
+      await expect(summary.getByTestId("products-ad-sales").locator("li[data-part='no-tag']")).toContainText("EGP 0");
       expect(await summary.getByTestId("products-ad-stock").locator("li").count()).toBeLessThanOrEqual(5);
       const card = summary.getByRole("heading", { name: "Discounts" }).locator("xpath=ancestor::section[1]");
       await expect(card.getByRole("tab")).toHaveText(["Cost", "With vs without", "Discount buyers"]);

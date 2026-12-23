@@ -66,3 +66,8 @@
 /* Recommendations beside the products: one tile per finding. */
 .mx-home-new .mx-finding-list, .mx-home-new .mx-top-recs { display: grid; gap: 8px; margin: 0; padding: 8px 12px 14px; list-style: none; }
 .mx-home-new .mx-finding-list > li, .mx-home-new .mx-top-recs > li { padding: 11px 13px; border: 0; border-radius: 13px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
+.mx-home-chansales { display: grid; gap: 4px; margin: var(--mx-space-3) 0 0; font: 400 var(--mx-text-sm)/1.3 var(--mx-font); }
+.mx-home-chansales li { display: flex; justify-content: space-between; gap: 8px; color: var(--mx-text-secondary); }
+.mx-home-chansales strong { color: var(--mx-text); font-variant-numeric: tabular-nums; }
+.mx-pvs-home { display: grid; gap: var(--mx-space-3); margin: 0; }
+.mx-pvs-home li { display: grid; gap: 4px; }

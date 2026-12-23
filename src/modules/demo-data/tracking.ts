@@ -4,7 +4,7 @@ import { addDays, eachDay, type DemoOrder, type DemoWorld } from "./world";
 import { inRange, ordersIn } from "./aggregate";
 import { build as buildMetric, previousRange } from "./home-metrics";
 import type { DeviceBreakdown, DeviceClass } from "@/modules/tracking/storefront.api";
-import type { Channel, FunnelBoard, Num, Range, SessionDetail, SessionRow, TrackingDetail } from "./types";
+import type { Channel, FunnelBoard, Num, Range, SessionDetail, SessionRow, TrackingDetail, UtmCampaigns } from "./types";
 
 const hash = (text: string) => { let h = 11; for (const ch of text) h = (h * 37 + ch.charCodeAt(0)) >>> 0; return h; };
 const DEVICES = ["Mobile", "Desktop", "Tablet"] as const;
@@ -129,6 +129,23 @@ const GROUPS: { key: string; label: string; sources: string[] }[] = [
   { key: "free", label: "Organic and direct", sources: ["Organic", "Direct"] },
 ];
 
+/** Sample UTM campaigns: each ad channel's visits shared between its campaigns by their usual spend, so they add up to the channel's visits. */
+function utmCampaigns(w: DemoWorld, detail: TrackingDetail): UtmCampaigns {
+  const SOURCE = { Meta: ["meta", "facebook", "paid_social"], TikTok: ["tiktok", "tiktok", "paid_social"], "Google Ads": ["google", "google", "cpc"] } as const;
+  const items = Object.entries(SOURCE).flatMap(([label, [channel, source, medium]]) => {
+    const row = detail.funnel.bySource.find((r) => r.label === label);
+    const list = w.campaigns.filter((c) => c.channel === channel);
+    const spend = list.reduce((s, c) => s + c.baseSpend, 0);
+    if (!row || spend === 0) return [];
+    const left = { visits: row.sessions, carts: row.addToCart, orders: row.purchases };
+    return list.map((c, i) => {
+      const part = (key: keyof typeof left, whole: number) => { const n = i === list.length - 1 ? left[key] : Math.min(left[key], Math.round((whole * c.baseSpend) / spend)); left[key] -= n; return n; };
+      return { campaign: c.id.replace(/^c-/, "").replace(/-/g, "_"), source, medium, visits: part("visits", row.sessions), carts: part("carts", row.addToCart), orders: part("orders", row.purchases) };
+    });
+  }).sort((a, b) => b.visits - a.visits);
+  return { taggedVisits: items.reduce((s, c) => s + c.visits, 0), totalVisits: detail.funnel.total.sessions, campaigns: items.length, items };
+}
+
 /* The store funnel as numbers in the shared shape. Step percentages use the funnel read's denominators (cart over visits, checkout over carts, orders over checkouts). The
    previous period is the same number of days before the range; unfinished checkouts are the checkouts that did not become orders, valued at the average order. */
 export function buildFunnelBoard(w: DemoWorld, range: Range, detail: TrackingDetail): FunnelBoard {
@@ -189,6 +206,6 @@ export function buildFunnelBoard(w: DemoWorld, range: Range, detail: TrackingDet
       minutesPerVisit: m(mean(sessions.map((s) => s.durationMinutes)), mean(sessionsPrev.map((s) => s.durationMinutes))),
       pagesPerVisit: m(mean(sessions.map((s) => s.steps)), mean(sessionsPrev.map((s) => s.steps))),
     },
-    campaigns: null,
+    campaigns: utmCampaigns(w, detail),
   };
 }

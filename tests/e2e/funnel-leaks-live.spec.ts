@@ -21,10 +21,10 @@ const st = { sessions: 200, productViewSessions: 120, addToCartSessions: 30, car
 const rt = { viewToCart: 0.25, cartToCheckout: 0.4, checkoutToPurchase: 0.5, sessionToPurchase: 0.03, checkoutDropOff: 0.5 };
 const funnelBase = { contractVersion: "1", range: { from: "2026-11-29", to: "2026-12-05", timezone: "UTC", days: 7 }, totals: { ...st, rates: rt }, byDay: [{ date: "2026-12-03", ...st, rates: rt }], bySource: [], byDevice: { state: "NOT_CAPTURED", reason: "n" }, purchases: { shopifyOrders: 10, ordersWithSession: 6, ordersWithoutSession: 4, funnelPurchases: 6, boundaryDifference: 0, coverage: 0.6, explanation: "x" }, notes: ["n"] };
 
-async function open(page: Page, l: unknown, c: unknown) {
+async function open(page: Page, l: unknown, c: unknown, extra: Record<string, unknown> = {}) {
   await setupApproved(page, {
     [`GET ${scope}/tracking/funnel`]: { json: funnelBase }, [`GET ${scope}/tracking/sessions`]: { json: { contractVersion: "1", range: { from: "2026-11-29", to: "2026-12-05" }, items: [], pagination: { page: 1, limit: 20, total: 0 }, notes: [] } },
-    [`GET ${scope}/tracking/funnel/leaks`]: { json: l }, [`GET ${scope}/orders/cancelled`]: { json: c },
+    [`GET ${scope}/tracking/funnel/leaks`]: { json: l }, [`GET ${scope}/orders/cancelled`]: { json: c }, ...extra,
   } as never);
   await page.goto("/app/tracking");
   await goLive(page);
@@ -90,4 +90,15 @@ test("each block is on the page once", async ({ page }) => {
   await expect(page.getByTestId("storefront-live").getByTestId("storefront-note")).toBeVisible();
   for (const name of ["Where you lose orders", "Channel by step"]) await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(1);
   await expect(page.getByText(/^Unfinished checkouts/)).toHaveCount(1);
+});
+
+test("the top UTM campaigns are listed with their visits and orders, and no tag at all is said in words", async ({ page }) => {
+  const utm = (items: unknown[], taggedSessions: number) => ({ json: { ...funnelBase, utmCampaigns: { taggedSessions, totalSessions: 200, campaigns: items.length, items } } });
+  await open(page, leaks(), cancelled(), { [`GET ${scope}/tracking/funnel`]: utm([{ campaign: "eid_sale", source: "facebook", medium: "cpc", sessions: 90, addToCartSessions: 14, checkoutStartedSessions: 6, purchaseSessions: 3 }, { campaign: "winter", source: null, medium: null, sessions: 20, addToCartSessions: 2, checkoutStartedSessions: 0, purchaseSessions: 0 }], 110) });
+  const list = page.getByTestId("funnel-campaigns");
+  await expect(list.locator("tr[data-campaign='eid_sale'] td")).toHaveText(["facebook / cpc", "90", "14", "3"]);
+  await expect(list.locator("tr[data-campaign='winter'] td").first()).toHaveText("Not tagged");
+  await expect(list).toContainText("110 of 200 visits carry a campaign tag.");
+  await open(page, leaks(), cancelled(), { [`GET ${scope}/tracking/funnel`]: utm([], 0) });
+  await expect(page.getByTestId("funnel-campaigns")).toContainText("No visit in these dates came from a link with a campaign tag");
 });
