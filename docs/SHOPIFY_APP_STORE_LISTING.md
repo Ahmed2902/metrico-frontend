@@ -148,9 +148,8 @@ Add the test advertiser sign-in and the support contact in Shopify's own credent
 
 ## Open points before submitting
 
-1. **Customer data request exports have no screen.** The privacy page tells store owners to download them from Connections, but that panel is not shown in the app. Put the panel back, or change the privacy page, before review.
-2. Two plan prices have to be set in the Partner Dashboard, matching the table above.
-3. The icon, support contact and test advertiser account are still needed.
-4. The screencast has to be recorded on the live app.
+1. Two plan prices have to be set in the Partner Dashboard, matching the table above.
+2. The icon, support contact and test advertiser account are still needed.
+3. The screencast has to be recorded on the live app.
 
 Sources: [listing best practices](https://shopify.dev/docs/apps/launch/shopify-app-store/best-practices), [requirements](https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements). Account setup and reviewer instructions are in the backend companion PR.

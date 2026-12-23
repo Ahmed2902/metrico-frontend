@@ -31,3 +31,7 @@
 .mx-step-summary { font-weight: 400; color: var(--mx-text-secondary, #5b6573); }
 .mx-step-state { flex-shrink: 0; font-size: var(--mx-text-xs, .78rem); color: var(--mx-text-secondary, #5b6573); }
 .mx-step-body { display: flex; flex-direction: column; gap: var(--mx-space-3, 12px); padding: 0 var(--mx-space-3, 12px) var(--mx-space-3, 12px); min-width: 0; }
+.mx-privacy-list { display: grid; }
+.mx-privacy-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 0; border-block-end: 1px solid var(--mx-border); }
+.mx-privacy-list li:last-child { border: 0; }
+.mx-privacy-list li > span { display: grid; gap: 2px; font-size: var(--mx-text-sm, .9rem); }

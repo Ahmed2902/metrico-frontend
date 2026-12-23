@@ -161,7 +161,7 @@ test("member access stays read-only and never calls Owner/Admin operational endp
   await expect(page.getByText("Only store owners and admins can enable tracking.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect Meta Ads" })).toHaveCount(0);
   await expect(page.getByText("Pixel worker and ingestion state")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Review requests" })).toHaveCount(0);
+  await expect(page.getByTestId("privacy-requests")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^(Connect TikTok|Connect Google Ads|Connect Meta)$/ })).toHaveCount(0);
   expect(privilegedReads).toBe(0);
 });

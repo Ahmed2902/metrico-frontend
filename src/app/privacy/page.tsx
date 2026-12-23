@@ -97,7 +97,7 @@ export default function PrivacyPage() {
         <p>
           Metrico processes Shopify customer data-request and redaction
           notifications. Store owners can retrieve completed request exports
-          from the Shopify privacy requests panel in Connections. Uninstalling
+          from the Customer data requests panel in Connections. Uninstalling
           stops Metrico access, revokes stored Shopify credentials and disables
           purchase sharing. A subsequent Shopify shop-redaction notification
           removes the store data held by Metrico. Requests concerning backups or
