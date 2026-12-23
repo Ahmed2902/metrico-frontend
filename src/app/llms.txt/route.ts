@@ -17,6 +17,7 @@ export function GET() {
     `- [Demo with sample data](${base}/#demo)`,
     `- [Pricing](${base}/#pricing)`,
     `- [FAQ](${base}/#faq)`,
+    `- [Free profit and break-even ROAS calculator](${base}/profit-calculator), also in [Arabic](${base}/ar/profit-calculator)`,
     `- [Install on the Shopify App Store](${SHOPIFY_LISTING_URL})`,
     `- [Security](${base}/security)`,
     `- [Privacy](${base}/privacy)`,

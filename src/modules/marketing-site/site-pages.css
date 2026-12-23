@@ -1,0 +1,68 @@
+/* Marketing pages beside the landing page (calculator, Arabic pages). They use the landing page's tokens; nothing here changes the landing page. */
+.mp-page { min-height: 100svh; }
+.mp-body { display: grid; gap: 3.5rem; padding-block: 3rem 5rem; }
+.mp-head { display: grid; gap: 0.75rem; max-width: 46rem; }
+.mp-head h1 { font-size: clamp(2.25rem, 6vw, 3.5rem); line-height: 1.15; font-weight: 500; letter-spacing: -0.04em; text-wrap: balance; padding-block-end: 0.1em; }
+.mp-card { min-width: 0; padding: 1.25rem; border: 1px solid var(--lp-line); border-radius: var(--lp-r5); background: var(--lp-surface); }
+.mp-calc { display: grid; gap: 1.25rem; align-items: start; }
+.mp-calc > * { min-width: 0; }
+.mp-calc form { display: grid; gap: 1.5rem; }
+.mp-calc-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mp-calc fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.mp-calc legend, .mp-result h3 { padding: 0; margin-block-end: 0.875rem; font-size: 15px; font-weight: 600; }
+.mp-fields { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: start; }
+.mp-field { display: grid; gap: 6px; font-size: 14px; }
+.mp-field-inline { grid-auto-flow: column; align-items: center; gap: 10px; }
+.mp-field small, .mp-figures small { font-size: 13px; line-height: 1.5; color: var(--lp-text-3); }
+.mp-field input, .mp-field select { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--lp-line-strong); border-radius: var(--lp-r3); background: #000; color: var(--lp-text); font-size: 16px; font-variant-numeric: tabular-nums; }
+.mp-page[dir="rtl"] .mp-field input { text-align: right; }
+.mp-link { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--lp-text-2); font-size: 14px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.mp-link:hover { color: var(--lp-text); }
+.mp-note { font-size: 14px; line-height: 1.6; color: var(--lp-text-2); }
+.mp-warn { padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--lp-amber) 35%, transparent); border-radius: var(--lp-r3); background: color-mix(in srgb, var(--lp-amber) 10%, transparent); color: var(--lp-amber); font-size: 14px; line-height: 1.6; }
+.mp-result { display: grid; gap: 1.25rem; }
+.mp-result h2, .mp-cta h2, .mp-how h2 { font-size: 1.375rem; font-weight: 600; line-height: 1.4; }
+.mp-result h3 { margin: 0.5rem 0 -0.5rem; }
+.mp-figures { display: grid; gap: 1px; margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); border: 1px solid var(--lp-line); border-radius: var(--lp-r4); overflow: hidden; }
+.mp-figures > div { display: grid; gap: 4px; align-content: start; padding: 1rem; outline: 1px solid var(--lp-line); }
+.mp-figures > [data-main] { grid-column: 1 / -1; background: var(--lp-raised); }
+.mp-figures > div:last-child:nth-child(even) { grid-column: 1 / -1; }
+.mp-figures dt { font-size: 14px; color: var(--lp-text-2); }
+.mp-figures dd { margin: 0; font-size: 1.625rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mp-figures [data-main] dd { font-size: 2.75rem; line-height: 1.15; }
+.mp-figures dd[data-negative] { color: var(--lp-red); }
+.mp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mp-table th, .mp-table td { padding: 10px 0; border-block-end: 1px solid var(--lp-line); font-weight: 400; text-align: start; }
+.mp-table th { color: var(--lp-text-2); }
+.mp-table td { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mp-table [data-loss] td { color: var(--lp-red); }
+.mp-table [data-total] :is(th, td) { border: 0; color: var(--lp-text); font-weight: 600; }
+.mp-how { display: grid; gap: 1.5rem; }
+.mp-how > div { display: grid; gap: 1.75rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); }
+.mp-how h3 { font-size: 1rem; font-weight: 600; margin-block-end: 0.5rem; }
+.mp-how p, .mp-cta p { font-size: 15px; line-height: 1.7; color: var(--lp-text-2); }
+.mp-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem; padding: 1.75rem; }
+.mp-cta > div { display: grid; gap: 0.5rem; max-width: 42rem; }
+.mp-lang-row { display: flex; justify-content: flex-end; padding-block-start: 0.75rem; }
+.mp-lang-row + .mp-body { padding-block-start: 1.5rem; }
+/* These pages end with their own call to action, so the footer does not repeat one. */
+.mp-page .lp-cta { display: none; }
+.mp-lang { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 6px; font-size: 14px; font-weight: 500; color: var(--lp-text-2); }
+.mp-lang:hover { color: var(--lp-text); text-decoration: underline; text-underline-offset: 4px; }
+.mp-nav-end { display: flex; align-items: center; gap: 10px; margin-inline-start: auto; }
+.mp-footer { padding-block: 2rem; border-top: 1px solid var(--lp-line); color: var(--lp-text-3); font-size: 14px; }
+.mp-footer .lp-container, .mp-footer nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.mp-footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lp-text-2); }
+.mp-footer a:hover { color: var(--lp-text); }
+@media (min-width: 1024px) {
+  .mp-body { padding-block-start: 5rem; }
+  .mp-calc { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .mp-card { padding: 1.75rem; }
+}
+/* Arabic: its own letters first, no letter spacing (it breaks joined letters), and room for the taller lines. */
+.lp-dark[lang="ar"] { --lp-font: var(--font-public-arabic), var(--font-product), "Segoe UI", Tahoma, sans-serif; --lp-mono: var(--lp-font); line-height: 1.7; }
+.lp-dark[lang="ar"] :is(h1, h2, h3, p, a, button, dt, dd, small, label, legend, th, td) { letter-spacing: 0; }
+.lp-dark[lang="ar"] .mp-head h1 { line-height: 1.4; font-weight: 600; font-size: clamp(2rem, 5.5vw, 3.25rem); }
+.lp-dark[dir="rtl"] { --lp-gradient: linear-gradient(to bottom left, #ffffff 30%, #ffffff80); }
+.mp-page[lang="ar"] [lang="en"] { font-family: var(--font-product), sans-serif; }
+.mp-page [lang="ar"] { font-family: "Segoe UI", Tahoma, sans-serif; }
