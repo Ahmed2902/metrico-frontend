@@ -126,7 +126,10 @@ test("the top of Products also has Sales from ads and Stock on advertised produc
     mapping: { exactMappedAdCount: 0, mappedSpendByMethod: null }, product: { id, shopifyProductId: id, title, status: "ACTIVE" },
     current: { advertising: { spend, providerConversionValue: value }, inventory: { daysCover: cover }, commerce: { contributionBeforeAds: null }, intelligence: { contributionAfterAds: null } },
   });
-  await open(page, { [`GET ${scope}/analytics/product-ads/unified`]: { json: { summary: { currency: "USD", current: { reconciliation: null }, limitations: [] }, items: [adItem("a1", "Linen Shirt", 800, 3000, 9), adItem("a2", "Wool Scarf", 500, null, null)], pagination: { page: 1, limit: 50, total: 2, totalPages: 1 } } } });
+  const LOADED = "6f9619ff-8b86-4d11-b42d-00c04fc964ff";
+  await open(page, { [`GET ${scope}/analytics/products/leaderboard`]: { json: { ...listFor(null), items: [item("a1", "Linen Shirt", ["SELLING"], { product: { id: "a1", title: "Linen Shirt", imageUrl: "https://cdn.example.com/a1.png" } })] } },
+    [`GET ${scope}/analytics/products/images`]: { json: { items: [{ productId: LOADED, imageUrl: "https://cdn.example.com/loaded.png" }] } },
+    [`GET ${scope}/analytics/product-ads/unified`]: { json: { summary: { currency: "USD", current: { reconciliation: null }, limitations: [] }, items: [adItem("a1", "Linen Shirt", 800, 3000, 9), adItem("a2", "Wool Scarf", 500, null, null), adItem(LOADED, "Denim Jacket", 300, null, 20)], pagination: { page: 1, limit: 50, total: 2, totalPages: 1 } } } });
   const sales = page.getByTestId("products-ad-sales");
   await expect(sales).toContainText("Matched to a campaign");
   await expect(sales.locator('[data-part="matched"]')).toContainText("Unknown");
@@ -134,6 +137,10 @@ test("the top of Products also has Sales from ads and Stock on advertised produc
   const stock = page.getByTestId("products-ad-stock");
   await expect(stock.locator('li[data-product="a1"]')).toContainText("9 days");
   await expect(stock.locator('li[data-product="a2"]')).toContainText("Unknown");
+  // Every product has its picture beside its name: the one the store sent, or the loader's, or the plain drawing.
+  await expect(stock.locator('li[data-product="a1"] img')).toHaveAttribute("src", "https://cdn.example.com/a1.png");
+  await expect(stock.locator(`li[data-product="${LOADED}"] img`)).toHaveAttribute("src", "https://cdn.example.com/loaded.png");
+  await expect(stock.getByRole("img", { name: "Wool Scarf" })).toBeVisible();
 });
 
 test("the list asks the server to include catalog products; a never-sold one shows its picture, real stock and a dash with the reason, and the next step is plain words", async ({ page }) => {

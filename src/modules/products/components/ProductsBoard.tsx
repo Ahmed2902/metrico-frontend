@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Card, DataTable, EmptyState, ProductImage, StatusDot, Value, type Column } from "@/shared/design-system";
 import { CompareBars, CoverageBar, FilterChips, LineIcon, MetricCard, RankedList, TabbedCard, isUnknown } from "@/shared/design-system/kit";
 import type { ProductChipId, ProductRow, ProductsBoard as Board } from "@/modules/demo-data/types";
+import { AdStockRow } from "./AdStockRow";
 import "./products-board.css";
 import { egp } from "@/shared/lib/display-currency";
 
@@ -45,11 +46,11 @@ export function ProductsSummary({ board, onOpen, note }: { /** Whether delivery 
         <Card title="Stock on advertised products">
           <ul className="mx-plain mx-adstock" data-testid="products-ad-stock" aria-label="Advertised products by days of cover">
             {board.advertisedStock.map((p) => (
-              <li key={p.id} data-product={p.id}>
-                <button type="button" className="mx-link-button" onClick={() => onOpen(p.id)}>{p.title}</button>
-                <span className="mx-note">{isUnknown(p.adSpend) ? "ad spend Unknown" : `${egp(p.adSpend.value as number)} ad spend`}</span>
-                <strong>{isUnknown(p.daysOfCover) ? "Unknown" : days(p.daysOfCover.value as number)} <span className="mx-note">of cover</span></strong>
-              </li>
+              <AdStockRow
+                key={p.id} id={p.id} title={p.title} onOpen={onOpen}
+                spend={isUnknown(p.adSpend) ? "ad spend Unknown" : `${egp(p.adSpend.value as number)} ad spend`}
+                cover={isUnknown(p.daysOfCover) ? "Unknown" : days(p.daysOfCover.value as number)}
+              />
             ))}
           </ul>
         </Card>

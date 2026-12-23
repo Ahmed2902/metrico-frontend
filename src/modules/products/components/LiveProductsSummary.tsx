@@ -9,6 +9,7 @@ import { useBillingAccess } from "@/modules/billing/BillingAccess";
 import { getUnifiedProductAds } from "@/modules/analytics/analytics.api";
 import type { UnifiedProductAdsItem } from "@/modules/analytics/unified-analytics.types";
 import { getProductList, type ProductList } from "../products-list.api";
+import { AdStockRow } from "./AdStockRow";
 import "./products-board.css";
 
 /* The top of Products on real data, the same two cards the sample data shows: net sales from products with how many products have a cost, and the top products.
@@ -86,11 +87,11 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
         {adsError ? <p className="mx-note" role="status">{adsError}</p> : !ads ? <LoadingState lines={2} compact /> : (
           <ul className="mx-plain mx-adstock" data-testid="products-ad-stock" aria-label="Advertised products by days of cover">
             {ads.filter((i) => (i.current.advertising.spend ?? 0) > 0).sort((a, b) => (b.current.advertising.spend ?? 0) - (a.current.advertising.spend ?? 0)).slice(0, 5).map((i) => (
-              <li key={i.product.id} data-product={i.product.id}>
-                <button type="button" className="mx-link-button" onClick={() => onOpen(i.product.id)}>{i.product.title}</button>
-                <span className="mx-note">{i.current.advertising.spend === null ? "ad spend Unknown" : `${fmt(i.current.advertising.spend)} ad spend`}</span>
-                <strong>{i.current.inventory.daysCover === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : `${Math.round(i.current.inventory.daysCover)} days`} <span className="mx-note">of cover</span></strong>
-              </li>
+              <AdStockRow
+                key={i.product.id} id={i.product.id} title={i.product.title} src={items.find((p) => p.product.id === i.product.id)?.product.imageUrl} onOpen={onOpen}
+                spend={i.current.advertising.spend === null ? "ad spend Unknown" : `${fmt(i.current.advertising.spend)} ad spend`}
+                cover={i.current.inventory.daysCover === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : `${Math.round(i.current.inventory.daysCover)} days`}
+              />
             ))}
           </ul>
         )}
