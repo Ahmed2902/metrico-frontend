@@ -92,37 +92,65 @@ Use the eventual frontend HTTPS origin with `/privacy`, `/terms`, `/contact`, `/
 
 The domain and support/reviewer/emergency mailboxes are pending Ahmed's domain. Verify the legal operator, actual subprocessors and operating practices against the policy drafts before publication.
 
-## Asset capture sheet
+## Screenshots
 
-Capture real shipped UI with sensitive details removed. Capture the Pro-only screens (Product × Ads, ads and creatives) in a store on the Pro plan. Do not use landing-page illustrations as production evidence or invent customer results. Prepare 3–6 desktop screenshots at 1600 × 900 (16:9), plus the approved Metrico logo exported as a 1200 × 1200 icon.
+Six desktop screenshots at 1600 × 900 are in `docs/app-store/`. They are the real app on its demo store, with the "Demo" and "Preview data" labels left in. To take them again after a change to the screens, build and serve the app, then run `CAPTURE_APP_STORE=1 npx playwright test capture-app-store --project chromium`.
 
-| Route | Caption | Alt text |
+| File | Screen | Caption | Alt text |
+| --- | --- | --- | --- |
+| `1-home.png` | Home | See what your store really keeps | Home with net sales, ad spend, orders, and daily net profit beside where each 100 of sales goes |
+| `2-finance.png` | Finance, Entries | Follow every cost from sales to profit | Finance with net revenue, total costs, net profit and margin, and a chart of where gross sales go |
+| `3-ads.png` | Ads, Creatives (Pro) | Compare your ads side by side | Ads with spend and return for eight creatives, and a table of results as the platforms report them |
+| `4-products.png` | Business, Products | Check stock before you spend more | Products with top sellers, sales from ads, and days of stock left on advertised products |
+| `5-advisor.png` | Advisor | Know what to look at first | Advisor with findings by importance and their estimated effect a month |
+| `6-storefront.png` | Tracking, Storefront funnel | See where visitors leave | Storefront funnel from visits to orders, with the share lost at each step |
+
+Before uploading, check two things:
+
+- The Creatives screen is a Pro feature. Say so in its caption field if the form allows it.
+- The storefront screenshot shows the edge of a card that needs a courier. Crop it out if a reviewer asks. No screenshot names Bosta, a payment gateway or Google.
+
+Also needed: the approved Metrico logo as a 1200 × 1200 icon. Do not add Shopify logos, prices, testimonials or promised results to the images.
+
+## Screencast script for the reviewer
+
+Record this in the linked test store, separate from any promotional video. Aim for three to four minutes. Say what is on the screen, and never show a password, token or real customer.
+
+| # | Show | Say |
 | --- | --- | --- |
-| `/app/overview` | See what needs your attention | Metrico overview with commerce and connected advertising activity |
-| `/app/intelligence/product-ads` | Connect products with paid activity | Product-to-ad analysis with commerce, ads and mapping status |
-| `/app/inventory` | Put stock beside campaign decisions | Product stock and observed sales context |
-| `/app/integrations` | Connect Meta, TikTok and Google Ads (Beta) | Connections with Shopify and the three ad channels, each with its status and Beta or Tester label |
-| `/app/ads/campaigns` | Investigate your campaigns | Campaign reporting for an authorized advertising account |
-| `/app/behavior/sessions` | Understand storefront sessions | Session Explorer with captured storefront events |
-| `/app/intelligence` | Review calculated recommendations | Read-only findings and their calculations |
+| 1 | Install from the listing, approve access, land on Home | "Metrico opens inside Shopify with your Shopify session. There is no separate password." |
+| 2 | Settings → Billing → Shopify's plan page. Decline once, then approve | "Shopify handles billing. Essentials is $34.99 and Pro is $49.99 every 30 days. Shopify confirms if the store gets the 14-day trial." |
+| 3 | Connections: Shopify, then the ad channels, each with its status | "Shopify is connected. TikTok Ads can be connected here. Meta Ads is by invitation during its beta, and Google Ads is a beta." |
+| 4 | Connect a TikTok test advertiser and pick the account | "Reading ad results needs the account owner's approval. Metrico never changes a campaign." |
+| 5 | Home, then "Data shown" → a demo store | "Demo data shows every screen without a live ad account. It is always labelled." |
+| 6 | Finance → Entries, then Costs. Leave one product without a cost | "Every cost has its source. A missing cost is shown as unknown, not as zero." |
+| 7 | Ads → a campaign → its details | "These numbers are the platform's own. The suggestion is advice, and the calculation behind it is shown." |
+| 8 | Business → Products | "Stock sits next to ad spend, so you can see what will run out." |
+| 9 | Tracking → turn on the Metrico pixel, visit the storefront, accept and then withdraw consent | "The pixel records storefront steps only as the visitor's consent allows." |
+| 10 | Connections → AI connections | "An AI assistant can be given read-only access, and the owner can remove it at any time." |
+| 11 | Uninstall, then install again | "Uninstalling ends access." |
 
-Optional mobile capture: actual Home and workspace navigation. Exclude browser chrome, private identifiers, tokens, prices, testimonials and outcome guarantees. Label review/demo-store data accurately. Do not add Shopify logos to feature media.
+Do not show customer data request exports: the app has no screen for them at the moment (see **Open points**).
 
-## English reviewer screencast script
+## Reviewer notes to paste
 
-Record a functional walkthrough in the linked test installation, separate from promotional media:
+> Metrico is a read-only reporting app for profit, ads and stock. It opens inside Shopify Admin and needs no separate account.
+>
+> To see every screen without connecting an ad account, open Home and choose a demo store under "Data shown". Demo data is simulated and always labelled.
+>
+> To test a live ad channel, use TikTok Ads with the test advertiser account in the credentials below. Meta Ads is by invitation during its beta: send us the Facebook ID you will test with and we will add it as a tester, or review it from the screencast. Google Ads (Beta) can be reviewed with a Google Ads test account or from the screencast.
+>
+> Billing uses Shopify's plans: Essentials $34.99 and Pro $49.99 every 30 days, with a 14-day trial for eligible stores.
+>
+> Metrico does not change campaigns, budgets, orders or products. Purchase sharing to TikTok and Meta is off until the merchant turns it on, and it depends on the customer's consent.
 
-1. “Metrico opens from Shopify Admin using your Shopify session. No separate password is needed.” Show installation and opening.
-2. “Plan & billing opens Shopify's hosted plans. Essentials is $34.99 and Pro is $49.99 every 30 days, and Pro adds ad-level reads, cross-channel findings, more seats and more recommendations. Shopify confirms trial eligibility.” Show decline recovery, approval and refresh.
-3. “Connections shows Shopify and your ad channels: Meta Ads (tester beta), TikTok Ads and Google Ads (Beta).” Show each card with its Beta or Tester label, then sync and reviewer-safe account selection on the channel the reviewer can test.
-4. “Home brings commerce and advertising together.” Show actual populated and unavailable states.
-5. “Product × Ads links products to paid activity. Ambiguous relationships stay visible.” Open a product relationship.
-6. “Inventory adds stock context to the decision.” Open inventory and a related finding.
-7. “The Pixel records permitted storefront behavior. Purchase sharing also needs advertising permissions.” Show installation, a captured session, withdrawal and acknowledged revocation in a disposable store.
-8. “Recommendations are calculated and read-only.” Show a finding and its calculations; no automatic campaign changes occur.
-9. “Plan changes stay in Shopify.” Show Shopify-hosted upgrade/downgrade. There is no channel-selection step: every plan includes every connected ad channel.
-10. “Uninstall ends access. Privacy requests export or remove retained data.” Show uninstall/reinstall and the privacy panel. Destructive redaction uses a disposable store only.
+Add the test advertiser sign-in and the support contact in Shopify's own credentials field, never in this file. Before you send this, confirm that a development or review store can choose demo data: it is offered to development stores only.
 
-Never record credentials. The video and screenshots remain uncaptured until the actual account/deployment is available.
+## Open points before submitting
+
+1. **Customer data request exports have no screen.** The privacy page tells store owners to download them from Connections, but that panel is not shown in the app. Put the panel back, or change the privacy page, before review.
+2. Two plan prices have to be set in the Partner Dashboard, matching the table above.
+3. The icon, support contact and test advertiser account are still needed.
+4. The screencast has to be recorded on the live app.
 
 Sources: [listing best practices](https://shopify.dev/docs/apps/launch/shopify-app-store/best-practices), [requirements](https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements). Account setup and reviewer instructions are in the backend companion PR.

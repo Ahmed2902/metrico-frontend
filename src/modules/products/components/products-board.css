@@ -2,9 +2,10 @@
 .mx-adsplit li { display: flex; justify-content: space-between; gap: 8px; color: var(--mx-text-secondary); }
 .mx-adsplit strong { color: var(--mx-text); font-variant-numeric: tabular-nums; }
 .mx-adstock { display: grid; gap: 8px; }
-.mx-adstock li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; font: 400 var(--mx-text-sm)/1.3 var(--mx-font); }
-.mx-adstock li > .mx-note { grid-column: 1; }
-.mx-adstock li > strong { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-variant-numeric: tabular-nums; }
+.mx-adstock li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; font: 400 var(--mx-text-sm)/1.3 var(--mx-font); }
+.mx-adstock li > strong { font-variant-numeric: tabular-nums; text-align: end; }
+.mx-adstock li > strong > .mx-note { display: block; }
+.mx-adstock .mx-pimg { flex: none; }
 .mx-explorer-bar { flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .mx-explorer-bar input[type="search"] { min-inline-size: 14rem; }
 .mx-status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
