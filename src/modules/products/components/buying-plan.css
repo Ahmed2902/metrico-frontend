@@ -1,0 +1,97 @@
+.mx-buy { scroll-margin-block-start: 80px; }
+.mx-buy .mx-card-body > .mx-note { margin-block-end: 12px; }
+.mx-buy p { margin: 0; }
+.mx-buy-h { margin: 0; font: 600 var(--mx-text-lg)/1.35 var(--mx-font); overflow-wrap: anywhere; }
+.mx-buy-group, .mx-buy-list > li { display: grid; gap: 12px; padding: 16px; border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); min-inline-size: 0; container-type: inline-size; }
+.mx-buy-list > li:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
+.mx-buy-list > li:focus:not(:focus-visible) { outline: none; }
+.mx-buy-group > header, .mx-buy-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.mx-buy-group > header > div { flex: 1 1 16rem; display: grid; gap: 4px; min-inline-size: 0; }
+.mx-buy-top > div:last-child { display: grid; justify-items: end; gap: 2px; font-size: var(--mx-text-lg); font-variant-numeric: tabular-nums; }
+.mx-buy-late, .mx-buy-error { color: var(--mx-danger); font-weight: 600; }
+.mx-buy-calm-h { margin: 4px 0 -4px; color: var(--mx-text-secondary); font: 600 var(--mx-text-sm)/1.4 var(--mx-font); }
+
+/* The items of one supplier. In a wide block a table; in a narrow one each product is its own block, two facts to a line. */
+html body .mx-card .mx-buy-wrap { box-shadow: none; border: 1px solid var(--mx-border); }
+.mx-buy-table small { display: block; color: var(--mx-text-muted); font-size: var(--mx-text-xs); font-weight: 400; }
+.mx-buy-table th, .mx-buy-table td { padding-inline: 10px; vertical-align: top; }
+.mx-buy-table th:first-child { inline-size: 36%; }
+.mx-buy-label { display: none; }
+.mx-buy-item { display: flex; align-items: flex-start; gap: 12px; min-inline-size: 13rem; }
+.mx-buy-item > div { display: grid; justify-items: start; gap: 3px; min-inline-size: 0; overflow-wrap: anywhere; }
+.mx-buy-table tr[data-status="REORDER_NOW"] > td:first-child { box-shadow: inset 4px 0 0 var(--mx-danger); }
+.mx-buy-table tr[data-status="REORDER_SOON"] > td:first-child { box-shadow: inset 4px 0 0 var(--mx-warning); }
+.mx-buy-table[data-calm] strong { font-weight: 500; }
+@container (max-width: 860px) {
+  .mx-buy-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  html body .stride-workspace .mx-buy-wrap .mx-buy-table { display: block; min-inline-size: 0; }
+  .mx-buy-table tbody { display: block; }
+  .mx-buy-table tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 12px; padding: 14px; border-block-end: 1px solid var(--mx-border); }
+  .mx-buy-table tr:last-child { border-block-end: 0; }
+  .mx-buy-table tr[data-status="REORDER_NOW"] { box-shadow: inset 4px 0 0 var(--mx-danger); }
+  .mx-buy-table tr[data-status="REORDER_SOON"] { box-shadow: inset 4px 0 0 var(--mx-warning); }
+  .mx-buy-table tr > td:first-child { grid-column: 1 / -1; box-shadow: none !important; }
+  html body .mx-card .mx-buy-wrap .mx-buy-table td[data-align], html body .mx-card .mx-buy-wrap .mx-buy-table td { display: grid; align-content: start; gap: 2px; padding: 0; border: 0; text-align: start; white-space: normal; }
+  .mx-buy-label { display: block; color: var(--mx-text-muted); font-size: var(--mx-text-xs); }
+  .mx-buy-item { min-inline-size: 0; }
+}
+
+@container (max-width: 520px) { .mx-buy-table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Inside a sentence a link needs its underline to be seen as one. */
+.mx-buy .mx-card-link { text-decoration: underline; text-underline-offset: 3px; }
+.mx-buy-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) { .mx-buy-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mx-buy-totals > :last-child { grid-column: 1 / -1; } }
+.mx-buy-not { max-block-size: 320px; overflow-y: auto; margin-block-start: 8px; }
+.mx-buy-not li { overflow-wrap: anywhere; }
+.mx-buy-supplier { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding-block-start: 12px; border-block-start: 1px solid var(--mx-border); }
+.mx-buy-supplier .mx-field { flex: 1 1 12rem; min-inline-size: 0; }
+.mx-buy-supplier :is(.mx-form-errors, .mx-note) { flex-basis: 100%; }
+
+.mx-buy-list { gap: 12px; }
+.mx-buy-list dl { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; }
+.mx-buy-list dt { color: var(--mx-text-muted); font-size: var(--mx-text-xs); }
+.mx-buy-list dd { margin: 0; }
+.mx-buy-list .mx-note { overflow-wrap: anywhere; }
+.mx-buy-pay { gap: 0; }
+.mx-buy-pay li, .mx-buy-terms li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-block: 10px; border-block-start: 1px solid var(--mx-border); }
+.mx-buy-terms li:first-child { border-block-start: 0; }
+.mx-buy-pay li > div:first-child, .mx-buy-terms li > div:first-child { display: grid; gap: 2px; flex: 1 1 14rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.mx-buy-actions .mx-note { flex: 1 1 14rem; }
+
+.mx-buy-step { display: inline-flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.mx-buy-actions { align-items: flex-end; }
+.mx-buy-pay .mx-row { align-items: flex-end; }
+.mx-buy-pay .mx-row > .mx-badge { align-self: center; }
+.mx-buy-kept { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--mx-warning); border-radius: var(--mx-radius); }
+
+.mx-buy-drawer { display: contents; }
+.mx-buy-lock { margin: 0; padding: 0; border: 0; }
+.mx-buy-focus:focus { outline: none; }
+.mx-buy-focus:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 4px; border-radius: var(--mx-radius); }
+.mx-buy-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.mx-buy-add .mx-field { flex: 1 1 14rem; }
+.mx-buy-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
+.mx-buy-form .mx-field { min-inline-size: 0; }
+.mx-buy-form :is(input, select, textarea) { inline-size: 100%; min-inline-size: 0; }
+.mx-buy-form fieldset { min-inline-size: 0; }
+.mx-buy-line { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.3fr) 5.5rem; align-items: end; gap: 8px 12px; padding-block-end: 12px; border-block-end: 1px solid var(--mx-border); }
+.mx-buy-line > strong { align-self: center; overflow-wrap: anywhere; }
+.mx-buy :disabled { cursor: not-allowed; }
+.mx-buy :is(.mx-button, .mx-link-button):disabled { opacity: .55; }
+@media (max-width: 720px), (pointer: coarse) {
+  .mx-buy :is(.mx-button, .mx-chip, select, input) { min-block-size: 44px; }
+  .mx-buy .mx-link-button, .mx-buy .mx-card-link { display: inline-flex; align-items: center; min-block-size: 44px; }
+}
+@media (max-width: 560px) {
+  .mx-buy .mx-card-header { flex-wrap: wrap; }
+  .mx-buy-line > .mx-button { justify-self: start; padding-inline: 0; min-inline-size: 44px; }
+  .mx-buy-line { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mx-buy-line > :first-child, .mx-buy-line > .mx-note { grid-column: 1 / -1; }
+  .mx-buy-group > header .mx-button { inline-size: 100%; }
+  .mx-buy-top > div:last-child { justify-items: start; }
+}
+.mx-buy .mx-stack[aria-busy="true"] > :is(.mx-buy-list, .mx-buy-totals, .mx-buy-group) { opacity: .6; }
+/* A paid payment has no Remove button; its note goes under the fields instead of squeezing them. */
+.mx-buy-line > .mx-note { grid-column: 1 / -1; }
+.mx-buy-actions > .mx-note { padding-block-end: 8px; }

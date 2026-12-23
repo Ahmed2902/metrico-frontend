@@ -19,9 +19,10 @@ const isDate = (v: string) => DATE.test(v) && new Date(`${v}T00:00:00Z`).toISOSt
 
 /** "12", "12.5", "٣٠" are not all numbers: only plain decimals are. An empty box is not 0. */
 export function parseAmount(text: string): number | null {
-  const t = text.trim().replace(/,/g, "");
-  if (t === "" || !/^\d+(\.\d+)?$/.test(t)) return null;
-  const n = Number(t);
+  const t = text.trim();
+  // A comma only separates thousands. "12,50" is refused, not read as 1250.
+  if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(t)) return null;
+  const n = Number(t.replace(/,/g, ""));
   return Number.isFinite(n) ? n : null;
 }
 
