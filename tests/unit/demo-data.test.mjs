@@ -784,15 +784,17 @@ test('Products board: chip counts match the rows, summary cards carry the shared
   }
 });
 
-test('Customers board: aggregates only, the ratio is profit per customer over cost per new customer, and a period with no customers is null', async () => {
+test('Customers board: aggregates only, the ratio is contribution per customer before ads over cost per new customer, and a period with no customers is null', async () => {
   for (const scenario of scenarios) {
     const c = createDemoClient(scenario, TODAY);
     const { data } = await c.customers(range);
     const b = data.board;
     assert.ok(b, `${scenario}: board`);
-    const { profitPerCustomer, costPerNewCustomer, ratio } = b.value;
+    const { profitPerCustomer, contributionPerCustomer, costPerNewCustomer, ratio } = b.value;
     assert.ok(profitPerCustomer.value !== null && costPerNewCustomer.value > 0);
-    assert.ok(Math.abs(ratio.value - profitPerCustomer.value / costPerNewCustomer.value) < 0.05, `${scenario}: ratio`);
+    assert.ok(Math.abs(ratio.value - contributionPerCustomer.value / costPerNewCustomer.value) < 0.05, `${scenario}: ratio`);
+    // Before ads is never under the profit left after ads.
+    assert.ok(contributionPerCustomer.value > profitPerCustomer.value);
     assert.equal(costPerNewCustomer.goodWhen, 'down');
     // The same profit and ad spend as the Money screen.
     const money = (await c.money(range)).data;
