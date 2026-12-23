@@ -3,7 +3,7 @@ import type { CustomersBoard } from "@/modules/demo-data/types";
 import type { Cohort, CustomersSummary, SummaryFigure } from "./customers.api";
 
 /* The Customers board on real data: the server's own summary (backend AHM-261, AHM-187), read as it comes. A null figure is Unknown. Nothing is added or divided here; the cost ratio is
-   the server's costRatio (contribution per customer over cost per new customer). */
+   the server's costRatio (contribution per customer over cost per new customer), so contribution per customer is shown beside it. */
 const metric = (f: SummaryFigure, goodWhen: "up" | "down" = "up", series: Metric["series"] = null): Metric => ({
   value: f.value, knownValue: null, state: f.value === null ? "UNKNOWN" : "MEASURED", previous: f.previous, change: f.change, goodWhen, series, share: null, sources: [], coverage: null,
 });
@@ -17,7 +17,7 @@ export function customersBoardFromSummary(s: CustomersSummary, cohorts: Cohort[]
   const total = (r: { newCustomers: number; returningCustomers: number }) => r.newCustomers + r.returningCustomers;
   const cur = s.repeatSplit.current;
   return {
-    value: { profitPerCustomer: metric(s.profitPerCustomer), costPerNewCustomer: metric(s.costPerNewCustomer, "down"), ratio: metric(s.costRatio), coverage: null },
+    value: { contributionPerCustomer: metric(s.contributionPerCustomer), costedOrders: s.contributionCoverage ?? null, profitPerCustomer: metric(s.profitPerCustomer), costPerNewCustomer: metric(s.costPerNewCustomer, "down"), ratio: metric(s.costRatio), coverage: null },
     sales: {
       perCustomer: metric(s.salesPerCustomer), ordersPerCustomer: metric(s.ordersPerCustomer),
       repeat: total(cur) > 0 ? [

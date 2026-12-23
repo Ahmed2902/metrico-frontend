@@ -1,5 +1,5 @@
 /* Aggregate customer analytics. Customers are anonymous keys; nothing here names, locates or contacts a person. */
-import { adSpendOf, inRange, netProfitOf, recognised } from "./aggregate";
+import { adSpendOf, contributionOf, inRange, netProfitOf, recognised } from "./aggregate";
 import { build as buildMetric, previousRange } from "./home-metrics";
 import { eachDay } from "./world";
 import type { CustomersBoard, CustomersData, Num, Range } from "./types";
@@ -114,7 +114,7 @@ export function buildCustomersBoard(w: DemoWorld, range: Range, data: CustomersD
     const rec = recognised(w, r);
     const sales = (list: DemoOrder[]) => list.reduce((t, o) => t + net(o) - o.refund, 0);
     const repeat = [...customers].filter((c) => orders.filter((o) => o.customer === c).length > 1).length;
-    return { orders, customers, fresh, rec, sales, repeat, revenue: sales(rec), profit: netProfitOf(w, r), ads: adSpendOf(w, r) };
+    return { orders, customers, fresh, rec, sales, repeat, revenue: sales(rec), profit: netProfitOf(w, r), beforeAds: contributionOf(w, r) + adSpendOf(w, r), ads: adSpendOf(w, r) };
   };
   const cur = stats(range), prev = stats(prevRange);
   const hasPrev = prev.customers.size > 0;
@@ -122,7 +122,8 @@ export function buildCustomersBoard(w: DemoWorld, range: Range, data: CustomersD
   const val = (n: number | null) => (n === null ? null : round(n));
   const profitPer = (s: ReturnType<typeof stats>) => (s.customers.size > 0 ? s.profit / s.customers.size : null);
   const cacOf = (s: ReturnType<typeof stats>) => (s.fresh.size > 0 && s.ads > 0 ? s.ads / s.fresh.size : null);
-  const ratioOf = (s: ReturnType<typeof stats>) => { const p = profitPer(s), c = cacOf(s); return p !== null && c !== null && c > 0 ? p / c : null; };
+  const contributionPer = (s: ReturnType<typeof stats>) => (s.customers.size > 0 ? s.beforeAds / s.customers.size : null);
+  const ratioOf = (s: ReturnType<typeof stats>) => { const p = contributionPer(s), c = cacOf(s); return p !== null && c !== null && c > 0 ? p / c : null; };
   const m = (value: number | null, previous: number | null, goodWhen: "up" | "down" = "up", sources: string[] = ["SHOPIFY"], dates?: string[], series?: { current: (number | null)[]; previous: (number | null)[] }) =>
     buildMetric({ value: val(value), previous: hasPrev ? val(previous) : null, goodWhen, sources, ...(series ? { dates, previousDates: eachDay(prevRange.from, prevRange.to), series } : {}) });
   const dates = eachDay(range.from, range.to);
@@ -142,6 +143,8 @@ export function buildCustomersBoard(w: DemoWorld, range: Range, data: CustomersD
   const countRows = [{ key: "once", label: "Ordered once", customers: once, share: cur.customers.size ? round((once / cur.customers.size) * 100, 1) : 0 }, { key: "twice", label: "Ordered 2 or more times", customers: cur.repeat, share: cur.customers.size ? round((cur.repeat / cur.customers.size) * 100, 1) : 0 }];
   return {
     value: {
+      contributionPerCustomer: m(contributionPer(cur), contributionPer(prev), "up", ["SHOPIFY", "MANUAL"]),
+      costedOrders: null,
       profitPerCustomer: m(profitPer(cur), profitPer(prev), "up", ["SHOPIFY", "META", "TIKTOK", "GOOGLE_ADS", "MANUAL"]),
       costPerNewCustomer: m(cacOf(cur), cacOf(prev), "down", ["META", "TIKTOK", "GOOGLE_ADS"]),
       ratio: m(ratioOf(cur), ratioOf(prev), "up", ["SHOPIFY", "META", "TIKTOK", "GOOGLE_ADS", "MANUAL"]),
