@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "@/shared/design-system";
 import { ChangeChip, CollapsibleSection, CompareChart, DonutCard, FilterChips, MetricCard, TabbedCard, isUnknown, useUrlChoice, type TabbedCardTab } from "@/shared/design-system/kit";
@@ -18,6 +19,7 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
   const [side, setSide] = useUrlChoice("nvr", ["new", "returning"], "new");
   const v = board.value, nvr = board.newVsReturning;
   const rough = v.coverage !== null && v.coverage.known < v.coverage.total;
+  const costed = v.costedOrders && v.costedOrders.known < v.costedOrders.total ? v.costedOrders : null;
   const chosen = side === "new" ? nvr.newSales : nvr.returningSales;
   const topSize = Math.max(1, ...board.cohorts.map((c) => c.size));
   return (
@@ -28,12 +30,15 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
             <div className="mx-costs-head">
               <strong className="mx-costs-value" data-testid="customers-ratio">{isUnknown(v.ratio) ? "Unknown" : x1(v.ratio.value as number)}</strong>
               <ChangeChip metric={v.ratio} format={x1} showEmpty />
-              <span className="mx-note">profit per customer for each {displayCurrency()} of cost per new customer</span>
+              <span className="mx-note">earned per customer before ads for each {displayCurrency()} spent to win a new one</span>
             </div>
             <div className="mx-pair" style={{ marginBlockStart: "var(--mx-space-3)" }}>
-              <div data-testid="customers-profit"><MetricCard comparison label="Profit per customer" metric={v.profitPerCustomer} format={egp} money /></div>
+              <div data-testid="customers-contribution"><MetricCard comparison label="Earned per customer before ads" metric={v.contributionPerCustomer} format={egp} money /></div>
               <div data-testid="customers-cac"><MetricCard comparison label="Cost per new customer" metric={v.costPerNewCustomer} format={egp} money /></div>
+              <div data-testid="customers-profit"><MetricCard comparison label="Net profit per customer" metric={v.profitPerCustomer} format={egp} money /></div>
             </div>
+            <p className="mx-note" data-testid="customers-ratio-basis" style={{ margin: 0 }}>The ratio is the first number divided by the second. Net profit is what is left after ads and fixed costs, so it is lower.</p>
+            {costed && isUnknown(v.contributionPerCustomer) ? <p className="mx-note" data-testid="customers-costed" style={{ margin: 0 }}>{costed.known} of {costed.total} orders have all their costs, so this cannot be worked out yet. <Link className="mx-card-link" href="/app/settings?tab=costs">Add costs</Link></p> : null}
             {rough && v.coverage ? <p className="mx-note" data-testid="customers-rough" style={{ margin: 0 }}>Rough: only {v.coverage.known} of {v.coverage.total} products have a cost, so profit is approximate.</p> : v.coverage ? <p className="mx-note" style={{ margin: 0 }}>Every product has a cost.</p> : null}
           </div>
         </Card>

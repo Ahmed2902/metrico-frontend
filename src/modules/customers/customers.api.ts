@@ -30,6 +30,7 @@ export type SummaryFigure = { value: number | null; previous: number | null; cha
 export type CustomersSummary = {
   customers: SummaryFigure; newCustomers: SummaryFigure; salesPerCustomer: SummaryFigure; ordersPerCustomer: SummaryFigure; contributionPerCustomer: SummaryFigure; profitPerCustomer: SummaryFigure;
   costPerNewCustomer: SummaryFigure; /** Contribution per customer over cost per new customer. */ costRatio: SummaryFigure; repeatRate: SummaryFigure;
+  /** Orders in the period whose contribution is known, out of those with a customer. Absent on an older server. */ contributionCoverage?: { known: number; total: number };
   repeatSplit: { current: RepeatSplit; previous: RepeatSplit | null };
   newSales: SummaryFigure; returningSales: SummaryFigure;
   series: { current: { date: string; newSales: number | null; returningSales: number | null }[]; previous: { date: string; newSales: number | null; returningSales: number | null }[] };

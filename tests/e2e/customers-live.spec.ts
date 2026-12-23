@@ -168,7 +168,12 @@ test("the customer board reads the server's summary: the server's cost ratio, ch
   await openCustomers(page, () => ({ json: withBoard() }));
   const board = page.getByTestId("customers-board");
   await expect(board.getByTestId("customers-ratio")).toHaveText("0.4×");
+  // The ratio is the two numbers beside it: 260 over 655. Net profit is shown apart and is not part of it.
+  await expect(board.getByTestId("customers-contribution")).toContainText("260");
+  await expect(board.getByTestId("customers-ratio-basis")).toContainText("first number divided by the second");
+  await expect(board.getByTestId("customers-profit")).toContainText("Net profit per customer");
   await expect(board.getByTestId("customers-profit")).toContainText("126");
+  await expect(board.getByTestId("customers-costed")).toHaveCount(0);
   await expect(board.getByTestId("customers-cac")).toContainText("655");
   await expect(board.getByTestId("customers-nvr-total")).toContainText("first orders");
   await expect(board.getByTestId("customers-first-time")).toContainText("256");
@@ -181,10 +186,12 @@ test("the customer board reads the server's summary: the server's cost ratio, ch
 });
 
 test("an Unknown profit or cost is Unknown, never 0 or a made-up ratio; an older server shows no board", async ({ page }) => {
-  await openCustomers(page, () => ({ json: withBoard({ profitPerCustomer: fig(null), costRatio: fig(null) }) }));
+  await openCustomers(page, () => ({ json: withBoard({ profitPerCustomer: fig(null), contributionPerCustomer: fig(null), costRatio: fig(null), contributionCoverage: { known: 12, total: 40 } }) }));
   const board = page.getByTestId("customers-board");
   await expect(board.getByTestId("customers-ratio")).toHaveText("Unknown");
   await expect(board.getByTestId("customers-profit")).toContainText("Unknown");
+  await expect(board.getByTestId("customers-contribution")).toContainText("Unknown");
+  await expect(board.getByTestId("customers-costed")).toContainText("12 of 40 orders have all their costs");
 });
 
 test("when customers are missing the server's reason and next step show as a callout", async ({ page }) => {

@@ -14,6 +14,7 @@ export type RightNow =
 
 export type ReturnReasonKey = "NOT_ANSWERING" | "REJECTED_AT_DOOR" | "WRONG_ADDRESS" | "CHANGED_MIND" | "STORE_ISSUE" | "COURIER_ISSUE" | "OTHER" | "UNKNOWN";
 export type ReturnSideKey = "CUSTOMER" | "STORE" | "COURIER" | "UNKNOWN";
+export type ReturnAreas = { storeReturnRate: number | null; minParcels: number; hiddenForTooFewParcels: number; rows: { area: string; parcels: number; returned: number; returnRate: number | null; previousReturnRate: number | null; vsStore: number | null }[] };
 export type ReturnsRead =
   | { courierConnected: false; note: string }
   | {
@@ -23,7 +24,8 @@ export type ReturnsRead =
     why: { reason: ReturnReasonKey; count: number; sharePercent: number | null; previousSharePercent: number | null }[];
     who: { side: ReturnSideKey; count: number; sharePercent: number | null }[];
     cost: { total: number | null; knownTotal: number; perReturn: number | null; returnsWithBothFees: number; returns: number } | null;
-    areas: { storeReturnRate: number | null; minParcels: number; hiddenForTooFewParcels: number; rows: { area: string; parcels: number; returned: number; returnRate: number | null; previousReturnRate: number | null; vsStore: number | null }[] };
+    areas: ReturnAreas;
+    /** The same by "City, District". Absent on an older server. */ districts?: ReturnAreas;
     drivers: { state: "NOT_AVAILABLE"; reason: string };
     mayBeIncomplete: boolean;
   };

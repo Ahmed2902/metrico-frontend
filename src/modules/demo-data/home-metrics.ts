@@ -55,6 +55,8 @@ function figures(w: DemoWorld, r: Range) {
     units: rec.reduce((s, o) => s + o.lines.reduce((t, l) => t + l.qty, 0), 0),
     deliveredShare: sent.length > 0 ? (delivered.length / sent.length) * 100 : null,
     courierFees: courierFeesOf(w, r),
+    // The value of refused and returned cash-on-delivery parcels: money the store shipped for and will not collect.
+    rto: sent.filter((o) => o.gateway === "cod" && o.delivery !== "delivered").reduce((s, o) => s + o.total, 0),
     cod: ordersIn(w, r).filter((o) => o.gateway === "cod" && o.delivery === "delivered").reduce((s, o) => s + o.total, 0),
   };
 }
@@ -104,6 +106,7 @@ export function demoHomeMetrics(w: DemoWorld, range: Range): HomeMetrics {
   if (bosta) {
     // Courier numbers: present only with a courier, with a previous period but no daily series.
     m.codCollected = build({ value: cur.cod, previous: prevOr(prev.cod), goodWhen: "up", state: "COURIER_CONFIRMED", sources: ["BOSTA"] });
+    m.rtoExposure = build({ ...common, value: cur.rto, previous: prevOr(prev.rto), goodWhen: "down", state: "COURIER_CONFIRMED", sources: ["BOSTA"], series: series((f) => f.rto) });
     m.deliveredShare = build({ value: cur.deliveredShare === null ? null : round(cur.deliveredShare, 4), previous: prev.deliveredShare === null ? null : round(prev.deliveredShare, 4), goodWhen: "up", state: "COURIER_CONFIRMED", sources: ["BOSTA"], coverage: { known: dispatched(w, range).length, total: ordersIn(w, range).filter((o) => !o.cancelled).length } });
     m.courierFees = build({ value: cur.courierFees, previous: prevOr(prev.courierFees), goodWhen: "down", state: "COURIER_CONFIRMED", sources: ["BOSTA"] });
   }

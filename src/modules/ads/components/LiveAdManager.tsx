@@ -5,6 +5,7 @@ import { guardMoney } from "@/shared/lib/money-access";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAdManager, rowFromManagerItem, type ManagerResponse } from "../ad-manager.api";
 import { AdManagerView, PAGE, type ManagerCounts, type ManagerState } from "./AdManager";
+import { LiveRowDrivers } from "./LiveRowDrivers";
 import { useCampaignVerdicts } from "../useCampaignVerdicts";
 import { inCurrency, rowCurrency, type AdRow } from "../ad-manager.model";
 
@@ -68,7 +69,7 @@ export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; 
   return (
     <AdManagerView
       currency={currency} state={state} onChange={(p) => setState((s) => ({ ...s, ...p }))} rows={rows} total={data?.total ?? 0} counts={counts} totals={totals}
-      verdicts={verdicts} loading={loading} error={error} onRetry={() => setN((v) => v + 1)} onOpen={onOpen}
+      verdicts={verdicts} loading={loading} error={error} extra={(row) => <LiveRowDrivers storeId={storeId} kind={row.kind === "campaign" ? "campaigns" : "ads"} id={row.id} currency={rowCurrency(row, currency) ?? ""} from={filters.from} to={filters.to} />} onRetry={() => setN((v) => v + 1)} onOpen={onOpen}
       note={notes.length ? <ul className="mx-plain" data-testid="ad-manager-notes">{notes.map((x) => <li key={x} className="mx-note">{plainNote(x)}</li>)}</ul> : null}
     />
   );

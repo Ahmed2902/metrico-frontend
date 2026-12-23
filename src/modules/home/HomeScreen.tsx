@@ -20,6 +20,8 @@ import { SyncHealthView } from "@/modules/business-performance/components/SyncHe
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { AdsData, HomeData, Num, ProductsData, RegionsData, TrackingDetail } from "@/modules/demo-data/types";
 import { HomeOverview } from "./HomeOverview";
+import { useLiveHome } from "./useLiveHome";
+import { PlatformVsStoreHome } from "@/modules/ads/components/PlatformVsStoreCard";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -60,6 +62,7 @@ export function HomeScreen() {
   const data = home.data;
   const before = filters.comparison ? prior.data?.kpis : undefined;
   const live = home.isLive;
+  const liveHome = useLiveHome(live && data?.metrics && store ? store.id : null, filters.from, filters.to);
   const bosta = data?.courierConnected ?? home.scenario === "bosta";
   // The shared metric shape drives the new Home. Where the server does not send it yet, Home keeps today's numbers.
   const useNew = !!data?.metrics;
@@ -145,7 +148,7 @@ export function HomeScreen() {
             </Card>
           ) : null}
           {useNew ? (
-            <HomeOverview data={data} fmt={fmt} courier={bosta} live={live} compare={!!filters.comparison} timeZone={timeZone} link={link} products={products.data} regions={regions.data} funnel={tracking.data?.funnel.total ?? null} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} />
+            <HomeOverview data={data} fmt={fmt} courier={bosta} live={live} compare={!!filters.comparison} timeZone={timeZone} link={link} products={products.data} regions={regions.data} funnel={tracking.data?.funnel.total ?? null} liveHome={liveHome} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} />
           ) : (
           <section aria-label="Key numbers">
             <div className="mx-grid mx-grid-kpis">
@@ -201,7 +204,8 @@ export function HomeScreen() {
           </div>}
 
           {live && store ? <div className="mx-grid mx-grid-2"><MonthPaceCard key={`pace-${store.id}`} storeId={store.id} /><HealthScoreCard key={`health-${store.id}`} storeId={store.id} /></div> : null}
-          {live && store ? <LiveOverviewCards key={`ov-${store.id}`} storeId={store.id} currency={store.currencyCode ?? "EGP"} /> : null}
+          {live && store ? <LiveOverviewCards key={`ov-${store.id}`} storeId={store.id} currency={store.currencyCode ?? "EGP"} ranked={!useNew} /> : null}
+          {live && store ? <PlatformVsStoreHome key={`pvs-${store.id}`} storeId={store.id} from={filters.from} to={filters.to} /> : null}
           {useNew || !nextSteps ? null : <div className="mx-grid mx-grid-2">{nextSteps}</div>}
           {live && store ? <CampaignsToActOnCard key={`verdicts-${store.id}`} storeId={store.id} /> : null}
           {!live && store && dataSource === "demo" ? <CampaignsToActOnCard key={`verdicts-demo-${store.id}`} demo storeId={store.id} /> : null}

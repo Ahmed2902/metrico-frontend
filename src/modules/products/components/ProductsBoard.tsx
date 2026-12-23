@@ -38,7 +38,7 @@ export function ProductsSummary({ board, onOpen, note }: { /** Whether delivery 
             <ul className="mx-plain mx-adsplit">
               <li data-part="matched"><span>Matched to a campaign</span><strong>{isUnknown(board.adSales.matched) ? "Unknown" : egp(board.adSales.matched.value as number)}</strong></li>
               <li data-part="mismatched"><span>Campaign does not match</span><strong>{isUnknown(board.adSales.mismatched) ? "Unknown" : egp(board.adSales.mismatched.value as number)}</strong></li>
-              <li data-part="no-tag"><span>No campaign tag</span><span className="mx-unknown" data-value-state="unknown" title="Not tracked yet">Not tracked yet</span></li>
+              <li data-part="no-tag"><span>No campaign tag</span><strong>{isUnknown(board.adSales.noTag) ? "Unknown" : egp(board.adSales.noTag.value as number)}</strong></li>
             </ul>
             <RankedList ariaLabel="Sales from ads by product" format={egp} topN={3} items={board.adSales.byProduct.map((p) => ({ key: p.id, name: p.title, label: p.title, metric: p.metric }))} />
           </div>

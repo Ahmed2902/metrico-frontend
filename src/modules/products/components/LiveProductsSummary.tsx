@@ -8,6 +8,7 @@ import { guardMoney } from "@/shared/lib/money-access";
 import { useBillingAccess } from "@/modules/billing/BillingAccess";
 import { getUnifiedProductAds } from "@/modules/analytics/analytics.api";
 import type { UnifiedProductAdsItem } from "@/modules/analytics/unified-analytics.types";
+import { getAdsProductSales, type AdsProductSales } from "@/modules/ads/ads-read.api";
 import { getProductList, type ProductList } from "../products-list.api";
 import { AdStockRow } from "./AdStockRow";
 import "./products-board.css";
@@ -16,6 +17,32 @@ import "./products-board.css";
    The ranking is the server's. A product whose net sales are not known stays Unknown, and the total is only a number when every product's is. */
 
 const metric = (value: number | null, knownValue: number | null): Metric => ({ value, knownValue, state: value === null ? "UNKNOWN" : "MEASURED", previous: null, change: null, goodWhen: "up", series: null, share: null, sources: ["SHOPIFY"], coverage: null });
+
+const PARTS = [["matched", "matched", "Matched to a campaign"], ["mismatched", "mismatched", "Campaign does not match"], ["no-tag", "noTag", "No campaign tag"], ["not-known", "notKnown", "Cannot tell"]] as const;
+const unknown = <span className="mx-unknown" data-value-state="unknown">Unknown</span>;
+
+/* Net Shopify sales of orders the pixel credits to a paid ad (AHM-317): did the campaign advertise the product that was bought? A campaign with no product linked to it is "Cannot tell",
+   not a mismatch. The amounts are the server's; a missing one is Unknown, never 0. */
+function AdSalesSplit({ sales, error }: { sales: AdsProductSales | null; error: string | null }) {
+  const fmt = guardMoney((n: number) => `${sales?.currency ?? ""} ${Math.round(n).toLocaleString("en-US")}`);
+  if (error) return <p className="mx-note" role="status" data-testid="ad-sales-error">{error}</p>;
+  if (!sales) return <LoadingState lines={2} compact />;
+  return (
+    <>
+      <ul className="mx-plain mx-adsplit">
+        {PARTS.map(([part, key, label]) => <li key={part} data-part={part}><span>{label}</span>{sales.totals[key] === null ? unknown : <strong>{fmt(sales.totals[key])}</strong>}</li>)}
+      </ul>
+      {sales.items.length ? (
+        <RankedList
+          ariaLabel="Sales from ads by product" format={fmt} topN={5}
+          items={sales.items.map((i) => ({ key: i.product.id, name: i.product.title, label: i.product.title, metric: metric(i.sales, i.sales), detail: i.matched !== null ? `${fmt(i.matched)} from campaigns that advertise it` : undefined }))}
+        />
+      ) : <p className="mx-note" style={{ margin: 0 }}>{sales.state === "UNKNOWN" ? "No order in these dates has a visit Metrico can trace yet." : "No sale in these dates came from a paid ad."}</p>}
+      {sales.state === "PARTIAL" ? <p className="mx-note" style={{ margin: 0 }} data-testid="ad-sales-coverage">Based on {sales.orders.withEvidence.toLocaleString("en-US")} of {sales.orders.total.toLocaleString("en-US")} orders: the others have no visit to trace.</p> : null}
+      {sales.linesWithoutSales > 0 ? <p className="mx-note" style={{ margin: 0 }}>{sales.linesWithoutSales.toLocaleString("en-US")} order {sales.linesWithoutSales === 1 ? "line has" : "lines have"} no net sales figure yet and {sales.linesWithoutSales === 1 ? "is" : "are"} left out.</p> : null}
+    </>
+  );
+}
 
 export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: string; currency: string; onOpen: (productId: string) => void }) {
   const { filters } = useSharedFilters();
@@ -32,12 +59,17 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
   const access = useBillingAccess();
   const [ads, setAds] = useState<UnifiedProductAdsItem[] | null>(null);
   const [adsError, setAdsError] = useState<string | null>(null);
+  const [sales, setSales] = useState<AdsProductSales | null>(null);
+  const [salesError, setSalesError] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
-    setAds(null); setAdsError(null);
+    setAds(null); setAdsError(null); setSales(null); setSalesError(null);
     // Ad-level reads are Pro: on another plan this is said in words and nothing is asked of the server; while the plan is not known yet, it waits.
-    if (access.entitled("productAds") === false) { setAdsError("Product × Ads is included in Pro."); return; }
+    if (access.entitled("productAds") === false) { setAdsError("Product × Ads is included in Pro."); setSalesError("Product × Ads is included in Pro."); return; }
     if (access.entitled("productAds") !== true) return;
+    getAdsProductSales(storeId, { from: filters.from, to: filters.to })
+      .then((d) => { if (!cancelled) setSales(d); })
+      .catch((e: unknown) => { if (!cancelled) setSalesError(e instanceof Error ? e.message : "Could not load sales from ads."); });
     getUnifiedProductAds(storeId, { from: filters.from, to: filters.to, limit: 50 })
       .then((d) => { if (!cancelled) setAds(d.items); })
       .catch((e: unknown) => { if (!cancelled) setAdsError(e instanceof Error ? e.message : "Could not load the ad figures."); });
@@ -66,12 +98,8 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
       </Card>
       <Card title="Sales from ads by product" money>
         <div data-testid="products-ad-sales">
-          <ul className="mx-plain mx-adsplit">
-            <li data-part="matched"><span>Matched to a campaign</span><span className="mx-unknown" data-value-state="unknown" title="Metrico does not match sales to campaigns yet">Unknown</span></li>
-            <li data-part="mismatched"><span>Campaign does not match</span><span className="mx-unknown" data-value-state="unknown" title="Metrico does not match sales to campaigns yet">Unknown</span></li>
-            <li data-part="no-tag"><span>No campaign tag</span><span className="mx-unknown" data-value-state="unknown" title="Not tracked yet">Not tracked yet</span></li>
-          </ul>
-          {adsError ? <p className="mx-note" role="status">{adsError}</p> : !ads ? <LoadingState lines={2} compact /> : (
+          <AdSalesSplit sales={sales} error={salesError} />
+          {adsError ? (adsError === salesError ? null : <p className="mx-note" role="status">{adsError}</p>) : !ads ? <LoadingState lines={2} compact /> : (
             <>
               <p className="mx-note" style={{ margin: "var(--mx-space-2) 0" }}>What the ad platforms report per product. These are the platforms&apos; numbers, not Shopify sales.</p>
               <RankedList
