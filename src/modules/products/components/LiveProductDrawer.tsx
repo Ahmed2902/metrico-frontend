@@ -13,6 +13,7 @@ import { getValuation, type VariantRow } from "../valuation.api";
 import { costBreakdown } from "../valuation.model";
 import { ProductBreakdown } from "./ProductBreakdown";
 import { MARGIN_DEFINITION, marginOf, marginText } from "../product-margin.model";
+import { PriceChanges } from "./PriceChanges";
 import { LiveStockAds } from "./LiveStockAds";
 
 /* One real product: what it is, how it sold in the date range, what a unit costs and how many are in stock. The numbers are the ones in the
@@ -50,15 +51,25 @@ export function LiveProductDrawer({ storeId, productId, currency }: { storeId: s
     return () => { cancelled = true; };
   }, [storeId, productId, filters.from, filters.to, canMoney, currency, attempt]);
 
-  if (error) return <EmptyState title="Could not load this product" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
-  if (!data) return <LoadingState />;
+  // The price changes have their own period and page, so they stay on screen while the rest is read again for new dates.
+  return (
+    <div className="mx-stack" data-testid={data && !error ? "product-drawer-live" : undefined}>
+      {error ? <EmptyState title="Could not load this product" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : <ProductTop data={data} storeId={storeId} productId={productId} currency={currency} canMoney={canMoney} />}
+      <PriceChanges storeId={storeId} productId={productId} />
+      {data && !error ? <ProductStock data={data} storeId={storeId} productId={productId} currency={currency} canMoney={canMoney} /> : null}
+    </div>
+  );
+}
+
+type PartProps = { data: Loaded; storeId: string; productId: string; currency: string; canMoney: boolean };
+function ProductTop({ data, storeId, productId, currency, canMoney }: PartProps) {
   const { detail, row, notes, variants } = data;
   const p = detail.product;
   const r = row ? rowOf(row, 0) : null;
   const cur = r?.currency ?? currency;
 
   return (
-    <div className="mx-stack" data-testid="product-drawer-live">
+    <>
       <div className="mx-product-hero">
         <ProductCell productId={p.id} title={p.title} size="xl" src={p.imageUrl} sub={[p.vendor, p.productType].filter(Boolean).join(" · ") || undefined} />
         <Badge tone={p.status === "ACTIVE" ? "success" : "neutral"}>{p.status.toLowerCase()}</Badge>
@@ -99,7 +110,14 @@ export function LiveProductDrawer({ storeId, productId, currency }: { storeId: s
           </Card>
         </>
       ) : null}
+    </>
+  );
+}
 
+function ProductStock({ data, storeId, productId, currency, canMoney }: PartProps) {
+  const p = data.detail.product;
+  return (
+    <>
       <LiveStockAds storeId={storeId} productId={productId} variants={p.variants} currency={currency} />
 
       <Card title="Variants" padded={false}>
@@ -112,6 +130,6 @@ export function LiveProductDrawer({ storeId, productId, currency }: { storeId: s
         ]} empty={<EmptyState title="No variants" />} />
       </Card>
       {p.collections.length ? <Card title="Collections"><ul className="mx-plain">{p.collections.map((c) => <li key={c.id}>{c.title}</li>)}</ul></Card> : null}
-    </div>
+    </>
   );
 }
