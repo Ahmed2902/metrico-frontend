@@ -4,7 +4,7 @@ import { guardMoney } from "@/shared/lib/money-access";
 import { Card, EmptyState } from "@/shared/design-system";
 import type { AdsChannel, RoasDriver, RoasDrivers } from "../ads-read.api";
 
-const LABEL: Record<RoasDriver["key"], string> = { cpm: "CPM (cost per 1,000 views)", clickRate: "Click rate", clickToPurchase: "Click to purchase", orderValue: "Order value" };
+const LABEL: Record<RoasDriver["key"], string> = { cpm: "CPM (cost per 1,000 views)", clickRate: "Click rate", clickToPurchase: "Click to purchase", orderValue: "Order value", clickToOrder: "Click to order", itemsPerOrder: "Items per order", itemValue: "Value per item", deliveryRate: "Delivered share of order value" };
 const x2 = (n: number) => `${n.toFixed(2)}x`;
 const money = guardMoney((n: number, cur: string) => `${cur} ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`);
 const pctOf = (n: number) => `${Number((n * 100).toFixed(2))}%`;
@@ -12,7 +12,8 @@ const share = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(Numb
 
 /** The factor's value in words: CPM and order value are money, the rest are rates. */
 function valueText(d: RoasDriver, n: number, currency: string): string {
-  return d.key === "cpm" || d.key === "orderValue" ? money(n, currency) : pctOf(n);
+  if (d.key === "itemsPerOrder") return n.toFixed(2);
+  return d.key === "cpm" || d.key === "orderValue" || d.key === "itemValue" ? money(n, currency) : pctOf(n);
 }
 
 const NOTHING: Record<string, string> = {
@@ -21,15 +22,22 @@ const NOTHING: Record<string, string> = {
   NO_CHANGE: "ROAS did not change, so there is nothing to split.",
 };
 
+/** Why a split of ROAS on delivered orders is missing. The platform's own split only ever says Not available from this platform. */
+const NOT_AVAILABLE: Record<string, string> = {
+  NO_CREDITED_ORDERS: "The pixel credited no order to this channel in one of the two periods, so there is nothing to split.",
+  NO_DELIVERED_ORDERS: "No credited order was delivered in one of the two periods yet, so there is nothing to split.",
+};
+
 /* What moved ROAS (AHM-306): each driver's signed share of the change, adding up to 100%. A platform that does not report purchases says Not available from this platform,
    never 0; a period with nothing to compare says so. */
 export function RoasDriversView({ result, currency }: { result: RoasDrivers; currency: string }) {
   if (result.status === "NOTHING_TO_COMPARE") return <p className="mx-note" style={{ margin: 0 }} data-testid="roas-drivers-nothing">{NOTHING[result.reason]}</p>;
-  if (result.status === "NOT_AVAILABLE") return <p className="mx-note" style={{ margin: 0 }} data-testid="roas-drivers-unavailable">Not available from this platform.</p>;
+  if (result.status === "NOT_AVAILABLE") return <p className="mx-note" style={{ margin: 0 }} data-testid="roas-drivers-unavailable">{NOT_AVAILABLE[result.reason] ?? "Not available from this platform."}</p>;
+  const main = result.drivers.find((d) => d.key === result.biggest);
   const top = Math.max(1, ...result.drivers.map((d) => Math.abs(d.sharePercent)));
   return (
     <div className="mx-stack" data-testid="roas-drivers">
-      <p style={{ margin: 0 }}>ROAS went from <strong>{x2(result.roas.previous)}</strong> to <strong>{x2(result.roas.current)}</strong> ({result.roasChange >= 0 ? "+" : "−"}{Math.abs(result.roasChange).toFixed(2)}).</p>
+      <p style={{ margin: 0 }}>ROAS went from <strong>{x2(result.roas.previous)}</strong> to <strong>{x2(result.roas.current)}</strong> ({result.roasChange >= 0 ? "+" : "−"}{Math.abs(result.roasChange).toFixed(2)}).{main ? <span data-testid="roas-main-driver"> Mostly because {LABEL[main.key].replace(/ \(.*\)$/, "").replace(/^(?!CPM)./, (c) => c.toLowerCase())} went {main.current >= main.previous ? "up" : "down"} ({share(main.sharePercent)} of the change).</span> : null}</p>
       <ul className="mx-driverbars" aria-label="Share of the ROAS change by driver">
         {result.drivers.map((d) => (
           <li key={d.key} data-driver={d.key} data-share={d.sharePercent} data-biggest={d.key === result.biggest || undefined}>
@@ -55,6 +63,14 @@ export function RoasDriversCard({ channels, currency }: { channels: AdsChannel[]
           <section key={c.provider} data-provider={c.provider} aria-label={`${c.displayLabel}: what moved ROAS`}>
             <h3 className="mx-section-title">{c.displayLabel}</h3>
             {c.providerReported.roasDrivers ? <RoasDriversView result={c.providerReported.roasDrivers} currency={currency} /> : <EmptyState title="No data to split" description="This platform has no results to compare in these periods." />}
+            {c.providerReported.roasDrivers?.status === "OK" ? <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }} data-testid="items-not-available">Items per order: Not available from this platform.</p> : null}
+            {c.deliveredRoas !== undefined ? (
+              <div className="mx-stack" style={{ marginBlockStart: "var(--mx-space-4)" }} data-testid={`delivered-roas-${c.provider}`}>
+                <h4 className="mx-section-title" style={{ margin: 0 }}>ROAS on delivered orders</h4>
+                {c.deliveredRoas ? <><RoasDriversView result={c.deliveredRoas.drivers} currency={currency} /><p className="mx-note" style={{ margin: 0 }}>{c.deliveredRoas.note}</p></>
+                  : <p className="mx-note" style={{ margin: 0 }}>{c.comparison?.delivered.state === "NO_COURIER" ? "Connect a courier to see this." : "There is nothing to compare in these periods."}</p>}
+              </div>
+            ) : null}
           </section>
         ))}
       </div>

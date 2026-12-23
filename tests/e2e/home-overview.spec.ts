@@ -67,7 +67,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await page.getByRole("tab", { name: /^Money at risk from returns/ }).click();
     if (scenario === "bosta") {
       await expect(page.getByTestId("hero-panel")).toHaveAttribute("data-metric", "rto");
-      await expect(page.getByTestId("hero-panel")).toContainText("Not available yet");
+      await expect(page.getByTestId("hero-panel")).toContainText(/EGP \d/);
+      expect(await page.getByTestId("hero-panel").locator("rect[data-layer='current']").count()).toBeGreaterThan(5);
     }
     else await expect(page.getByTestId("home-hero").getByRole("tabpanel").getByRole("link", { name: "Connect a courier to see this" })).toBeVisible();
   });

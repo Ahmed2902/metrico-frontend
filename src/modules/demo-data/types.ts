@@ -53,7 +53,7 @@ export type Finding = {
 };
 
 /** The Home numbers in the shared metric shape. Keys the screen does not get (no courier, an older server) are simply absent. */
-export type HomeMetrics = Partial<Record<"netRevenue" | "grossSales" | "discounts" | "refunds" | "shippingCharged" | "returnLoss" | "otherCosts" | "fixedCosts" | "oneOffExpenses" | "cogs" | "shippingCost" | "paymentFees" | "adSpend" | "contributionAfterAds" | "netProfit" | "profitPerOrder" | "roasOnDelivered" | "orders" | "aov" | "blendedRoas" | "codCollected" | "deliveredShare" | "courierFees", import("@/shared/design-system/kit").Metric>>;
+export type HomeMetrics = Partial<Record<"netRevenue" | "grossSales" | "discounts" | "refunds" | "shippingCharged" | "returnLoss" | "otherCosts" | "fixedCosts" | "oneOffExpenses" | "cogs" | "shippingCost" | "paymentFees" | "adSpend" | "contributionAfterAds" | "netProfit" | "profitPerOrder" | "roasOnDelivered" | "orders" | "aov" | "blendedRoas" | "codCollected" | "rtoExposure" | "deliveredShare" | "courierFees", import("@/shared/design-system/kit").Metric>>;
 /** Sales by channel for the Home donut: orders per source from the first-party attribution, with the orders that have no touch kept apart as Not attributed. */
 export type HomeChannels = { items: { key: string; label: string; orders: number; share: number | null }[]; notAttributed: number };
 export type HomeData = {
@@ -133,6 +133,8 @@ export type PlatformDelivery = {
 export type FunnelRow = { label: string; sessions: number; productViews: number; addToCart: number; checkout: number; purchases: number; share: number };
 /** The Tracking screen's store funnel in the shared metric shape (backend AHM-236, AHM-307, AHM-308). Step percentages use the denominators of the storefront funnel read: cart over visits, checkout over carts, orders over checkouts. */
 type FunnelMetric = import("@/shared/design-system/kit").Metric;
+/** Visits by utm_campaign: how many visits carry one, and the campaigns with the most visits. */
+export type UtmCampaigns = { taggedVisits: number; totalVisits: number; campaigns: number; items: { campaign: string; source: string | null; medium: string | null; visits: number; carts: number; orders: number }[] };
 export type FunnelBoard = {
   visitToOrder: FunnelMetric;
   steps: { key: string; label: string; count: FunnelMetric; /** Share of the step before it; null for the first step. */ rate: FunnelMetric | null }[];
@@ -148,7 +150,7 @@ export type FunnelBoard = {
   /** What the channel percentages are a share of: the step before (default) or all visits. */
   channelShareOf?: "previous" | "visits";
   visits: { sessions: FunnelMetric; onePageShare: FunnelMetric; minutesPerVisit: FunnelMetric; pagesPerVisit: FunnelMetric };
-  /** Top UTM campaigns (not sent yet). */ campaigns: null;
+  /** Top UTM campaigns by visits. Null on an older server. */ campaigns: UtmCampaigns | null;
 };
 export type TrackingDetail = {
   /** The new store funnel layout's numbers. Absent on an older server. */
@@ -210,7 +212,7 @@ export type ProductsBoard = {
   top: { id: string; title: string; metric: import("@/shared/design-system/kit").Metric }[];
   adSales: {
     matched: import("@/shared/design-system/kit").Metric; mismatched: import("@/shared/design-system/kit").Metric;
-    /** Sales with no campaign tag: not tracked yet. */ noTag: import("@/shared/design-system/kit").Metric;
+    /** Sales from paid ads whose link had no campaign tag. */ noTag: import("@/shared/design-system/kit").Metric;
     byProduct: { id: string; title: string; metric: import("@/shared/design-system/kit").Metric }[];
   };
   advertisedStock: { id: string; title: string; daysOfCover: import("@/shared/design-system/kit").Metric; adSpend: import("@/shared/design-system/kit").Metric }[];

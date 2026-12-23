@@ -25,10 +25,10 @@ export type ManagerCounts = { level: { campaigns: number | null; ads: number | n
 
 /* The ad manager table: campaigns or ads for every connected platform. Read only: nothing here pauses, moves budget or edits an ad on the platform, it only shows what each
    platform reports. A column the platform does not report is a dash, never 0. The rows, counts and totals come from the wrapper (the demo store here, the server for real data). */
-export function AdManagerView({ currency, state, onChange, rows, total, counts, totals, loading, error, onRetry, onOpen, note, verdicts }: {
+export function AdManagerView({ currency, state, onChange, rows, total, counts, totals, loading, error, onRetry, onOpen, note, verdicts, extra }: {
   currency: string; state: ManagerState; onChange: (patch: Partial<ManagerState>) => void; rows: AdRow[]; total: number; counts: ManagerCounts;
   /** Totals row cells by column key; a missing key is left blank. */
-  totals: Record<string, React.ReactNode>; loading?: boolean; error?: string | null; onRetry?: () => void; onOpen?: (row: AdRow) => void; note?: React.ReactNode;
+  totals: Record<string, React.ReactNode>; loading?: boolean; error?: string | null; onRetry?: () => void; onOpen?: (row: AdRow) => void; note?: React.ReactNode; /** More about a row, inside its drawer. */ extra?: (row: AdRow) => React.ReactNode;
   /** The server's verdict per campaign. The column shows only when it has one for a campaign in the table. */ verdicts?: Map<string, CampaignVerdict> | null;
 }) {
   const cell = (v: number | string | null | undefined, f: (n: number) => string) => (v === null || v === undefined ? dash : typeof v === "string" ? v : f(v));
@@ -109,7 +109,7 @@ export function AdManagerView({ currency, state, onChange, rows, total, counts, 
           </span>
         </div>
         {note}
-        <AdDetailDrawer row={openAd} currency={currency} onClose={() => setOpenAd(null)} />
+        <AdDetailDrawer row={openAd} currency={currency} onClose={() => setOpenAd(null)} extra={extra} />
         {error ? <EmptyState title={`Could not load the ${label}`} description={error} action={onRetry ? <Button onClick={onRetry}>Try again</Button> : undefined} />
           : loading && rows.length === 0 ? <p className="mx-note" role="status">Loading…</p>
           : rows.length === 0 ? <EmptyState title={`No ${label} match`} description="Try another platform, status or search." /> : (
