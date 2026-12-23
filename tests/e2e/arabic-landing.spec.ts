@@ -16,7 +16,8 @@ test("the Arabic page is right to left, fits the screen, and its example adds up
 test("the Arabic page says what is limited, and every install button goes to the App Store", async ({ page }) => {
   await page.goto("/ar");
   const body = page.locator("main");
-  await expect(body).toContainText("Google Ads (Beta)");
+  await expect(body).toContainText("Google Ads");
+  await expect(body).not.toContainText(/beta/i);
   await expect(body).toContainText("Meta متاحة حاليًا بدعوة");
   await expect(body).toContainText("$34.99");
   await expect(body).toContainText("$49.99");
