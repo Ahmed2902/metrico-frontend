@@ -69,7 +69,7 @@ export function AdManagerView({ currency, state, onChange, rows, total, counts, 
   const columns: { key: string; header: string; align: "start" | "end"; render: (r: AdRow) => React.ReactNode }[] = [
     { key: "name", header: level === "campaigns" ? "Campaign" : "Ad", align: "start", render: (r) => (
       <span className="mx-adm-name"><span className="mx-adm-dot" data-status={r.status} title={r.status === "ACTIVE" ? "Active" : "Paused"} aria-label={r.status === "ACTIVE" ? "Active" : "Paused"} /><ChannelMark channel={r.channel} size={20} />
-        {level === "ads" ? <button type="button" className="mx-link-button" onClick={() => { setOpenAd(r); onOpen?.(r); }} title={r.name} aria-label={`Open ${r.name}`}><strong>{r.name}</strong></button> : <strong title={r.name}>{r.name}</strong>}</span>
+        <button type="button" className="mx-link-button" onClick={() => { setOpenAd(r); onOpen?.(r); }} title={r.name} aria-label={`Open ${r.name}`}><strong>{r.name}</strong></button></span>
     ) },
     { key: "trend", header: "Daily spend", align: "start", render: (r) => (r.daily.length > 1 ? <span className="mx-dots-trend"><Sparkline values={r.daily} height={24} /></span> : dash) },
     ...(level === "campaigns" && verdicts && rows.some((r) => verdicts.has(verdictKey(r.channel, r.name))) ? [{ key: "verdict", header: "What to do", align: "start" as const, render: (r: AdRow) => { const v = verdicts.get(verdictKey(r.channel, r.name)); const m = v ? VERDICT[v.verdict] ?? VERDICT.UNKNOWN : null; return m ? <span title={v!.rule ?? undefined}><Badge tone={m.tone}>{m.text}</Badge></span> : dash; } }] : []),
