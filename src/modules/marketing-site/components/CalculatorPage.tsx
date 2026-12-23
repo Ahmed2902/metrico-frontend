@@ -3,6 +3,7 @@ import { TrackedLink } from "@/modules/landing/components/TrackedLink";
 import { COPY, type Lang } from "../profit-calculator.copy";
 import { absoluteUrl, buildPublicMetadata, safeJsonLd } from "../seo";
 import { ProfitCalculator } from "./ProfitCalculator";
+import { RelatedPages } from "./RelatedPages";
 import { SiteShell } from "./SiteShell";
 
 const PATHS: Record<Lang, string> = { en: "/profit-calculator", ar: "/ar/profit-calculator" };
@@ -27,6 +28,7 @@ export function CalculatorPage({ lang }: { lang: Lang }) {
         <ProfitCalculator lang={lang} />
         <section className="mp-how"><h2>{c.how.title}</h2><div>{c.how.items.map((i) => <article key={i.q}><h3>{i.q}</h3><p>{i.a}</p></article>)}</div></section>
         <section className="mp-card mp-cta"><div><h2>{c.cta.title}</h2><p>{c.cta.body}</p></div><TrackedLink className="lp-btn lp-btn-primary" href="/install" event="footer_install_click" properties={{ origin: `profit_calculator_${lang}` }}>{c.cta.button}</TrackedLink></section>
+        <RelatedPages lang={lang} current="profit-calculator" />
       </div>
     </SiteShell>
   );
