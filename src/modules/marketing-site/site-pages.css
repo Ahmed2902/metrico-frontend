@@ -66,3 +66,27 @@
 .lp-dark[dir="rtl"] { --lp-gradient: linear-gradient(to bottom left, #ffffff 30%, #ffffff80); }
 .mp-page[lang="ar"] [lang="en"] { font-family: var(--font-product), sans-serif; }
 .mp-page [lang="ar"] { font-family: "Segoe UI", Tahoma, sans-serif; }
+/* The Arabic landing page */
+.mp-landing { gap: 5rem; }
+.mp-landing > section { display: grid; gap: 1.5rem; scroll-margin-block-start: 5rem; }
+.mp-landing section > h2 { font-size: clamp(1.5rem, 4vw, 2.125rem); font-weight: 600; line-height: 1.4; }
+.mp-landing h3 { font-size: 1.0625rem; font-weight: 600; }
+.mp-landing .mp-card p, .mp-steps p { font-size: 15px; line-height: 1.8; color: var(--lp-text-2); }
+.mp-landing > .mp-hero { gap: 2.5rem; align-items: center; }
+.mp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-block-start: 0.75rem; }
+.mp-example { margin: 0; }
+.mp-example figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-block-end: 0.5rem; }
+.mp-grid3 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.mp-grid3 .mp-card { display: grid; gap: 0.625rem; align-content: start; }
+.mp-steps { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
+.mp-steps li { display: flex; gap: 1rem; }
+.mp-steps li > span { flex: none; display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border: 1px solid var(--lp-line-strong); border-radius: 50%; font-size: 14px; font-weight: 600; }
+.mp-plans { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); max-width: 56rem; }
+.mp-plans .mp-card { display: grid; gap: 1rem; align-content: space-between; }
+.mp-plans .mp-price { font-size: 14px; }
+.mp-price bdi { font-size: 2.25rem; font-weight: 600; color: var(--lp-text); }
+.mp-plans ul { display: grid; gap: 0.625rem; font-size: 15px; color: var(--lp-text-2); }
+.mp-plans li { padding-inline-start: 1.25rem; position: relative; }
+.mp-plans li::before { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: 0.7em; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--lp-slate-10); }
+.mp-faq { max-width: 56rem; }
+@media (min-width: 1024px) { .mp-landing > .mp-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
