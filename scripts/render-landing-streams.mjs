@@ -1,6 +1,6 @@
 // Draws the landing page's light streams and writes public/streams/*.webp.
 // Usage: node scripts/render-landing-streams.mjs   (needs the Playwright browser)
-// Seven streams of fine threads, one for each source the page names (HeroSources.tsx): ad spend in orange from the left, orders and cash in blue
+// Seven streams of fine threads, one for each source Metrico reads: ad spend in orange from the left, orders and cash in blue
 // from the right. They gather in the middle, where the page puts the app. Two fainter ones underneath fill the sides of the app.
 // Drawn from a fixed seed, so the picture is ours, repeatable, and a plain still image on the page.
 import { mkdirSync, statSync } from "node:fs";

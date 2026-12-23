@@ -344,9 +344,9 @@ test("measurements follow the public-site spec: container, type scale, rhythm, h
   await page.setViewportSize(isMobile ? { width: 375, height: 800 } : { width: 1440, height: 900 });
   await page.goto("/");
   const px = (locator: ReturnType<typeof page.locator>, prop: string) => locator.evaluate((el, p) => parseFloat(getComputedStyle(el).getPropertyValue(p)), prop);
-  // Hero headline: 3rem on phones and 5.25rem on desktop, centred on both.
+  // Hero headline: 3.25rem on phones and 6rem on desktop, centred on both.
   const h1 = page.locator("#top h1");
-  expect(await px(h1, "font-size")).toBe(isMobile ? 48 : 84);
+  expect(await px(h1, "font-size")).toBe(isMobile ? 52 : 96);
   expect(await h1.evaluate((el) => getComputedStyle(el).textAlign)).toBe("center");
   // Section headings: 3rem on phones and 3.5rem on desktop, tracking -0.05em, line height 120%.
   const h2 = page.locator("#outcomes h2").first();
@@ -508,27 +508,6 @@ test("ask your store draws every parcel, and the refused ones stand out", async 
   await page.locator("#mcp").getByRole("tab", { name: /refused parcels/ }).click();
   await expect(page.locator("#mcp .lp-ask-parcels i")).toHaveCount(240);
   await expect(page.locator("#mcp .lp-ask-parcels i[data-refused]")).toHaveCount(38);
-});
-
-test("on a wide screen every source sits on its own light stream, and no label covers another or the headline", async ({ page, isMobile }) => {
-  test.skip(isMobile, "the labels are for wide screens; the strip below names the same sources");
-  for (const width of [1200, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
-    const items = page.getByRole("list", { name: "Where the numbers come from" }).getByRole("listitem");
-    await expect(items).toHaveCount(7);
-    const boxes = [];
-    for (const item of await items.all()) boxes.push((await item.boundingBox())!);
-    for (const span of await page.locator("#top h1, #top .lp-subline, #top .lp-hero-actions, #top .lp-hero-app").all()) boxes.push((await span.boundingBox())!);
-    for (let a = 0; a < 7; a++) {
-      expect(boxes[a]!.x, `${width} ${a}`).toBeGreaterThanOrEqual(0);
-      expect(boxes[a]!.x + boxes[a]!.width, `${width} ${a}`).toBeLessThanOrEqual(width);
-      for (let b = a + 1; b < boxes.length; b++) {
-        const [p, q] = [boxes[a]!, boxes[b]!];
-        expect(p.x < q.x + q.width && q.x < p.x + p.width && p.y < q.y + q.height && q.y < p.y + p.height, `${width}: ${a} and ${b}`).toBe(false);
-      }
-    }
-  }
 });
 
 test("the demo is the real app, captured: a tour of Money, Ads, Stock, Visitors and Assistant with sample data labelled once", async ({ page, isMobile }) => {

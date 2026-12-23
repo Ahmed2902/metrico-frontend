@@ -1,5 +1,4 @@
 import "../landing-dark.css";
-import { HeroSources } from "./HeroSources";
 import { HeroVisual } from "./HeroVisual";
 import { TrackedLink } from "./TrackedLink";
 
@@ -7,7 +6,6 @@ export function LandingHero() {
   return (
     <section id="top" className="lp-hero">
       <div className="lp-streams" aria-hidden="true" />
-      <HeroSources />
       <div className="lp-container lp-hero-layout">
         <div className="lp-hero-copy" data-reveal>
           <h1><span>Know what&apos;s working.</span> <span>Know what to do next.</span></h1>
