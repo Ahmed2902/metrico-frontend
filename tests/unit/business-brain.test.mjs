@@ -62,6 +62,9 @@ test('errors are told apart: conflict, invalid value, forbidden', () => {
 test('goals: empty means no goal (null), never 0; bad numbers are explained', () => {
   const ok = form.buildGoals({ targetMarginPercent: '35', targetCostPerOrder: '', targetRoas: ' 2.5 ', monthlyRevenueTarget: '' });
   assert.deepEqual(ok.value, { targetMarginPercent: 35, targetCostPerOrder: null, targetRoas: 2.5, monthlyRevenueTarget: null });
+  // A saved goal with no box on the screen goes back as it came; one with a box follows the box.
+  const kept = form.buildGoals({ targetMarginPercent: '35', adFundsWarningDays: '' }, { targetMarginPercent: 20, unfulfilledAfterHours: 48, adFundsWarningDays: 5 }).value;
+  assert.deepEqual([kept.targetMarginPercent, kept.unfulfilledAfterHours, kept.adFundsWarningDays], [35, 48, null]);
   const bad = form.buildGoals({ targetMarginPercent: '150', targetCostPerOrder: '-1', targetRoas: 'abc', monthlyRevenueTarget: '' });
   assert.equal(bad.errors.length, 3);
 });

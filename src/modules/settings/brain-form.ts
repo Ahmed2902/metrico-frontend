@@ -24,15 +24,16 @@ export const GOAL_FIELDS: { key: keyof GoalsValue; label: string; max: number }[
   { key: "monthlyRevenueTarget", label: "Monthly revenue target", max: 1_000_000_000 },
 ];
 /** Guardrails: limits the app watches for (AHM-292). Empty means no limit is set. */
-export const GUARDRAIL_FIELDS: { key: "maxDailyAdSpend" | "minContributionMarginPercent" | "maxRefusalRatePercent"; label: string; max: number }[] = [
+export const GUARDRAIL_FIELDS: { key: "maxDailyAdSpend" | "minContributionMarginPercent" | "maxRefusalRatePercent" | "adFundsWarningDays"; label: string; max: number }[] = [
   { key: "maxDailyAdSpend", label: "Most to spend on ads in a day", max: 1_000_000_000 },
   { key: "minContributionMarginPercent", label: "Lowest contribution margin (%)", max: 100 },
   { key: "maxRefusalRatePercent", label: "Highest refusal rate (%)", max: 100 },
+  { key: "adFundsWarningDays", label: "Warn below this many days of ad spend left", max: 30 },
 ];
-/** An empty box means "no goal set" (null), never 0. */
-export function buildGoals(draft: Partial<Record<keyof GoalsValue, string>>): Built<GoalsValue> {
+/** An empty box means "no goal set" (null), never 0. The server replaces all the goals at once, so `saved` carries the ones this screen has no box for: they go back as they came. */
+export function buildGoals(draft: Partial<Record<keyof GoalsValue, string>>, saved?: GoalsValue): Built<GoalsValue> {
   const errors: string[] = [];
-  const value = {} as GoalsValue;
+  const value = { ...saved } as GoalsValue;
   // A guardrail is sent only when the screen has the box, so an older server is never sent a key it does not know.
   for (const f of [...GOAL_FIELDS, ...GUARDRAIL_FIELDS.filter((g) => g.key in draft)]) {
     const raw = (draft[f.key] ?? "").trim();

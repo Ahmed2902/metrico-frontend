@@ -1,0 +1,12 @@
+.mx-funds { display: grid; }
+.mx-funds li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-block-end: 1px solid var(--mx-border); }
+.mx-funds li > div { display: grid; gap: 2px; min-inline-size: 0; overflow-wrap: anywhere; }
+.mx-funds li > strong { font-size: var(--mx-text-base); font-variant-numeric: tabular-nums; text-align: end; }
+.mx-funds li[data-status="LOW"] > strong { color: var(--mx-warning); }
+.mx-funds li[data-status="REACHED"] > strong { color: var(--mx-danger); }
+.mx-funds-fix { font-size: var(--mx-text-sm); }
+.mx-funds-foot { margin: 12px 0 0; }
+.mx-funds-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: var(--mx-space-3) var(--mx-space-4); }
+.mx-funds-alert p { flex: 1 1 16rem; min-inline-size: 0; margin: 0; }
+/* Above the numbers: Home lifts its overview with order -1. */
+.mx-funds-alerts { order: -2; }

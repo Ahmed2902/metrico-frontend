@@ -27,6 +27,7 @@ import { formatStoreDate } from "@/shared/lib/store-time";
 import { Value } from "@/shared/design-system";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { AdFundsAlert } from "@/modules/ads/components/AdFunds";
 import { getTopRecommendations } from "@/modules/advisor/advisor-feed.api";
 import { egp } from "@/shared/lib/display-currency";
 
@@ -130,6 +131,7 @@ export function HomeScreen() {
       {home.error ? <EmptyState title="Could not load Home" description={home.error} /> : !data ? <LoadingState /> : (
         <div className="mx-stack">
           {liveSetup && store ? <LiveSetupChecklist key={store.id} storeId={store.id} role={store.role} /> : <SetupChecklist />}
+          {store && (live || dataSource === "demo") ? <AdFundsAlert key={`funds-${live ? "" : "demo-"}${store.id}`} storeId={store.id} demo={!live} link={link("/app/ads")} /> : null}
           {live && data.trackingFindings && data.trackingFindings.length > 0 ? (
             <Card title="Tracking needs a look" actions={<Link className="mx-card-link" href={link("/app/tracking")}>Open Tracking</Link>}>
               <ul className="mx-finding-list" data-testid="tracking-warning">

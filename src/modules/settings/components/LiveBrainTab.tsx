@@ -90,14 +90,14 @@ function GoalsSection({ section, ctx, currency }: { section: BrainSection<"goals
   const all = [...GOAL_FIELDS, ...GUARDRAIL_FIELDS];
   const [draft, setDraft] = useState(() => Object.fromEntries(all.map((f) => [f.key, section.value[f.key] == null ? "" : String(section.value[f.key])])) as Record<keyof typeof section.value, string>);
   return (
-    <SectionCard title="Goals" hint={`Leave a box empty if you have no goal for it. Money goals are in ${currency}.`} section={section} ctx={ctx} build={() => buildGoals(draft)}>
+    <SectionCard title="Goals" hint={`Leave a box empty if you have no goal for it. Money goals are in ${currency}.`} section={section} ctx={ctx} build={() => buildGoals(draft, section.value)}>
       <div className="mx-row">
         {GOAL_FIELDS.map((f) => (
           <Field key={f.key} label={f.label}><input aria-label={f.label} inputMode="decimal" disabled={ctx.readOnly} value={draft[f.key] ?? ""} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })} /></Field>
         ))}
       </div>
       <h4 className="mx-section-title" style={{ marginBlockStart: "var(--mx-space-3)" }}>Guardrails</h4>
-      <p className="mx-note" style={{ margin: 0 }}>Limits Metrico watches for you. When one is crossed it shows as an alert on Home. Leave a box empty for no limit.</p>
+      <p className="mx-note" style={{ margin: 0 }}>Limits Metrico watches for you. When one is crossed it shows as an alert on Home. Leave a box empty for no limit; the ad spend warning is then 2 days.</p>
       <div className="mx-row" data-testid="guardrail-fields">
         {GUARDRAIL_FIELDS.map((f) => (
           <Field key={f.key} label={f.label}><input aria-label={f.label} inputMode="decimal" disabled={ctx.readOnly} value={draft[f.key] ?? ""} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })} /></Field>

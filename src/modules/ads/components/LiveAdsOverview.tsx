@@ -10,6 +10,7 @@ import { formatStoreDate } from "@/shared/lib/store-time";
 import { CompetitorsCard } from "./CompetitorsCard";
 import { RoasDriversCard } from "./RoasDriversCard";
 import { PlatformVsStoreCard } from "./PlatformVsStoreCard";
+import { AdFundsAlert, AdFundsCard } from "./AdFunds";
 import { AdsPerformance } from "./AdsPerformance";
 import { PlatformVsShopifyCard } from "./PlatformVsShopifyCard";
 import { getAdsBoard, liveBoardOf, type LiveBoard } from "../ads-board.api";
@@ -87,6 +88,7 @@ export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: strin
   );
   return (
     <div className="mx-stack" data-testid="ads-overview-live">
+      <AdFundsAlert key={`funds-alert-${storeId}`} storeId={storeId} />
       <div className="mx-ads-kpis" data-testid="ads-kpis">
         <KpiTile icon={ADS_ICON.spend} label="Total spend" state={knownSpend !== null ? { kind: "number", value: knownSpend } : { kind: "unknown" }} format={(n) => money(n, cur)} hint={total.atLeast ?? "All platforms"} spark={spark("all")} sparkColor="var(--mx-chart-1)" />
         <KpiTile icon={ADS_ICON.roas} label="Platform-reported ROAS" state={top.roas !== null ? { kind: "number", value: top.roas } : { kind: "unknown" }} format={ratio} hint="As the platforms count it, not your store orders" />
@@ -103,6 +105,7 @@ export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: strin
           {driversCard(data.channels)}
         </>
       )}
+      <AdFundsCard key={`funds-${storeId}`} storeId={storeId} />
       <p className="mx-note" style={{ margin: 0 }}>Real data from your ad accounts. Ad spend equals the Ad spend line in Money.</p>
 
       <PlatformVsShopifyCard storeId={storeId} channels={data.channels} currency={cur} />
