@@ -53,6 +53,10 @@ test('a missing item goes to its box by its key; any other link stays in the app
   assert.deepEqual(['cod_payout_delay', 'card_payout_delay', 'low_cash_level'].map((k) => to(k).field), ['cash-codPayoutDelayDays', 'cash-cardPayoutDelayDays', 'cash-lowCashLevel']);
   assert.deepEqual(to('new_key', '/app/finance?tab=cash'), { field: 'cash-setup' });
   assert.deepEqual(to('purchases', '/app/business?tab=products'), { href: '/app/business?tab=products' });
+  // The server sends a path only for the costs and integrations pages: we know the way to the others.
+  for (const k of ['purchases', 'payment_date']) assert.deepEqual(to(k), { href: '/app/business?tab=products' });
+  assert.deepEqual(to('courier_fee', '/app/finance?tab=costs'), { href: '/app/finance?tab=costs' });
+  assert.equal(to('new_key'), null);
   for (const p of [null, 'https://x.test', '//x.test', '/app//x.test']) assert.equal(to('toString', p), null);
 });
 

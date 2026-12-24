@@ -131,6 +131,31 @@ test("a week with no known balance is a gap and a dash, never 0, and the arrow k
   await expect(plot.getByRole("status")).toBeEmpty();
 });
 
+test("a week known to be short warns even when later weeks are not known", async ({ page }) => {
+  const f = forecast({ start: 5000 }), at0 = f.weeks.findIndex((w) => w.from === f.warning.week);
+  const later = (w: (typeof f.weeks)[number]) => ({ ...w, opening: null, closing: null, net: null, out: { ...w.out, shippingAndFees: null, total: null } });
+  const weeks = f.weeks.map((w, i) => (i > at0 ? later(w) : w)), short = weeks[at0]!;
+  const partial = { ...f, weeks, lowest: { week: short.from, closing: short.closing }, warning: { ...f.warning, shortBy: -short.closing! }, missing: [
+    { key: "courier_fee", text: "Enter what your courier charges for each order.", fixPath: "/app/finance?tab=costs" },
+    { key: "payment_date", text: "One purchase has no arrival date.", fixPath: null }, { key: "something_new", text: "Something else is missing.", fixPath: null },
+  ] };
+  await open(page, { [FORECAST]: { json: partial }, [`GET ${at}/money`]: { json: money() }, "GET /v1/stores/store_test_1/delivery/overview": { json: delivery(false) } });
+  const summary = page.getByTestId("cash-summary"), rows = weekly(page), missing = page.getByTestId("cash-missing").getByRole("listitem");
+  await expect(summary).toHaveAttribute("data-state", "BELOW_ZERO");
+  await expect(summary).toContainText(MESSAGE.BELOW_ZERO);
+  await expect(page.getByTestId("cash-short")).toBeVisible();
+  await expect(page.getByTestId("cash-needs")).toContainText("gaps");
+  await expect(rows.nth(at0).locator('[data-value-state="unknown"]')).toHaveCount(0);
+  for (const i of [at0 + 1, 12]) expect(await rows.nth(i).locator('[data-value-state="unknown"]').count()).toBeGreaterThan(0);
+  await expect(missing.nth(0).getByRole("link")).toHaveAttribute("href", /\/app\/finance\?tab=costs/);
+  await expect(missing.nth(1).getByRole("link")).toHaveAttribute("href", /\/app\/business\?tab=products/);
+  await expect(missing.nth(2)).toContainText("Something else is missing.");
+  await expect(missing.nth(2).getByRole("link")).toHaveCount(0);
+  await noSideScroll(page);
+  await page.goto("/app/overview");
+  await expect(page.getByTestId("cash-alert")).toContainText(MESSAGE.BELOW_ZERO);
+});
+
 test("an overdrawn, old balance shows as a real negative amount with a nudge to the form", async ({ page }) => {
   await open(page, { [FORECAST]: { json: forecast({ start: -4200 }, { balance: { amount: -4200, asOfDate: "2026-12-11", ageDays: 12 } }) } });
   await expect(page.getByTestId("cash-now")).toContainText("-EGP 4,200");

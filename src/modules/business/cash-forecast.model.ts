@@ -45,10 +45,13 @@ export const salesNote = (assumptions: CashForecast["assumptions"]) => assumptio
 export const firstMissing = (f: Pick<CashForecast, "balance" | "missing">): MissingItem | null => (f.balance === null ? f.missing.find((m) => m.key === "balance") : f.missing[0]) ?? null;
 /** The box on this tab that fills in each missing item we know. */
 export const FIELD_ID: Record<string, string> = { balance: "cash-balance-amount", cod_payout_delay: "cash-codPayoutDelayDays", card_payout_delay: "cash-cardPayoutDelayDays", low_cash_level: "cash-lowCashLevel" };
+/** Purchases are kept on the Products page. The server sends no path for these, so we know it here. */
+const PAGE: Record<string, string> = { purchases: "/app/business?tab=products", payment_date: "/app/business?tab=products" };
 /** Where a missing item is filled in: a box on this tab, another page of the app, or nowhere we can link to. */
 export function fixTarget({ key, fixPath }: Pick<MissingItem, "key" | "fixPath">): null | { field: string } | { href: string } {
   if (Object.hasOwn(FIELD_ID, key)) return { field: FIELD_ID[key]! };
-  if (!fixPath || !/^\/app\/[^/]/.test(fixPath)) return null;
+  if (!fixPath) return Object.hasOwn(PAGE, key) ? { href: PAGE[key]! } : null;
+  if (!/^\/app\/[^/]/.test(fixPath)) return null;
   const [route, query = ""] = fixPath.split("#")[0]!.split("?");
   return route === "/app/finance" && new URLSearchParams(query).get("tab") === "cash" ? { field: "cash-setup" } : { href: fixPath };
 }
