@@ -19,9 +19,10 @@ const isDate = (v: string) => DATE.test(v) && new Date(`${v}T00:00:00Z`).toISOSt
 
 /** "12", "12.5", "٣٠" are not all numbers: only plain decimals are. An empty box is not 0. */
 export function parseAmount(text: string): number | null {
-  const t = text.trim().replace(/,/g, "");
-  if (t === "" || !/^\d+(\.\d+)?$/.test(t)) return null;
-  const n = Number(t);
+  const t = text.trim();
+  // A comma only separates thousands. "12,50" is refused, not read as 1250.
+  if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(t)) return null;
+  const n = Number(t.replace(/,/g, ""));
   return Number.isFinite(n) ? n : null;
 }
 
@@ -53,7 +54,7 @@ export function buildOverride(d: OverrideDraft, currency: string, today: string,
   const errors: string[] = [];
   if (!d.productId) errors.push("Choose a product.");
   const cost = parseAmount(d.cost);
-  if (cost === null) errors.push("Enter a cost of 0 or more. An empty box is not a cost of 0.");
+  if (cost === null) errors.push("Enter a cost of 0 or more. An empty box is not a cost of 0. Use a point for decimals, like 12.50.");
   errors.push(...dateErrors(d.effective, today));
   if (d.note.trim().length > 500) errors.push("The note can be up to 500 characters.");
   if (errors.length) return fail(errors);
@@ -69,7 +70,7 @@ export function buildCostItem(d: ItemDraft, currency: string, today: string, tim
   if (!d.name.trim()) errors.push("Give the cost a name.");
   else if (d.name.trim().length > 80) errors.push("The name can be up to 80 characters.");
   const amount = parseAmount(d.amount);
-  if (amount === null) errors.push("Enter an amount of 0 or more.");
+  if (amount === null) errors.push("Enter an amount of 0 or more. Use a point for decimals, like 12.50.");
   else if (d.basis === "PERCENT_OF_REVENUE" && amount > 100) errors.push("A percentage cannot be more than 100.");
   const scopeId = d.scopeType === "PRODUCT" ? d.productId : d.scopeType === "VARIANT" ? d.variantId : "";
   if (d.scopeType === "PRODUCT" && !scopeId) errors.push("Choose the product it applies to.");
@@ -94,7 +95,7 @@ export function buildFeeRule(d: FeeDraft, currency: string, today: string, timeZ
   const percent = parseAmount(d.percent);
   if (percent === null || percent > 100) errors.push("Enter a percentage from 0 to 100.");
   const fixed = d.fixedAmount.trim() === "" ? 0 : parseAmount(d.fixedAmount);
-  if (fixed === null) errors.push("Enter a fixed fee of 0 or more, or leave it empty for none.");
+  if (fixed === null) errors.push("Enter a fixed fee of 0 or more, or leave it empty for none. Use a point for decimals, like 12.50.");
   errors.push(...dateErrors(d.effective, today));
   if (errors.length) return fail(errors);
   return { value: { gatewayName: d.gatewayName.trim(), percent: percent!, fixedAmount: fixed!, currencyCode: currency, effectiveFrom: startOfDay(d.effective, timeZone) } };
@@ -108,7 +109,7 @@ export function buildFixedCost(d: FixedDraft, currency: string): Built<FixedCost
   if (!d.name.trim()) errors.push("Give the cost a name.");
   else if (d.name.trim().length > 80) errors.push("The name can be up to 80 characters.");
   const amount = parseAmount(d.amount);
-  if (amount === null) errors.push("Enter an amount of 0 or more.");
+  if (amount === null) errors.push("Enter an amount of 0 or more. Use a point for decimals, like 12.50.");
   if (!MONTH.test(d.startMonth)) errors.push("Use a start month such as 2026-03.");
   if (d.endMonth && !MONTH.test(d.endMonth)) errors.push("Use an end month such as 2026-12, or leave it empty.");
   else if (d.endMonth && MONTH.test(d.startMonth) && d.endMonth < d.startMonth) errors.push("The end month must not be before the start month.");
@@ -122,7 +123,7 @@ export function buildOneOff(d: OneOffDraft, currency: string): Built<OneOffInput
   if (!d.name.trim()) errors.push("Give the expense a name.");
   else if (d.name.trim().length > 80) errors.push("The name can be up to 80 characters.");
   const amount = parseAmount(d.amount);
-  if (amount === null) errors.push("Enter an amount of 0 or more.");
+  if (amount === null) errors.push("Enter an amount of 0 or more. Use a point for decimals, like 12.50.");
   if (!isDate(d.date)) errors.push("Choose a valid date.");
   if (errors.length) return fail(errors);
   return { value: { name: d.name.trim(), amount: amount!, currencyCode: currency, expenseDate: d.date } };
@@ -149,13 +150,13 @@ export function buildShippingSetting(d: ShippingDraft, available: Record<Shippin
   errors.push(...effectiveFrom);
   if (d.source !== "MERCHANT_RULE") return errors.length ? fail(errors) : { value: { source: d.source, effectiveFrom: startOfDay(d.effective, timeZone) } };
   const flat = parseAmount(d.flat);
-  if (flat === null) errors.push(d.mode === "region" ? "Enter the cost for any governorate you do not set below." : "Enter a flat shipping cost of 0 or more.");
+  if (flat === null) errors.push(d.mode === "region" ? "Enter the cost for any governorate you do not set below." : "Enter a flat shipping cost of 0 or more. Use a point for decimals, like 12.50.");
   const rates: { regionKey: string; amount: number }[] = [];
   if (d.mode === "region") {
     for (const [key, text] of Object.entries(d.rates)) {
       if (text.trim() === "") continue;
       const amount = parseAmount(text);
-      if (amount === null) errors.push(`Enter a cost of 0 or more for ${regionName(key)}.`);
+      if (amount === null) errors.push(`Enter a cost of 0 or more for ${regionName(key)}. Use a point for decimals, like 12.50.`);
       else rates.push({ regionKey: key, amount });
     }
     // The same order every time, whatever order the boxes were filled in.
