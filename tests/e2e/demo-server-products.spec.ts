@@ -35,12 +35,24 @@ const forecast = (scenario: string) => ({
 const ads = (scenario: string) => ({ ...envelope(scenario), currency: "USD", summary: { currency: "USD", current: { reconciliation: { state: "KNOWN", reconciles: true, total: { spend: 1500 }, mapped: { spend: 1000 }, unmapped: { spend: 500 } } } }, product: { id: P.p2, shopifyProductId: "2", title: "Product 2", status: "ACTIVE" }, mapping: { confidence: 0.9, merchantConfirmed: true, exactMappedAdCount: 1, limitations: [], evidence: [{ provider: "TIKTOK", account: { id: "a", name: "Demo" }, mappingType: "EXACT", granularity: "AD", source: "x", confidence: 0.9, evidence: null, merchantConfirmed: true, ad: { id: "ad1", providerEntityId: "p", name: "Ad", targetScope: null }, campaign: { id: "c1", providerEntityId: "pc1", name: "Demo · Prospecting · Best sellers" }, group: null }] }, current: { commerce: { evidenceAvailable: true }, advertising: { spend: 600, providerConversionValue: 0 } }, comparison: {} });
 const restock = finding(7, { status: "SEEN", ruleId: "stock_restock", area: "PRODUCTS", subject: { type: "PRODUCT", id: P.p2, name: "Product 2" }, title: "Product 2 needs a restock", decision: { action: "RESTOCK", target: { type: "PRODUCT", id: P.p2, name: "Product 2" }, change: { metric: "Units to order", from: 25, to: 120, percent: 3.8, unit: "UNITS", currency: null }, moneyAtStake: { low: null, expected: null, high: null, currency: null, state: "UNKNOWN", horizonDays: null, basis: "" }, because: [{ domain: "STOCK", summary: "25 units cover 14 days.", evidenceKeys: ["coverDays"] }], blockedBy: [], reviewAfterDays: 7, alsoConsidered: [] } });
 
+const PLAN_DEMO: Record<string, object> = {
+  "buying-plan": { currency: "EGP", today: "2026-12-06", coverDays: 30, totals: { suggestedCost: 0, knownCost: 0, unitsWithoutCost: 0, openPurchases: 0, dueNext30Days: 0, dueNext30DaysReason: null }, suppliers: [], notPlanned: [] },
+  purchases: { currency: "EGP", items: [], pagination: { page: 1, limit: 10, total: 0 } },
+  suppliers: { suppliers: [] },
+};
+
 /* Products in demo opens the board built on this device: no wait on the server's demo pool, so a busy or missing server cannot break the list or the product drawer. */
 for (const scenario of ["no-courier", "bosta"] as const) {
   test(`demo ${scenario}: Products opens the local board and its product drawer without reading the server demo catalogue`, async ({ page }) => {
-    const requested: string[] = [];
+    const requested: string[] = [], asked = new Set<string>();
     await setupApproved(page, {});
-    await page.route(/\/v1\/stores\/[^/]+\/(analytics\/products|inventory)\//, async (route) => { requested.push(route.request().url()); await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ message: "Demo data is busy.", code: "DEMO_BUSY" }) }); });
+    await page.route(/\/v1\/stores\/[^/]+\/(analytics\/products|inventory)\//, async (route) => {
+      const part = /\/inventory\/(buying-plan|purchases|suppliers)(?:\?|$)/.exec(route.request().url())?.[1];
+      // The buying plan is the one part of this page the server's demo answers. Everything else is busy, and must not be asked.
+      if (part) { asked.add(part); await route.fulfill({ contentType: "application/json", body: JSON.stringify({ ...envelope(scenario), ...PLAN_DEMO[part] }) }); return; }
+      requested.push(route.request().url());
+      await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ message: "Demo data is busy.", code: "DEMO_BUSY" }) });
+    });
     await page.goto("/app/business?tab=products");
     await page.getByLabel("Data shown").selectOption(scenario);
     await expect(page.getByText("Product performance").first()).toBeVisible();
@@ -51,6 +63,9 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(dialog).toContainText("Everyday sneakers");
     await expect(dialog).toContainText("Net revenue");
     await expect(dialog).not.toContainText("Could not load");
+    await expect(page.getByTestId("buying-totals")).toContainText("Nothing to order right now");
+    await expect(page.getByText("Could not load")).toHaveCount(0);
+    expect([...asked].sort()).toEqual(["buying-plan", "purchases", "suppliers"]);
     expect(requested).toEqual([]);
   });
 }
