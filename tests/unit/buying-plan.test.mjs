@@ -54,6 +54,17 @@ test('a purchase starts from what the plan suggests: only items to order, an unk
   assert.equal('payments' in value, false);
 });
 
+test('items to order later are left out of an order placed now, unless nothing is more urgent', () => {
+  const later = item({ variantId: 'v4', status: 'OK', orderBy: '2027-01-12', arrivesBy: '2027-01-26', suggestedUnits: 11 });
+  const g = (items) => ({ supplierName: 'Nile', terms: null, orderBy: items[0].orderBy, suggestedCost: null, knownCost: 0, unitsWithoutCost: 0, items });
+  assert.deepEqual(m.draftFromGroup(g([item({}), later]), '2026-12-23').lines.map((l) => l.variantId), ['v1']);
+  assert.deepEqual(m.laterItems(g([item({}), later])).map((i) => i.variantId), ['v4']);
+  const only = m.draftFromGroup(g([later]), '2026-12-23');
+  assert.deepEqual([only.lines.map((l) => l.variantId), only.orderDate], [['v4'], '2027-01-12']);
+  assert.deepEqual(m.laterItems(g([later])), []);
+  assert.equal('orderBy' in m.checkDraft(only, '2026-12-23').value.lines[0], false);
+});
+
 test('an edit sends payments only when they really changed; the last unpaid one can go, a create cannot be empty', () => {
   const T = '2026-12-23', p = purchase(), d = m.draftFromPurchase(p);
   assert.equal('payments' in m.checkDraft(d, T, p).value, false);

@@ -22,7 +22,7 @@ export const itemName = (i: { productTitle: string; variantTitle: string | null 
 
 export const ITEM_STATUS = { REORDER_NOW: { text: "Order now", tone: "danger" }, REORDER_SOON: { text: "Order soon", tone: "warning" }, OK: { text: "Enough stock", tone: "neutral" } } as const;
 /** Enough for now, but with units to buy by a later date, is not "enough stock". */
-export const itemBadge = (i: Pick<PlanItem, "status" | "suggestedUnits">) => (i.status === "OK" && i.suggestedUnits > 0 ? { text: "Order later", tone: "neutral" as const } : ITEM_STATUS[i.status]);
+export const itemBadge = (i: Pick<PlanItem, "status" | "suggestedUnits">) => (isLater(i) ? { text: "Order later", tone: "neutral" as const } : ITEM_STATUS[i.status]);
 const RANK = { REORDER_NOW: 0, REORDER_SOON: 1, OK: 2 };
 /** Items to act on first, most urgent on top; items with enough stock and nothing to order are kept apart. */
 export function splitItems(items: PlanItem[]): { act: PlanItem[]; calm: PlanItem[] } {
@@ -56,7 +56,7 @@ export function totalReason(p: Pick<Purchase, "lines">): string {
 }
 
 /* ---- The purchase form ---- */
-export type LineDraft = { key: string; variantId: string | null; title: string; units: string; unitCost: string };
+export type LineDraft = { key: string; variantId: string | null; title: string; units: string; unitCost: string; /** The day the plan's units are for. Shown, never sent. */ orderBy?: string | null };
 export type PaymentDraft = { key: string; id?: string; label: PaymentLabel; dueDate: string; amount: string; paidDate: string | null };
 export type PurchaseDraft = { supplierName: string; status: "PLANNED" | "ORDERED"; orderDate: string; expectedArrivalDate: string; notes: string; lines: LineDraft[]; /** Days from order to arrival that the arrival date follows until it is typed over. */ leadDays: number | null; /** Off: payments are left out of the request. */ ownPayments: boolean; payments: PaymentDraft[] };
 
@@ -67,8 +67,8 @@ export const blankPayment = (): PaymentDraft => ({ key: key(), label: "OTHER", d
 export const blankDraft = (today: string): PurchaseDraft => ({ supplierName: "", status: "PLANNED", orderDate: today, expectedArrivalDate: "", notes: "", lines: [], leadDays: null, ownPayments: false, payments: [] });
 
 /** A product picked from the plan, with its suggested units and cost when the plan has them. */
-export type Choice = { variantId: string; productTitle: string; variantTitle: string | null; sku?: string | null; suggestedUnits?: number; unitCost?: number | null };
-export const chosenLine = (c: Choice): LineDraft => ({ key: key(), variantId: c.variantId, title: itemName(c), units: c.suggestedUnits ? String(c.suggestedUnits) : "", unitCost: c.unitCost === null || c.unitCost === undefined ? "" : String(c.unitCost) });
+export type Choice = { variantId: string; productTitle: string; variantTitle: string | null; sku?: string | null; suggestedUnits?: number; unitCost?: number | null; orderBy?: string | null };
+export const chosenLine = (c: Choice): LineDraft => ({ key: key(), variantId: c.variantId, title: itemName(c), units: c.suggestedUnits ? String(c.suggestedUnits) : "", unitCost: c.unitCost === null || c.unitCost === undefined ? "" : String(c.unitCost), orderBy: c.suggestedUnits ? c.orderBy ?? null : null });
 /** Every variant the plan knows, planned or not, by name. */
 export const planChoices = (p: Pick<BuyingPlan, "suppliers" | "notPlanned">): Choice[] => [...new Map<string, Choice>([...p.notPlanned, ...p.suppliers.flatMap((g) => g.items)].map((c) => [c.variantId, c])).values()].sort((a, b) => itemName(a).localeCompare(itemName(b)));
 
@@ -82,9 +82,13 @@ export const withStatus = (d: PurchaseDraft, status: PurchaseDraft["status"], to
 /** The date something was ordered, received or paid. */
 export const pastDateError = (date: string, today: string) => (!isDate(date) ? "Choose a date." : date > today ? "The date must be today or earlier." : null);
 
-/** What the plan suggests for one supplier, ready to change. Arrival is the order date plus the longest lead time of the lines, as the plan gives it. */
+/** Units to buy by a later date: not part of an order placed now. */
+export const isLater = (i: Pick<PlanItem, "status" | "suggestedUnits">) => i.status === "OK" && i.suggestedUnits > 0;
+/** Items to order later that a purchase from this supplier starts without. None when there is nothing more urgent. */
+export const laterItems = (g: Pick<PlanSupplier, "items">): PlanItem[] => (g.items.some((i) => i.suggestedUnits > 0 && !isLater(i)) ? g.items.filter(isLater) : []);
+/** What the plan suggests for one supplier now, ready to change. Items to order later are left out, and the form names them. Arrival is the order date plus the longest lead time of the lines, as the plan gives it. */
 export function draftFromGroup(g: PlanSupplier, today: string): PurchaseDraft {
-  const items = splitItems(g.items).act.filter((i) => i.suggestedUnits > 0);
+  const later = laterItems(g), items = splitItems(g.items).act.filter((i) => i.suggestedUnits > 0 && !later.includes(i));
   const orderDate = g.orderBy && g.orderBy > today ? g.orderBy : today;
   const leads = items.flatMap((i) => (i.orderBy && i.arrivesBy ? [daysBetween(i.orderBy, i.arrivesBy)] : []));
   const leadDays = leads.length ? Math.max(...leads) : null;

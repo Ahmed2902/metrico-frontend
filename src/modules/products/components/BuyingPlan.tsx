@@ -9,7 +9,7 @@ import { money } from "@/modules/settings/costs-live.model";
 import { DEMO_READ_ONLY_TEXT } from "@/shared/lib/demo-guard";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { getBuyingPlan, getPurchases, getSuppliers, type BuyingPlan as Plan, type PlanItem, type PlanSupplier, type Purchase, type PurchaseList, type SupplierTerms } from "../buying-plan.api";
-import { COVER_CHOICES, NO_SUPPLIER, blankDraft, draftFromGroup, draftFromPurchase, itemBadge, itemName, knownCostText, planChoices, splitItems, termsSentence, whenText, type PurchaseDraft } from "../buying-plan.model";
+import { COVER_CHOICES, NO_SUPPLIER, blankDraft, draftFromGroup, draftFromPurchase, itemBadge, itemName, laterItems, knownCostText, planChoices, splitItems, termsSentence, whenText, type PurchaseDraft } from "../buying-plan.model";
 import { useProductImage } from "../ProductMediaProvider";
 import { PurchaseForm } from "./PurchaseForm";
 import { PURCHASES_PER_PAGE, PurchasesCard, type PurchaseQuery } from "./PurchasesCard";
@@ -167,7 +167,7 @@ function SupplierBlock({ group: g, currency, today, canEdit, locked, stale, onCr
         <div>
           <h3 className="mx-buy-h">{name}</h3>
           <p>{act.length === 0 ? "Nothing to order now." : g.orderBy === null ? "No order date yet." : <>Order by <strong>{day(g.orderBy)}</strong> <span className={late ? "mx-buy-late" : undefined}>({late ? `the date has passed, ${whenText(g.orderBy, today)}` : whenText(g.orderBy, today)})</span></>}</p>
-          {act.length === 0 || planned ? null : <p data-testid="plan-supplier-cost">Cost: {g.suggestedCost === null ? <><Unknown />. <span className="mx-note">{knownCostText(g, g.items, currency)}</span> <AddCosts /></> : <strong>{money(g.suggestedCost, currency)}</strong>}</p>}
+          {act.length === 0 || planned ? null : <p data-testid="plan-supplier-cost">{laterItems(g).length ? "Cost, with the items to order later" : "Cost"}: {g.suggestedCost === null ? <><Unknown />. <span className="mx-note">{knownCostText(g, g.items, currency)}</span> <AddCosts /></> : <strong>{money(g.suggestedCost, currency)}</strong>}</p>}
           {g.supplierName === null ? <p className="mx-note">Payment terms belong to a supplier.{setSupplier ? " Set who you buy these products from below." : " An owner or admin can set the supplier of these products."}</p>
             : <p className="mx-note">{g.terms ? termsSentence(g.terms) : "No payment terms set."}{g.terms || !canEdit ? null : <> <button type="button" className="mx-link-button" disabled={locked} onClick={onTerms} aria-label={`Set payment terms for ${name}`}>Set payment terms</button></>}</p>}
         </div>
@@ -200,7 +200,7 @@ function ItemRow({ item: i, currency, today }: { item: PlanItem; currency: strin
   const s = itemBadge(i);
   const date = (d: string | null) => (d ? <>{day(d)}<small>{whenText(d, today)}</small></> : "—");
   const cells: React.ReactNode[] = [
-    <strong key="u">{i.suggestedUnits.toLocaleString("en-US")}</strong>, date(i.orderBy), date(i.stockOutDate),
+    <span key="u"><strong>{i.suggestedUnits.toLocaleString("en-US")}</strong>{i.suggestedUnits > 0 && i.orderBy && i.orderBy > today ? <small>if ordered {day(i.orderBy)}</small> : null}</span>, date(i.orderBy), date(i.stockOutDate),
     i.available === null ? <Unknown key="a" /> : i.available.toLocaleString("en-US"),
     <span key="c">{i.incoming === null ? <Unknown /> : i.incoming.toLocaleString("en-US")} <small>in Shopify</small>{i.onOrder > 0 ? <small>{i.onOrder.toLocaleString("en-US")} on open purchases</small> : null}</span>,
     i.unitCost === null ? <span key="n"><Unknown /><small><AddCosts>Add cost</AddCosts></small></span> : money(i.unitCost, currency),

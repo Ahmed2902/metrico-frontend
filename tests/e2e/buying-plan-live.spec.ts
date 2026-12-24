@@ -580,3 +580,24 @@ test("editing a purchase without payments leaves them out, unless the person say
   await expect(page.getByTestId("purchase-saved")).toBeVisible();
   expect((writes(calls)[1]!.body as { payments: unknown }).payments).toEqual([]);
 });
+
+test("an order placed now leaves out items to order later, names them, and says which day the units are for", async ({ page }) => {
+  const later = item({ variantId: "v7", productTitle: "Wool scarf", variantTitle: null, status: "OK", orderBy: "2027-01-12", arrivesBy: "2027-01-26", suggestedUnits: 11, unitCost: 80, lineCost: 880, reason: "Order it by Jan 12." });
+  const calls = await open(page, { [`GET ${scope}/inventory/buying-plan`]: { json: plan({ suppliers: [{ supplierName: "Nile Linen Co", terms: TERMS, orderBy: "2026-12-20", suggestedCost: 12160, knownCost: 12160, unitsWithoutCost: 0, items: [item(), later] }] }) }, [`POST ${scope}/inventory/purchases`]: { status: 201, json: purchase("new") } });
+  const row = page.getByTestId("plan-item-v7");
+  await expect(row).toContainText("Order later");
+  await expect(row).toContainText("if ordered Jan 12");
+  await expect(page.getByTestId("plan-item-v1")).not.toContainText("if ordered");
+  await expect(page.getByTestId("plan-supplier-cost")).toContainText("Cost, with the items to order later: EGP 12,160");
+  await group(page, "Nile Linen Co").getByRole("button", { name: /Create purchase/ }).click();
+  const form = page.getByRole("dialog");
+  await expect(form.getByTestId("purchase-line")).toHaveCount(1);
+  await expect(form.getByTestId("left-out")).toHaveText("Not added, because you can order them later: Wool scarf (by Jan 12, 2027). Choose them below to add them now.");
+  await form.getByLabel("Product to add").selectOption("v7");
+  await form.getByRole("button", { name: "Add product" }).click();
+  await expect(form.getByTestId("left-out")).toHaveCount(0);
+  await expect(form.getByTestId("line-later")).toHaveText("The plan suggests these units for an order on Jan 12, 2027.");
+  await form.getByRole("button", { name: "Save purchase" }).click();
+  await expect(page.getByTestId("purchase-saved")).toBeVisible();
+  expect((writes(calls)[0]!.body as { lines: unknown[] }).lines).toEqual([{ variantId: "v1", title: "Linen shirt (Small)", units: 94, unitCost: 120 }, { variantId: "v7", title: "Wool scarf", units: 11, unitCost: 80 }]);
+});

@@ -6,7 +6,7 @@ import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { money } from "@/modules/settings/costs-live.model";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { createPurchase, editPurchase, type PaymentLabel, type PlanSupplier, type Purchase, type Supplier } from "../buying-plan.api";
-import { PAYMENT_LABEL, blankLine, blankPayment, checkDraft, chosenLine, isUnsure, itemName, noDueDateReason, paymentsNote, refusedText, savedDiffers, totalReason, withOrderDate, withStatus, type Choice, type LineDraft, type PaymentDraft, type PurchaseDraft } from "../buying-plan.model";
+import { PAYMENT_LABEL, blankLine, blankPayment, checkDraft, chosenLine, isUnsure, itemName, laterItems, noDueDateReason, paymentsNote, refusedText, savedDiffers, totalReason, withOrderDate, withStatus, type Choice, type LineDraft, type PaymentDraft, type PurchaseDraft } from "../buying-plan.model";
 import type { PanelHandle } from "./BuyingPlan";
 import { Focused } from "./SupplierTerms";
 
@@ -30,6 +30,7 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
   const list = useId();
   const left = choices.filter((c) => !d.lines.some((l) => l.variantId === c.variantId));
   const picked = left.find((c) => c.variantId === pick);
+  const later = group ? laterItems(group).filter((i) => !d.lines.some((l) => l.variantId === i.variantId)) : [];
   const change = (next: PurchaseDraft) => { setD(next); if (unsure && !purchase) onKeep(next); else panel.dirty(); };
   const set = (patch: Partial<PurchaseDraft>) => change({ ...d, ...patch });
   const line = (key: string, patch: Partial<LineDraft>) => set({ lines: d.lines.map((l) => (l.key === key ? { ...l, ...patch } : l)) });
@@ -68,10 +69,12 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
               <Field label="Units"><input aria-label={`Units of ${name}`} inputMode="numeric" value={l.units} onChange={(e) => line(l.key, { units: e.target.value })} /></Field>
               <Field label={currency ? `Unit cost (${currency})` : "Unit cost"}><input aria-label={`Unit cost of ${name}`} inputMode="decimal" placeholder="Not known" value={l.unitCost} onChange={(e) => line(l.key, { unitCost: e.target.value })} /></Field>
               <Button variant="ghost" aria-label={`Remove ${name}`} onClick={() => set({ lines: d.lines.filter((x) => x.key !== l.key) })}>Remove</Button>
+              {l.orderBy && l.orderBy > d.orderDate ? <p className="mx-note mx-buy-line-note" data-testid="line-later">The plan suggests these units for an order on {day(l.orderBy)}.</p> : null}
             </div>
           );
         })}
         {d.lines.length === 0 ? <p className="mx-note">No items yet. Choose a product, or type an item.</p> : null}
+        {later.length ? <p className="mx-note" data-testid="left-out">Not added, because you can order them later: {later.map((i) => `${itemName(i)}${i.orderBy ? ` (by ${day(i.orderBy)})` : ""}`).join(", ")}. Choose them below to add them now.</p> : null}
         <div className="mx-buy-add">
           <Field label="Product"><select aria-label="Product to add" value={picked ? pick : ""} disabled={left.length === 0} onChange={(e) => setPick(e.target.value)}><option value="">{left.length ? "Choose a product" : choices.length ? "Every product is added" : "The products are not loaded"}</option>{left.map((c) => <option key={c.variantId} value={c.variantId}>{itemName(c)}{c.sku ? ` · ${c.sku}` : ""}</option>)}</select></Field>
           <Button disabled={!picked} onClick={() => { if (picked) set({ lines: [...d.lines, chosenLine(picked)] }); setPick(""); }}>Add product</Button>
