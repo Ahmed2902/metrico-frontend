@@ -8,7 +8,7 @@ import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getOrderDetail, type OrderDetail, type OrderLine, type OrderShipment, type Section } from "../order-detail.api";
 import { contributionOf, shopifyOrderUrl, timelineOf } from "../order-summary.model";
-import { feeSourceText, feeSourceTone, channelText, flagText, OUTCOME_LABEL, allocationText, costFor, coverageText, discountCodeList, feeReason, label, lineMargin, money, num, qty, refundedUnits } from "../order-detail.model";
+import { feeSourceText, feeSourceTone, channelText, flagText, OUTCOME_LABEL, allocationText, costFor, coverageText, discountCodeList, feeReason, label, lineDiscount, lineMargin, lineNet, money, num, qty, refundedUnits } from "../order-detail.model";
 
 const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
 const Row = ({ label: l, children }: { label: string; children: React.ReactNode }) => <div><dt>{l}</dt><dd>{children}</dd></div>;
@@ -130,10 +130,10 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
                 <li key={l.id} data-line={l.id} className="mx-order-line-rich">
                   <span className="mx-line-media"><ProductImage productId={l.product?.id ?? null} title={l.title} size="md" /></span>
                   <div><span className="mx-line-title">{l.title}</span>{v ? <span className="mx-note"> · {v}</span> : null}</div>
-                  <div className="mx-line-total">{money$ ? money(l.discountedTotal, cur) : null}</div>
+                  <div className="mx-line-total">{money$ ? money(lineNet(l), cur) : null}</div>
                   <div className="mx-line-sub">
                     <span title={`Ordered ${l.quantity}, now ${l.currentQuantity}${l.refundableQuantity === null ? "" : `, refundable ${l.refundableQuantity}`}`}>{qty(l.quantity)}{money$ ? <> × {money(l.originalUnitPrice, cur)}</> : null}{l.currentQuantity !== l.quantity ? ` (now ${qty(l.currentQuantity)})` : ""}</span>
-                    {money$ ? <span>Discount: {num(l.totalDiscount) === null ? unknown(null) : money(l.totalDiscount, cur)}{a.length ? ` (${a.join(" · ")})` : ""}</span> : null}
+                    {money$ ? <span>Discount: {lineDiscount(l) === null ? unknown(null) : money(lineDiscount(l), cur)}{a.length ? ` (${a.join(" · ")})` : ""}</span> : null}
                   </div>
                   {money$ ? (
                     <ul className="mx-line-chips" aria-label="Cost and margin">

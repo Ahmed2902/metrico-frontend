@@ -7,7 +7,8 @@ import { getProductPerformance, type ProductPerformance } from "../product-perfo
 import { MarginTable } from "./MarginTable";
 import { LiveDiscounts, LiveProductsExplorer } from "./LiveProductsBoard";
 import { LiveProductsSummary } from "./LiveProductsSummary";
-import { amountText, money, qualityNotes, rowOf, sharedCurrency, totalsOf, type Amount } from "../product-performance.model";
+import { amountText, money, qualityNotes, rowOf, sharedCurrency, contributionHint, totalsFor, type Amount } from "../product-performance.model";
+import { reasonText } from "../unknown-reason";
 
 /* Revenue, cost of goods and contribution for each product, from the same cost and refund model the Money statement uses. Unknown is never 0:
    a product with a unit that has no cost has an Unknown contribution, and a total with an unknown part reads "At least". */
@@ -32,9 +33,9 @@ export function LiveProductPerformance({ storeId, currency, onOpen }: { storeId:
   if (!data) return <LoadingState />;
 
   const rows = data.products.map(rowOf);
-  const totals = totalsOf(rows, currency);
+  const totals = totalsFor(data, rows, currency);
   // Totals are in the shared currency; the store's is the fallback for a server that does not send one.
-  const totalCur = sharedCurrency(rows, currency) ?? currency;
+  const totalCur = data.totals?.currency ?? sharedCurrency(rows, currency) ?? currency;
   const notes = qualityNotes(data, totals);
   const loss = data.returnLoss;
   const lossCur = loss.currency ?? currency;
@@ -47,9 +48,9 @@ export function LiveProductPerformance({ storeId, currency, onOpen }: { storeId:
       <LiveProductsExplorer storeId={storeId} currency={totalCur} onOpen={onOpen} />
       <section aria-label="Totals">
         <div className="mx-grid">
-          <KpiTile label="Net revenue" state={tileState(totals.revenue)} format={(n) => amountText(totals.revenue.kind === "partial" ? { kind: "partial", value: n } : { kind: "known", value: n }, totalCur)} hint={`${data.orders.toLocaleString("en-US")} orders`} />
+          <KpiTile label="Net revenue" state={tileState(totals.revenue)} format={(n) => amountText(totals.revenue.kind === "partial" ? { kind: "partial", value: n } : { kind: "known", value: n }, totalCur)} hint={`${data.orders.toLocaleString("en-US")} orders${totals.unknownRevenueLines ? `. ${reasonText("UNREADABLE_LINES", totals.unknownRevenueLines)}` : ""}`} />
           <KpiTile label="Cost of goods" state={tileState(totals.cogs)} format={(n) => amountText(totals.cogs.kind === "partial" ? { kind: "partial", value: n } : { kind: "known", value: n }, totalCur)} hint={totals.unknownCogs > 0 ? `${totals.unknownCogs} of ${rows.length} products have units with no cost` : undefined} />
-          <KpiTile label="Contribution before ads" state={tileState(totals.contribution)} format={(n) => money(n, totalCur)} hint={totals.contribution.kind === "unknown" ? "Unknown until every product has a cost" : "Ad spend is on the Ad spend tab"} />
+          <KpiTile label="Contribution before ads" state={tileState(totals.contribution)} format={(n) => money(n, totalCur)} hint={contributionHint(totals)} />
           <KpiTile label="Return loss" state={loss.recognisedTotal === null ? { kind: "unknown" } : { kind: "number", value: loss.recognisedTotal }} format={(n) => money(n, lossCur)} hint={loss.ordersNotInspected > 0 ? `${loss.ordersNotInspected} returned orders not inspected yet` : loss.pendingTotal ? `${money(loss.pendingTotal, lossCur)} more pending` : undefined} />
         </div>
       </section>

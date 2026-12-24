@@ -58,6 +58,9 @@ test('line margin is revenue minus cost, and Unknown unless both are known', () 
   assert.match(model.lineMargin({ discountedTotal: '540.00' }, noCost).reason, /No cost is set/);
   assert.equal(model.lineMargin({ discountedTotal: null }, known).amount, null);
   assert.equal(model.lineMargin({ discountedTotal: '1.00' }, null).amount, null);
+  assert.equal(model.lineMargin({ discountedTotal: '540.00', netTotal: '486.00' }, known).amount, 286);
+  // Null is not "use the old number".
+  assert.deepEqual(model.lineMargin({ discountedTotal: '540.00', netTotal: null }, known), { amount: null, reason: 'What this line sold for after discounts could not be read.' });
 });
 
 test('a cost row is matched on the line id, and coverage is said in words', () => {

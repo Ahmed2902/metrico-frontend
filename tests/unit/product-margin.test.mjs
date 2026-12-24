@@ -9,8 +9,9 @@ const load = (p, stubs = {}) => {
   return m.exports;
 };
 const perfApi = {};
-const perf = load('src/modules/products/product-performance.model.ts', { './product-performance.api': perfApi });
-const m = load('src/modules/products/product-margin.model.ts', { './product-performance.model': perf });
+const why = load('src/modules/products/unknown-reason.ts');
+const perf = load('src/modules/products/product-performance.model.ts', { './product-performance.api': perfApi, './unknown-reason': why });
+const m = load('src/modules/products/product-margin.model.ts', { './product-performance.model': perf, './unknown-reason': why });
 
 const api = (id, title, over = {}) => ({ productId: id, title, unitsSold: 10, unitsRefunded: 0, unitsRestocked: 0, netRevenue: 1000, netRevenueKnownSubtotal: 1000, revenueStatus: 'KNOWN', netCogs: 400, netCogsKnownSubtotal: 400, cogsStatus: 'KNOWN', mixedCurrencies: false, ...over });
 const rows = (...r) => r.map((x, i) => perf.rowOf(x, i));
@@ -97,4 +98,21 @@ test('a partly known revenue shows as partly known and makes the contribution Un
 
 test('the margin definition is one plain sentence', () => {
   assert.equal(m.MARGIN_DEFINITION, 'Margin is product revenue minus product cost, before ads, fees and return loss.');
+});
+
+test('a breakdown names unread sales or a rebuild, and links to costs only when a cost is missing', () => {
+  const lines = (over) => Object.fromEntries(m.breakdownOf(rows(api('a', 'A', over))[0], 10, 'EGP').map((l) => [l.key, l]));
+  const unread = lines({ netRevenue: null, netRevenueKnownSubtotal: 0, revenueStatus: 'INCOMPLETE', unknownReasons: { netRevenue: 'UNREADABLE_LINES' }, unknownRevenueLines: 2 });
+  assert.match(unread.revenue.note, /^2 order lines could not be read/);
+  assert.deepEqual([unread.revenue.state, unread.contribution.state, unread.contribution.fixHref], ['UNKNOWN', 'UNKNOWN', null]);
+  assert.ok(lines({ netCogs: null, netCogsKnownSubtotal: 0, cogsStatus: 'INCOMPLETE' }).contribution.fixHref);
+  const rebuilt = m.rowFromLeaderboard({ rank: 1, product: { id: 'x', title: 'X' }, current: { orderCount: 1, soldUnits: 1, refundedUnits: 0, netUnits: 1, netProductRevenue: 100, cogs: null, contributionBeforeAds: null, marginPct: null, unknownReasons: { cogs: 'RECALCULATING', contributionBeforeAds: 'RECALCULATING', marginPct: 'RECALCULATING' } } }, 'EGP');
+  const b = Object.fromEntries(m.breakdownOf(rebuilt, null, 'EGP').map((l) => [l.key, l]));
+  assert.match(b.cogs.note, /recalculated/); assert.match(b.contribution.note, /recalculated/);
+  assert.deepEqual([b.cogs.fixHref, b.contribution.fixHref], [null, null]);
+});
+
+test('products with unread sales sort last and break nothing', () => {
+  const r = rows(api('a', 'A', { netRevenue: null, netRevenueKnownSubtotal: 0, revenueStatus: 'INCOMPLETE' }), api('b', 'B'), api('c', 'C', { netRevenue: 5000, netRevenueKnownSubtotal: 5000 }));
+  for (const sort of m.MARGIN_SORTS) { const v = m.arrange(r, sort); assert.deepEqual(v.unknown.map((x) => x.key), ['a']); assert.equal(v.known.length, 2); }
 });

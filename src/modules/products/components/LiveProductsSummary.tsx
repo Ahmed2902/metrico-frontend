@@ -10,6 +10,7 @@ import { getUnifiedProductAds } from "@/modules/analytics/analytics.api";
 import type { UnifiedProductAdsItem } from "@/modules/analytics/unified-analytics.types";
 import { getAdsProductSales, type AdsProductSales } from "@/modules/ads/ads-read.api";
 import { getProductList, type ProductList } from "../products-list.api";
+import { fixedByCost, reasonText } from "../unknown-reason";
 import { AdStockRow } from "./AdStockRow";
 import "./products-board.css";
 
@@ -81,18 +82,22 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
   const items = data.items;
   const known = items.reduce((t, i) => t + (i.current.netProductRevenue ?? 0), 0);
   const allKnown = items.length > 0 && items.every((i) => i.current.netProductRevenue !== null);
-  const withCost = items.filter((i) => i.current.cogs !== null).length;
+  // The server's total covers every product. An older server sends none, so the rows are added, and only when all of them are known.
+  const net = data.totals ? data.totals.netProductRevenue : allKnown ? known : null;
+  // A product whose cost is being recalculated, or whose lines could not be read, says nothing about having a cost.
+  const judged = items.filter((i) => i.current.cogs !== null || !reasonText(i.current.unknownReasons?.cogs) || fixedByCost(i.current.unknownReasons?.cogs));
+  const withCost = judged.filter((i) => i.current.cogs !== null).length;
   return (
     <div className="mx-prod-top" data-testid="products-summary-live">
       <div className="mx-card mx-prod-sales" data-testid="products-net-sales">
-        <MetricCard icon={<LineIcon name="bag" />} label="Net sales from products" metric={metric(allKnown ? known : null, items.length ? known : null)} format={fmt} money comparison={false} />
-        <CoverageBar coverage={{ known: withCost, total: items.length }} noun="products have a cost" />
+        <MetricCard icon={<LineIcon name="bag" />} label="Net sales from products" metric={metric(net, net)} format={fmt} money comparison={false} unknownReason={reasonText(data.totals?.reason, data.totals?.unknownRevenueLines) ?? undefined} />
+        {judged.length || !items.length ? <CoverageBar coverage={{ known: withCost, total: judged.length }} noun="products have a cost" /> : null}
       </div>
       <Card title="Top products" money>
         <div data-testid="products-top">
           <RankedList
             ariaLabel="Top products by net sales" format={fmt} topN={5} onSelect={onOpen}
-            items={items.map((i) => ({ key: i.product.id, name: i.product.title, label: i.product.title, metric: metric(i.current.netProductRevenue, i.current.netProductRevenue), leading: <ProductImage productId={i.product.id} title={i.product.title} src={i.product.imageUrl} size="sm" /> }))}
+            items={items.map((i) => ({ key: i.product.id, name: i.product.title, label: i.product.title, metric: metric(i.current.netProductRevenue, i.current.netProductRevenue), detail: i.current.netProductRevenue === null ? reasonText(i.current.unknownReasons?.netProductRevenue, i.current.unknownRevenueLines) ?? undefined : undefined, leading: <ProductImage productId={i.product.id} title={i.product.title} src={i.product.imageUrl} size="sm" /> }))}
           />
         </div>
       </Card>

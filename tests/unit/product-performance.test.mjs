@@ -8,7 +8,7 @@ const compile = (p) => {
   if (cache[p]) return cache[p];
   const m = { exports: {} };
   const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)((id) => { if (id === '@/shared/lib/money-access') return compile('src/shared/lib/money-access.ts'); throw new Error('unexpected import ' + id); }, m, m.exports);
+  new Function('require', 'module', 'exports', code)((id) => { if (id === '@/shared/lib/money-access') return compile('src/shared/lib/money-access.ts'); if (id === './unknown-reason') return compile('src/modules/products/unknown-reason.ts'); throw new Error('unexpected import ' + id); }, m, m.exports);
   return (cache[p] = m.exports);
 };
 const m = compile('src/modules/products/product-performance.model.ts');
@@ -96,4 +96,22 @@ test('rows keep their own currency; totals are shown only when every row shares 
   assert.equal(split.otherCurrencies, true);
   assert.equal(m.totalsOf(rows('EGP', 'EGP'), 'EGP').revenue.value, 2000);
   assert.match(m.qualityNotes({ unallocatedRefunds: 0, truncated: false }, split).join(' '), /more than one currency, so totals are not shown/);
+});
+
+test('the server\'s totals are used as they are, and an older server\'s are added from the rows', () => {
+  const rows = [m.rowOf(row(), 0)];
+  const t = { netRevenue: null, netRevenueKnownSubtotal: 900, unknownRevenueLines: 3, netCogs: 400, netCogsKnownSubtotal: 400, unknownCostLines: 0, currency: 'EGP', mixedCurrencies: false };
+  const totals = m.totalsFor({ totals: t }, rows, 'EGP');
+  assert.deepEqual([totals.revenue, totals.cogs, totals.contribution], [{ kind: 'partial', value: 900 }, { kind: 'known', value: 400 }, { kind: 'unknown' }]);
+  assert.match(m.contributionHint(totals), /^3 order lines could not be read/);
+  assert.deepEqual(m.totalsFor({}, rows, 'EGP').revenue, { kind: 'known', value: 1000 });
+  const mixed = m.totalsFor({ totals: { ...t, netRevenue: null, netRevenueKnownSubtotal: null, netCogs: null, netCogsKnownSubtotal: null, currency: null, unknownRevenueLines: 0, mixedCurrencies: true } }, rows, 'EGP');
+  assert.deepEqual([mixed.revenue.kind, mixed.otherCurrencies], ['unknown', true]);
+  assert.match(m.contributionHint(mixed), /more than one currency/);
+});
+
+test('contribution waits for unread sales first, then for a missing cost', () => {
+  const why = (over) => m.contributionReason(m.rowOf(row(over), 0));
+  const noSales = { netRevenue: null, netRevenueKnownSubtotal: 0, revenueStatus: 'INCOMPLETE' }, noCost = { netCogs: null, netCogsKnownSubtotal: 0, cogsStatus: 'INCOMPLETE' };
+  assert.deepEqual([why({}), why(noSales), why(noCost), why({ ...noSales, ...noCost }), why({ ...noCost, mixedCurrencies: true })], [null, 'UNREADABLE_LINES', 'MISSING_COST', 'UNREADABLE_LINES', null]);
 });

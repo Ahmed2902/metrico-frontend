@@ -1,5 +1,6 @@
 import type { MonthPace } from "./pace-health.api";
 import { api } from "@/shared/lib/api";
+import { reasonText, type WithReasons } from "@/modules/products/unknown-reason";
 import type { ScenarioResult as WhatIfScenario, WhatIfKey } from "@/modules/business-performance/what-if.api";
 
 /* Business overview (backend AHM overview PR): GET /v1/stores/:storeId/business-performance/overview?from&to. Null is Unknown, shown as a dash, never 0.
@@ -24,11 +25,11 @@ export const getOverview = (storeId: string, range: { from: string; to: string }
   api<Overview>(`/v1/stores/${storeId}/business-performance/overview?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}`);
 
 /** Top five products by revenue, from the products leaderboard. */
-export type TopSku = { rank: number; title: string; revenue: number | null; units: number };
+export type TopSku = { rank: number; title: string; revenue: number | null; units: number; /** Why revenue is null, in words. */ why?: string };
 export async function getTopSkus(storeId: string, range: { from: string; to: string }): Promise<{ currency: string; items: TopSku[] }> {
-  const r = await api<{ currency: string; items: { rank: number; product: { title: string }; current: { netProductRevenue: number | null; netUnits: number } }[] }>(
+  const r = await api<{ currency: string; items: { rank: number; product: { title: string }; current: { netProductRevenue: number | null; netUnits: number } & WithReasons }[] }>(
     `/v1/stores/${storeId}/analytics/products/leaderboard?limit=5&sort=REVENUE&from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}`);
-  return { currency: r.currency, items: r.items.map((i) => ({ rank: i.rank, title: i.product.title, revenue: i.current.netProductRevenue, units: i.current.netUnits })) };
+  return { currency: r.currency, items: r.items.map((i) => ({ rank: i.rank, title: i.product.title, revenue: i.current.netProductRevenue, units: i.current.netUnits, why: i.current.netProductRevenue === null ? reasonText(i.current.unknownReasons?.netProductRevenue, i.current.unknownRevenueLines) ?? undefined : undefined })) };
 }
 
 /** What-if scenarios in one call (up to 6): POST /business-performance/what-if/scenarios. Each column overrides today's per-order figures; the server works out every result. */

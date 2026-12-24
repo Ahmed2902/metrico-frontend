@@ -1,5 +1,6 @@
 import { guardMoney } from "@/shared/lib/money-access";
 import type { ProductPerformance, ProductPerformanceRow } from "./product-performance.api";
+import { reasonText } from "./unknown-reason";
 
 /* Words and numbers for the Products > Performance tab. Pure functions. Unknown is never 0, a partial sum is "At least", and amounts in more than one
    currency are not added together. */
@@ -26,7 +27,14 @@ export type PerformanceRow = {
   returnRate: number | null;
   /** The margin the server worked out, as a percent (null = Unknown). Set for rows that come from the products leaderboard; absent for rows worked out from revenue and cost. */
   marginPct?: number | null;
+  /** The server's reason for each figure it could not work out, and how many order lines it could not read. */
+  why?: { revenue?: string; cogs?: string; contribution?: string; margin?: string }; unknownRevenueLines?: number;
 };
+/** Why contribution (and so margin) is not known: the server's reason, else what is missing here, unread sales before a missing cost. Null when it is known or in more than one currency. */
+export function contributionReason(r: Pick<PerformanceRow, "revenue" | "cogs" | "contribution" | "mixedCurrencies" | "why">): string | null {
+  if (r.contribution.kind === "known" || r.mixedCurrencies) return null;
+  return r.why?.contribution ?? r.why?.revenue ?? (r.revenue.kind !== "known" ? "UNREADABLE_LINES" : r.why?.cogs ?? (r.cogs.kind !== "known" ? "MISSING_COST" : null));
+}
 
 /** Contribution before ads = net revenue − cost of goods, only when both are fully known. Otherwise it is Unknown, never the difference of two partial numbers. */
 export function rowOf(p: ProductPerformanceRow, index: number): PerformanceRow {
@@ -39,6 +47,7 @@ export function rowOf(p: ProductPerformanceRow, index: number): PerformanceRow {
     currency: p.currency ?? null,
     revenue: p.mixedCurrencies ? { kind: "unknown" } : revenue, cogs: p.mixedCurrencies ? { kind: "unknown" } : cogs, contribution, mixedCurrencies: p.mixedCurrencies,
     returnRate: p.unitsSold > 0 ? p.unitsRefunded / p.unitsSold : null,
+    why: { revenue: p.unknownReasons?.netRevenue, cogs: p.unknownReasons?.netCogs }, unknownRevenueLines: p.unknownRevenueLines,
   };
 }
 
@@ -50,7 +59,7 @@ export function sharedCurrency(rows: PerformanceRow[], storeCurrency: string): s
   return set.size === 0 ? storeCurrency : set.size === 1 ? [...set][0]! : null;
 }
 
-export type Totals = { revenue: Amount; cogs: Amount; contribution: Amount; unitsSold: number; unitsRefunded: number; unknownRevenue: number; unknownCogs: number; mixed: number; otherCurrencies?: boolean };
+export type Totals = { revenue: Amount; cogs: Amount; contribution: Amount; unitsSold: number; unitsRefunded: number; unknownRevenue: number; unknownCogs: number; mixed: number; otherCurrencies?: boolean; /** Order lines, when the server counts them. */ unknownRevenueLines?: number };
 /** Totals across products. One product with an unknown part makes the total "At least": the known parts are real, the rest is not 0. Mixed currencies are left out and counted. */
 export function totalsOf(rows: PerformanceRow[], storeCurrency?: string): Totals {
   const usable = rows.filter((r) => !r.mixedCurrencies);
@@ -69,6 +78,18 @@ export function totalsOf(rows: PerformanceRow[], storeCurrency?: string): Totals
     unknownRevenue: usable.filter((r) => r.revenue.kind !== "known").length, unknownCogs: usable.filter((r) => r.cogs.kind !== "known").length, mixed: rows.length - usable.length, otherCurrencies: split,
   };
 }
+
+/** The server's own totals when it sends them: every product is in them and nothing is added up here. An older server's are added from the rows. */
+export function totalsFor(p: Pick<ProductPerformance, "totals">, rows: PerformanceRow[], storeCurrency: string): Totals {
+  const added = totalsOf(rows, storeCurrency), t = p.totals;
+  if (!t) return added;
+  const of = (total: number | null, known: number | null) => amountOf(total, known ?? 0, total === null ? "INCOMPLETE" : "KNOWN");
+  const revenue = of(t.netRevenue, t.netRevenueKnownSubtotal), cogs = of(t.netCogs, t.netCogsKnownSubtotal);
+  const contribution: Amount = revenue.kind === "known" && cogs.kind === "known" ? { kind: "known", value: Math.round((revenue.value - cogs.value) * 100) / 100 } : { kind: "unknown" };
+  return { ...added, revenue, cogs, contribution, otherCurrencies: added.otherCurrencies || (t.mixedCurrencies && added.mixed === 0), unknownRevenueLines: t.unknownRevenueLines };
+}
+/** What the contribution total waits for. */
+export const contributionHint = (t: Totals): string => (t.contribution.kind === "known" ? "Ad spend is on the Ad spend tab" : t.otherCurrencies ? "Products are in more than one currency" : t.revenue.kind !== "known" ? reasonText("UNREADABLE_LINES", t.unknownRevenueLines)! : "Unknown until every product has a cost");
 
 /** Plain sentences about what the numbers do not cover. */
 export function qualityNotes(p: ProductPerformance, totals: Totals): string[] {

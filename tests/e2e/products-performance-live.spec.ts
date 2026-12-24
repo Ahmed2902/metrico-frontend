@@ -243,3 +243,16 @@ test("on a product's page the sidebar marks Products, not Overview", async ({ pa
   await expect(nav.getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current", "page");
 });
+
+test("unread order lines are the reason for an unknown total and contribution, not a missing cost", async ({ page }) => {
+  const bad = row(P2, "Canvas Tote", { netRevenue: null, netRevenueKnownSubtotal: 300, revenueStatus: "INCOMPLETE", unknownReasons: { netRevenue: "UNREADABLE_LINES" }, unknownRevenueLines: 2 });
+  const totals = { netRevenue: null, netRevenueKnownSubtotal: 4800, unknownRevenueLines: 2, netCogs: 3600, netCogsKnownSubtotal: 3600, unknownCostLines: 0, currency: "USD", mixedCurrencies: false };
+  await open(page, base([row(P1, "Linen Shirt"), bad], { totals }));
+  const live = page.getByTestId("product-performance-live"), tile = (name: string) => live.locator(".mx-kpi", { has: page.getByText(name, { exact: true }) }).first();
+  await expect(tile("Net revenue")).toContainText("At least USD 4,800");
+  await expect(tile("Contribution before ads")).toContainText("Unknown");
+  await expect(tile("Contribution before ads")).toContainText("2 order lines could not be read");
+  const unknown = page.getByTestId("margin-unknown").locator("tbody tr").filter({ hasText: "Canvas Tote" });
+  await expect(unknown).toContainText("2 order lines could not be read, so this is not known.");
+  await expect(unknown.getByRole("link", { name: /cost/i })).toHaveCount(0);
+});

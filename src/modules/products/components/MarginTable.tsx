@@ -4,13 +4,20 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, Card, DataTable, EmptyState, ProductCell, type Column } from "@/shared/design-system";
 import { MARGIN_DEFINITION, MARGIN_SORTS, SORT_LABEL, arrange, marginOf, marginText, type MarginFilter, type MarginSort } from "../product-margin.model";
-import { amountText, returnRateText, type Amount, type PerformanceRow } from "../product-performance.model";
+import { amountText, contributionReason, returnRateText, type Amount, type PerformanceRow } from "../product-performance.model";
+import { reasonText } from "../unknown-reason";
 
 const SET_COST_HREF = "/app/settings?tab=costs";
 
 export function Figure({ amount, currency, addCost }: { amount: Amount; currency: string; addCost?: boolean }) {
   if (amount.kind === "unknown") return <span><span className="mx-unknown" data-value-state="unknown">Unknown</span>{addCost ? <> <Link className="mx-card-link" href={SET_COST_HREF}>Add cost</Link></> : null}</span>;
   return <span data-value-state={amount.kind}>{amountText(amount, currency)}{amount.kind === "partial" && addCost ? <> <Link className="mx-card-link" href={SET_COST_HREF}>Add cost</Link></> : null}</span>;
+}
+
+function whyMargin(r: PerformanceRow) {
+  const reason = contributionReason(r);
+  if (reason === "MISSING_COST") return <>Some units have no cost. <Link className="mx-card-link" href={SET_COST_HREF}>Add the product cost</Link></>;
+  return reasonText(reason, r.unknownRevenueLines) ?? "No revenue in this range.";
 }
 
 /* The product list with a margin column: sort by contribution, margin, revenue or units, filter to margin known, unknown or under a percent, a lowest-margin
@@ -33,7 +40,7 @@ export function MarginTable({ rows, currency, onOpen }: { rows: PerformanceRow[]
   const lowest = () => { setSort("margin_low"); setFilter({ kind: "known" }); };
   const unknownCols: Column<PerformanceRow>[] = [
     columns[0]!, columns[1]!, columns[3]!, columns[4]!,
-    { key: "why", header: "Why the margin is Unknown", render: (r) => <span className="mx-note">{r.mixedCurrencies ? "Orders in more than one currency." : r.cogs.kind !== "known" ? <>Some units have no cost. <Link className="mx-card-link" href={SET_COST_HREF}>Add the product cost</Link></> : r.revenue.kind !== "known" ? "Some order lines have no amount." : "No revenue in this range."}</span> },
+    { key: "why", header: "Why the margin is Unknown", render: (r) => <span className="mx-note">{r.mixedCurrencies ? "Orders in more than one currency." : whyMargin(r)}</span> },
   ];
 
   return (

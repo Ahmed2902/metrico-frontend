@@ -9,7 +9,8 @@ const compile = (p) => {
   const m = { exports: {} };
   const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   new Function('require', 'module', 'exports', code)((id) => {
-    if (id === './order-detail.model') return { label: (c) => (c ? c.toLowerCase().replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : 'Unknown'), num: (v) => (v === null || v === undefined || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null) };
+    if (id === './order-detail.model') return compile('src/modules/orders/order-detail.model.ts');
+    if (id === '@/shared/lib/money-access') return { guardMoney: (f) => f };
     throw new Error('unexpected import ' + id);
   }, m, m.exports);
   return (cache[p] = m.exports);
@@ -64,4 +65,12 @@ test('the Shopify admin link needs a store handle and an order id, from a gid or
   assert.equal(m.shopifyOrderUrl('', 'gid://shopify/Order/1'), null);
   assert.equal(m.shopifyOrderUrl('shop.myshopify.com', null), null);
   assert.equal(m.shopifyOrderUrl('bad handle!.myshopify.com', '1'), null);
+});
+
+test('items count at their value after every discount, and one that could not be read makes the contribution Unknown', () => {
+  const lines = (...lineItems) => m.contributionOf(base({ order: { ...base().order, lineItems } })).parts.find((p) => p.key === 'items').amount;
+  assert.equal(lines({ discountedTotal: '540', netTotal: '486' }, { discountedTotal: '300', netTotal: 270 }), 756);
+  assert.equal(lines({ discountedTotal: '540', netTotal: '486' }, { discountedTotal: '300', netTotal: null }), null);
+  // An older server does not send it: today's number stays.
+  assert.equal(lines({ discountedTotal: '540' }), 540);
 });

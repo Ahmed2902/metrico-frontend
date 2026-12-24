@@ -11,8 +11,10 @@ import { useSearchParams } from "next/navigation";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { guardMoney } from "@/shared/lib/money-access";
 import { getProductList, type ProductListItem } from "../products-list.api";
+import { breakEvenWhy } from "../unknown-reason";
 import { ADVICE_TEXT } from "./LiveProductsBoard";
 import { LiveProductDrawer } from "./LiveProductDrawer";
+import { UnknownFigure } from "./UnknownFigure";
 import "./product-page.css";
 import "@/modules/reports/components/report-layout.css";
 
@@ -64,13 +66,13 @@ function LiveProductPage({ storeId, productId, currency, back }: { storeId: stri
             : row === null ? <p className="mx-note" style={{ margin: 0 }} data-testid="glance-not-listed">This product is not in the first 100 products of the list for these dates, so its summary is not shown here. Everything below is still read for it.</p>
             : (
               <div className="mx-product-glance">
-                <div className="mx-rep-tile" data-testid="glance-sales"><span className="mx-rep-tile-label">Net sales</span><strong className="mx-rep-tile-value">{!canMoney ? "Not available for your role" : row.current.netProductRevenue === null ? unknown() : money(row.current.netProductRevenue)}</strong></div>
+                <div className="mx-rep-tile" data-testid="glance-sales"><span className="mx-rep-tile-label">Net sales</span><strong className="mx-rep-tile-value">{!canMoney ? "Not available for your role" : row.current.netProductRevenue === null ? <UnknownFigure reason={row.current.unknownReasons?.netProductRevenue} lines={row.current.unknownRevenueLines} /> : money(row.current.netProductRevenue)}</strong></div>
                 <div className="mx-rep-tile" data-testid="glance-units"><span className="mx-rep-tile-label">Units sold</span><strong className="mx-rep-tile-value">{n0(row.current.soldUnits)}</strong></div>
-                <div className="mx-rep-tile" data-testid="glance-margin"><span className="mx-rep-tile-label">Margin</span><strong className="mx-rep-tile-value">{!canMoney ? "Not available for your role" : row.current.marginPct === null ? (row.tags.includes("NO_SALES") ? <span title="No sales in this period">—</span> : unknown()) : pct1(row.current.marginPct)}</strong></div>
+                <div className="mx-rep-tile" data-testid="glance-margin"><span className="mx-rep-tile-label">Margin</span><strong className="mx-rep-tile-value">{!canMoney ? "Not available for your role" : row.current.marginPct === null ? (row.tags.includes("NO_SALES") ? <span title="No sales in this period">—</span> : <UnknownFigure reason={row.current.unknownReasons?.marginPct} lines={row.current.unknownRevenueLines} note={row.current.netProductRevenue !== null} />) : pct1(row.current.marginPct)}</strong></div>
                 <div className="mx-rep-tile" data-testid="glance-returns"><span className="mx-rep-tile-label">Return rate</span><strong className="mx-rep-tile-value">{row.returnRate.value === null ? (row.tags.includes("NO_SALES") ? <span title="No sales in this period">—</span> : unknown("Nothing sold")) : pct1(row.returnRate.value)}</strong></div>
                 <div className="mx-rep-tile" data-testid="glance-stock"><span className="mx-rep-tile-label">In stock</span><strong className="mx-rep-tile-value">{row.stock.available === null ? unknown(row.stock.reason ?? undefined) : n0(row.stock.available)}</strong><span className="mx-note">{row.stock.daysOfCover !== null ? `About ${n0(row.stock.daysOfCover)} days of cover` : row.stock.available === null ? "" : "Days of cover not known"}</span></div>
                 <div className="mx-rep-tile" data-testid="glance-next"><span className="mx-rep-tile-label">Next step</span><strong className="mx-rep-tile-value" style={{ fontSize: "1rem" }}>{row.advice ? <>{ADVICE_TEXT[row.advice]}</> : <span className="mx-note">Nothing to do</span>}</strong></div>
-                {canMoney ? <div className="mx-rep-tile" data-testid="glance-breakeven"><span className="mx-rep-tile-label">Break-even ROAS</span><strong className="mx-rep-tile-value">{row.breakEvenRoas.value === null ? (row.tags.includes("NO_SALES") ? <span title="No sales in this period">—</span> : unknown(row.breakEvenRoas.reason ?? undefined)) : `${row.breakEvenRoas.value.toFixed(2)}x`}</strong></div> : null}
+                {canMoney ? <div className="mx-rep-tile" data-testid="glance-breakeven"><span className="mx-rep-tile-label">Break-even ROAS</span><strong className="mx-rep-tile-value">{row.breakEvenRoas.value === null ? (row.tags.includes("NO_SALES") ? <span title="No sales in this period">—</span> : unknown(breakEvenWhy(row.breakEvenRoas.reason))) : `${row.breakEvenRoas.value.toFixed(2)}x`}</strong></div> : null}
               </div>
             )}
           {row && row.tags.length ? <p className="mx-note" style={{ margin: "var(--mx-space-3) 0 0" }}>{row.tags.map((t) => <Badge key={t} tone="neutral">{t.replace(/_/g, " ").toLowerCase()}</Badge>)}</p> : null}
