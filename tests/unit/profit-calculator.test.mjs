@@ -46,5 +46,6 @@ test('an empty box is never read as 0: needed ones stop the result, empty costs 
 });
 
 test('number boxes read separators and Arabic digits, and refuse words and minus signs', () => {
+  assert.deepEqual(['12,50', '1.250,50', '1 250', '12.', '.5', '.', '1,250,000'].map(readNumber), [null, null, 1250, 12, 0.5, null, 1250000]);
   assert.deepEqual(['1,250.5', '١٬٢٥٠٫٥', '٨٠', '', 'abc', '-5'].map(readNumber), [1250.5, 1250.5, 80, null, null, null]);
 });
