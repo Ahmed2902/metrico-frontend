@@ -581,6 +581,24 @@ test("editing a purchase without payments leaves them out, unless the person say
   expect((writes(calls)[1]!.body as { payments: unknown }).payments).toEqual([]);
 });
 
+test("editing only the dates or the lines leaves the payments out, with or without payments", async ({ page }) => {
+  const bare = purchase("bare", { payments: [] }), planned = purchase("planned");
+  const calls = await open(page, { [`GET ${scope}/inventory/purchases`]: { json: purchases([bare, planned]) }, [`PUT ${scope}/inventory/purchases/bare`]: { json: bare }, [`PUT ${scope}/inventory/purchases/planned`]: { json: planned } });
+  const form = page.getByRole("dialog");
+  for (const id of ["bare", "planned"]) for (const change of [
+    () => form.getByLabel("Expected arrival").fill("2027-02-20"),
+    () => form.getByLabel(/^Units of /).first().fill("77"),
+  ]) {
+    await page.getByTestId(`purchase-${id}`).getByRole("button", { name: /^Edit/ }).click();
+    await change();
+    await form.getByRole("button", { name: "Save purchase" }).click();
+    await page.getByRole("button", { name: "Done" }).click();
+  }
+  const sent = writes(calls).map((w) => w.body as Record<string, unknown>);
+  expect(sent).toHaveLength(4);
+  for (const body of sent) expect(body).not.toHaveProperty("payments");
+});
+
 test("an order placed now leaves out items to order later, names them, and says which day the units are for", async ({ page }) => {
   const later = item({ variantId: "v7", productTitle: "Wool scarf", variantTitle: null, status: "OK", orderBy: "2027-01-12", arrivesBy: "2027-01-26", suggestedUnits: 11, unitCost: 80, lineCost: 880, reason: "Order it by Jan 12." });
   const calls = await open(page, { [`GET ${scope}/inventory/buying-plan`]: { json: plan({ suppliers: [{ supplierName: "Nile Linen Co", terms: TERMS, orderBy: "2026-12-20", suggestedCost: 12160, knownCost: 12160, unitsWithoutCost: 0, items: [item(), later] }] }) }, [`POST ${scope}/inventory/purchases`]: { status: 201, json: purchase("new") } });
