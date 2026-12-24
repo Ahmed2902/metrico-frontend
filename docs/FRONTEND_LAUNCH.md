@@ -34,7 +34,7 @@ Current-velocity days cover is observed runway evidence, **not a forecast**. Met
 - **Meta Ads — tester beta (invitation only).** OAuth, account selection, hierarchy, insights, catalogs, mappings, tracking setup and analytical surfaces exist. Access is a manual Tester beta: a merchant sends their Facebook ID from Connections, Metrico adds them by hand, and Meta sends its own invitation. Metrico makes no role-invitation writes in Meta. Name it in the App Store listing as Meta Ads and say it is by invitation during the beta.
 - **Metrico Pixel — beta until production extension + real-store journey validation passes.** Installation/status, behavioral analytics, sessions, journeys, attribution and operational-health UI exist; public wording must not imply causal measurement.
 - **TikTok Ads — available.** OAuth, account selection, sync, monitor and purchase-event sharing flows exist, and it is the channel that works end to end with a test advertiser account and with demo data. Name it in the App Store listing as TikTok Ads.
-- **Google Ads (Beta) — reporting beta.** Merchant Google Ads OAuth is separate from merchant authentication. In the app and in the listing it is always written **Google Ads (Beta)**. Verify real account permissions and reporting sync before claiming operational validation.
+- **Google Ads — reporting.** Merchant Google Ads OAuth is separate from merchant authentication. In the app and in the listing it is written **Google Ads**, without a Beta label. Verify real account permissions and reporting sync before claiming operational validation.
 
 ## Recommendation truth
 
