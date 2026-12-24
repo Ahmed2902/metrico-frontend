@@ -36,7 +36,7 @@ export function FeatureTrio() {
     <section id="outcomes" className="lp-trio" data-track-view="value_props_view" aria-labelledby="outcomes-title">
       <div className="lp-container">
         <header className="lp-section-head" data-reveal>
-          <h2 id="outcomes-title">One system for money, ads and <em>visitors</em>.</h2>
+          <h2 id="outcomes-title">One system for money, ads and visitors.</h2>
         </header>
         <div className="lp-trio-grid" data-reveal>
           {cards.map((card) => (

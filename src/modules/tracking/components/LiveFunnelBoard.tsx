@@ -61,7 +61,10 @@ export function buildLiveFunnelBoard(f: Funnel, leaks: FunnelLeaks | null, deliv
       minutesPerVisit: metric(v?.avgMinutesPerVisit ?? null, v?.previous?.avgMinutesPerVisit ?? null),
       pagesPerVisit: metric(v?.avgPagesPerVisit ?? null, v?.previous?.avgPagesPerVisit ?? null),
     },
-    campaigns: null,
+    campaigns: f.utmCampaigns ? {
+      taggedVisits: f.utmCampaigns.taggedSessions, totalVisits: f.utmCampaigns.totalSessions, campaigns: f.utmCampaigns.campaigns,
+      items: f.utmCampaigns.items.map((c) => ({ campaign: c.campaign, source: c.source, medium: c.medium, visits: c.sessions, carts: c.addToCartSessions, orders: c.purchaseSessions })),
+    } : null,
   };
 }
 

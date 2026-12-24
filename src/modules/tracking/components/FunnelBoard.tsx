@@ -102,6 +102,21 @@ export function FunnelBoardView({ board, link, lostCard }: { board: Board; link:
             <MetricCard icon={<LineIcon name="clock" />} comparison label="Minutes per visit" metric={v.minutesPerVisit} format={(n) => `${Number(n.toFixed(1))} min`} />
             <MetricCard icon={<LineIcon name="box" />} comparison label="Pages per visit" metric={v.pagesPerVisit} format={(n) => Number(n.toFixed(1)).toString()} />
           </div>
+          {board.campaigns ? (
+            <div data-testid="funnel-campaigns" className="mx-stack">
+              <h3 className="mx-section-title" style={{ margin: 0 }}>Top UTM campaigns</h3>
+              {board.campaigns.items.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No visit in these dates came from a link with a campaign tag (utm_campaign).</p> : (
+                <div className="mx-table-wrap">
+                  <table className="mx-table mx-table-numeric">
+                    <caption className="mx-visually-hidden">Top UTM campaigns by visits</caption>
+                    <thead><tr><th scope="col">Campaign</th><th scope="col">Source</th><th scope="col" data-align="end">Visits</th><th scope="col" data-align="end">Added to cart</th><th scope="col" data-align="end">Ordered</th></tr></thead>
+                    <tbody>{board.campaigns.items.map((c) => <tr key={`${c.campaign}|${c.source}|${c.medium}`} data-campaign={c.campaign}><th scope="row">{c.campaign}</th><td>{[c.source, c.medium].filter(Boolean).join(" / ") || "Not tagged"}</td><td data-align="end">{n0(c.visits)}</td><td data-align="end">{n0(c.carts)}</td><td data-align="end">{n0(c.orders)}</td></tr>)}</tbody>
+                  </table>
+                </div>
+              )}
+              <p className="mx-note" style={{ margin: 0 }}>{n0(board.campaigns.taggedVisits)} of {n0(board.campaigns.totalVisits)} visits carry a campaign tag.{board.campaigns.campaigns > board.campaigns.items.length ? ` The top ${board.campaigns.items.length} of ${n0(board.campaigns.campaigns)} campaigns are shown.` : ""}</p>
+            </div>
+          ) : null}
           <p className="mx-note" style={{ margin: 0 }}>Visits are anonymous: no names, emails, addresses or IP addresses. <Link className="mx-card-link" href={link("/app/tracking?tab=attribution")}>Open attribution</Link></p>
         </div>
       </CollapsibleSection>

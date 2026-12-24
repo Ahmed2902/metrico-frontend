@@ -14,6 +14,7 @@ export type ChannelSpend = { amount: number | null; knownAmount: number; state: 
 export type AdsChannel = ProviderLabel & {
   connected: boolean;
   /** Absent on an older server. */ comparison?: AdsComparison | null;
+  /** ROAS on delivered orders and what moved it. Null without a courier or with nothing to compare; absent on an older server. */ deliveredRoas?: { note: string; drivers: RoasDrivers } | null;
   spend: ChannelSpend;
   providerReported: { label: string; note: string; impressions: number | null; clicks: number | null; ctr: number | null; cpc: number | null; purchases: number | null; purchaseValue: number | null; roas: number | null; /** Null on an older server, or when the platform has no data to split. */ roasDrivers?: RoasDrivers | null };
   shopify: { label: string; note: string; state: SpendState; orders: number | null; revenue: number | null; roas: number | null };
@@ -25,12 +26,12 @@ export type AdsChannel = ProviderLabel & {
   };
 };
 /** What moved a platform's ROAS since the previous period (backend AHM-306). sharePercent is signed and adds up to 100; a higher CPM counts against ROAS. */
-export type RoasDriverKey = "cpm" | "clickRate" | "clickToPurchase" | "orderValue";
+export type RoasDriverKey = "cpm" | "clickRate" | "clickToPurchase" | "orderValue" | /** Delivered orders only: */ "clickToOrder" | "itemsPerOrder" | "itemValue" | "deliveryRate";
 export type RoasDriver = { key: RoasDriverKey; current: number; previous: number; contribution: number; sharePercent: number };
 export type RoasDrivers =
   | { status: "OK"; roas: { current: number; previous: number }; roasChange: number; drivers: RoasDriver[]; biggest: RoasDriverKey }
   | { status: "NOTHING_TO_COMPARE"; reason: "NO_PREVIOUS_SPEND" | "NO_CURRENT_SPEND" | "NO_CHANGE" }
-  | { status: "NOT_AVAILABLE"; reason: "PURCHASES_NOT_REPORTED" | "NO_CLICKS" | "NO_PURCHASES" };
+  | { status: "NOT_AVAILABLE"; reason: "PURCHASES_NOT_REPORTED" | "NO_CLICKS" | "NO_PURCHASES" | "NO_CREDITED_ORDERS" | "NO_DELIVERED_ORDERS" };
 /** Platform against store against courier (backend AHM-290). null is Unknown. Without a courier the delivered column is the message. */
 export type AdsComparison = {
   platform: { orders: number | null; revenue: number | null }; store: { orders: number | null; revenue: number | null };
@@ -57,7 +58,7 @@ export type BreakEven = {
   attributed: { state: SpendState; orders: number | null; roas: number | null; orderValueRoas: number | null; providerRoas: number | null; roasGap: number | null; note: string | null; /** Credited orders the courier brought back: they are left out of `orders` and `roas`. */ returnedOrders?: number | null; /** Share of counted orders still with the courier; null without orders. */ stillMovingShare?: number | null };
   roasVsBreakEven: number | null;
 };
-export type AdsEntityItem = UnifiedPaidEntityItem & { channel: ProviderLabel; breakEven?: BreakEven | null };
+export type AdsEntityItem = UnifiedPaidEntityItem & { channel: ProviderLabel; breakEven?: BreakEven | null; /** What moved this one's ROAS (backend AHM-306). */ roasDrivers?: RoasDrivers | null };
 export type AdsEntityList = {
   contractVersion: string; items: AdsEntityItem[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
@@ -113,3 +114,14 @@ export const getAdsRegions = (storeId: string, q: AdsRangeQuery = {}) => api<Ads
 export const getAdsTrend = (storeId: string, q: AdsRangeQuery & { provider?: ProviderFilter } = {}) => api<AdsTrend>(`${base(storeId)}/trend${qs({ ...range(q), provider: q.provider && q.provider !== "ALL" ? q.provider : undefined })}`);
 export const getAdsList = (storeId: string, kind: "campaigns" | "groups" | "ads", q: AdsListQuery = {}) =>
   api<AdsEntityList>(`${base(storeId)}/${kind}${qs({ ...range(q), provider: q.provider && q.provider !== "ALL" ? q.provider : undefined, page: q.page, limit: q.limit, search: q.search?.trim() || undefined, campaignId: q.campaignId, groupId: q.groupId })}`);
+
+/** One campaign or ad with the same fields as in the lists. */
+export const getAdsEntity = (storeId: string, kind: "campaigns" | "ads", id: string, q: AdsRangeQuery = {}) => api<AdsEntityList>(`${base(storeId)}/${kind}/${encodeURIComponent(id)}${qs(range(q))}`).then((r) => r.items[0] ?? null);
+
+/* Net sales from paid ads per product (backend AHM-317): orders the pixel credits to a paid ad, by whether that campaign advertises the product. Null is Unknown, never 0. Pro. */
+export type ProductSalesSplit = { matched: number | null; mismatched: number | null; noTag: number | null; notKnown: number | null };
+export type AdsProductSales = {
+  currency: string; state: SpendState; totals: ProductSalesSplit; linesWithoutSales: number; orders: { withEvidence: number; total: number };
+  items: ({ product: { id: string; title: string }; sales: number } & ProductSalesSplit)[]; notes: string[];
+};
+export const getAdsProductSales = (storeId: string, q: AdsRangeQuery = {}) => api<AdsProductSales>(`${base(storeId)}/product-sales${qs(range(q))}`);

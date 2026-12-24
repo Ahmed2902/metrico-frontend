@@ -42,6 +42,22 @@ test("each driver's signed share adds up to 100 and the biggest is marked", asyn
   await expect(card.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
 });
 
+test("with a courier the ROAS on delivered orders is a second split, with the delivered share as a driver; without one it says so", async ({ page }) => {
+  const delivered = { note: "Orders still on the way are not counted yet.", drivers: { status: "OK", roas: { current: 1.2, previous: 1.6 }, roasChange: -0.4, biggest: "deliveryRate", drivers: [
+    { key: "cpm", current: 12, previous: 12, contribution: 0, sharePercent: 0 }, { key: "clickRate", current: 0.012, previous: 0.012, contribution: 0, sharePercent: 0 }, { key: "clickToOrder", current: 0.02, previous: 0.02, contribution: 0, sharePercent: 0 },
+    { key: "itemsPerOrder", current: 1.5, previous: 1.4, contribution: 0.1, sharePercent: -25 }, { key: "itemValue", current: 50, previous: 50, contribution: 0, sharePercent: 0 }, { key: "deliveryRate", current: 0.6, previous: 0.85, contribution: -0.5, sharePercent: 125 },
+  ] } };
+  const none = { state: "NO_COURIER", orders: null, revenue: null }, sums = { platform: { orders: 1, revenue: 1 }, store: { orders: 1, revenue: 1 }, platformOverStorePercent: { orders: 0, revenue: 0 }, storeOverDeliveredPercent: { orders: null, revenue: null } };
+  const card = await open(page, [{ ...channel("META", "Meta", ok), deliveredRoas: delivered }, { ...channel("TIKTOK", "TikTok", ok), deliveredRoas: null, comparison: { ...sums, delivered: none } }]);
+  const meta = card.getByTestId("delivered-roas-META");
+  await expect(meta).toContainText("ROAS went from 1.60x to 1.20x");
+  await expect(meta.getByTestId("roas-main-driver")).toHaveText("Mostly because delivered share of order value went down (+125% of the change).");
+  await expect(meta.locator("li[data-driver='itemsPerOrder']")).toContainText("1.40 → 1.50");
+  await expect(meta.locator("li[data-driver='deliveryRate']")).toContainText("85% → 60%");
+  await expect(card.getByTestId("delivered-roas-TIKTOK")).toContainText("Connect a courier to see this.");
+  await expect(card.locator("[data-provider='META']").getByTestId("items-not-available")).toContainText("Not available from this platform");
+});
+
 test("nothing to compare and not available are said in words, never 0", async ({ page }) => {
   const card = await open(page, [
     channel("META", "Meta", { status: "NOTHING_TO_COMPARE", reason: "NO_PREVIOUS_SPEND" }),

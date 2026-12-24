@@ -129,10 +129,17 @@ test("the top of Products also has Sales from ads and Stock on advertised produc
   const LOADED = "6f9619ff-8b86-4d11-b42d-00c04fc964ff";
   await open(page, { [`GET ${scope}/analytics/products/leaderboard`]: { json: { ...listFor(null), items: [item("a1", "Linen Shirt", ["SELLING"], { product: { id: "a1", title: "Linen Shirt", imageUrl: "https://cdn.example.com/a1.png" } })] } },
     [`GET ${scope}/analytics/products/images`]: { json: { items: [{ productId: LOADED, imageUrl: "https://cdn.example.com/loaded.png" }] } },
+    [`GET ${scope}/ads/product-sales`]: { json: { currency: "USD", state: "PARTIAL", totals: { matched: 1300, mismatched: 250, noTag: 0, notKnown: null }, linesWithoutSales: 0, orders: { withEvidence: 30, total: 40 }, notes: [],
+      items: [{ product: { id: "a1", title: "Linen Shirt" }, sales: 1250, matched: 1000, mismatched: 250, noTag: 0, notKnown: 0 }, { product: { id: "a2", title: "Wool Scarf" }, sales: 300, matched: 300, mismatched: 0, noTag: 0, notKnown: 0 }] } },
     [`GET ${scope}/analytics/product-ads/unified`]: { json: { summary: { currency: "USD", current: { reconciliation: null }, limitations: [] }, items: [adItem("a1", "Linen Shirt", 800, 3000, 9), adItem("a2", "Wool Scarf", 500, null, null), adItem(LOADED, "Denim Jacket", 300, null, 20)], pagination: { page: 1, limit: 50, total: 2, totalPages: 1 } } } });
   const sales = page.getByTestId("products-ad-sales");
+  await expect(sales.locator('[data-part="matched"]')).toContainText("USD 1,300");
+  await expect(sales.locator('[data-part="mismatched"]')).toContainText("USD 250");
+  await expect(sales.locator('[data-part="no-tag"]')).toContainText("USD 0");
+  await expect(sales.locator('[data-part="not-known"]')).toContainText("Unknown");
+  await expect(sales.getByRole("list", { name: "Sales from ads by product" })).toContainText("USD 1,000 from campaigns that advertise it");
+  await expect(sales.getByTestId("ad-sales-coverage")).toContainText("Based on 30 of 40 orders");
   await expect(sales).toContainText("Matched to a campaign");
-  await expect(sales.locator('[data-part="matched"]')).toContainText("Unknown");
   await expect(sales).toContainText("platforms");
   const stock = page.getByTestId("products-ad-stock");
   await expect(stock.locator('li[data-product="a1"]')).toContainText("9 days");

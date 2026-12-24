@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { TabbedCard } from "@/shared/design-system/kit";
-import { getReturns, getRightNow, type ReturnReasonKey, type ReturnSideKey, type ReturnsRead, type RightNow, type RightNowGroup, type RightNowGroupKey } from "../delivery-boards.api";
+import { getReturns, getRightNow, type ReturnAreas, type ReturnReasonKey, type ReturnSideKey, type ReturnsRead, type RightNow, type RightNowGroup, type RightNowGroupKey } from "../delivery-boards.api";
 import { count, money } from "../delivery.model";
 
 /** Loads one read and says so when it fails. */
@@ -72,6 +72,20 @@ const SIDE: Record<ReturnSideKey, string> = { CUSTOMER: "Customer", STORE: "Stor
 const pct = (n: number | null) => (n === null ? "Unknown" : `${Number(n.toFixed(1))}%`);
 const change = (now: number | null, before: number | null) => (now === null || before === null ? "" : ` (${now - before >= 0 ? "▲" : "▼"} ${Math.abs(Number((now - before).toFixed(1)))} pts)`);
 
+/** One list of places by return rate, worst first, with how many had too few parcels to judge. */
+function AreaList({ areas, label, one, many }: { areas: ReturnAreas; label: string; one: string; many: string }) {
+  return (
+    <>
+                    {areas.rows.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No {one} has {areas.minParcels} or more parcels yet.</p> : (
+                      <ol className="mx-plain" aria-label={label}>
+                        {areas.rows.map((a) => <li key={a.area} data-area={a.area}><span>{a.area}</span> <strong>{pct(a.returnRate)}</strong> <span className="mx-note">{count(a.returned)} of {count(a.parcels)}{a.previousReturnRate !== null ? `, was ${pct(a.previousReturnRate)}` : ""}{a.vsStore !== null ? `, ${a.vsStore >= 0 ? "+" : "−"}${Math.abs(a.vsStore)} pts against the store` : ""}</span></li>)}
+                      </ol>
+                    )}
+                    {areas.hiddenForTooFewParcels > 0 ? <p className="mx-note" style={{ margin: 0 }}>{count(areas.hiddenForTooFewParcels)} {areas.hiddenForTooFewParcels === 1 ? `${one} has` : `${many} have`} too few parcels to judge (under {areas.minParcels}).</p> : null}
+    </>
+  );
+}
+
 /* Why parcels come back (AHM-311): the return rate against the previous period, then tabs for the reasons, who it is down to, the cost of a return, and the areas. The
    reasons are read from the courier's wording. A cost the server cannot total is Unknown, never the smaller known part as a total. */
 export function LiveReturns({ storeId }: { storeId: string }) {
@@ -118,12 +132,9 @@ export function LiveReturns({ storeId }: { storeId: string }) {
                 id: "areas", label: "Areas",
                 content: (
                   <div className="mx-stack" data-testid="returns-areas">
-                    {data.areas.rows.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No area has {data.areas.minParcels} or more parcels yet.</p> : (
-                      <ol className="mx-plain" aria-label="Return rate by area">
-                        {data.areas.rows.map((a) => <li key={a.area} data-area={a.area}><span>{a.area}</span> <strong>{pct(a.returnRate)}</strong> <span className="mx-note">{count(a.returned)} of {count(a.parcels)}{a.previousReturnRate !== null ? `, was ${pct(a.previousReturnRate)}` : ""}{a.vsStore !== null ? `, ${a.vsStore >= 0 ? "+" : "−"}${Math.abs(a.vsStore)} pts against the store` : ""}</span></li>)}
-                      </ol>
-                    )}
-                    {data.areas.hiddenForTooFewParcels > 0 ? <p className="mx-note" style={{ margin: 0 }}>{count(data.areas.hiddenForTooFewParcels)} {data.areas.hiddenForTooFewParcels === 1 ? "area has" : "areas have"} too few parcels to judge (under {data.areas.minParcels}).</p> : null}
+                    <AreaList areas={data.areas} label="Return rate by city" one="city" many="cities" />
+                    {data.districts ? <><h4 className="mx-section-title" style={{ margin: 0 }}>By district</h4><div data-testid="returns-districts"><AreaList areas={data.districts} label="Return rate by district" one="district" many="districts" /></div></> : null}
+                    <p className="mx-note" style={{ margin: 0 }} data-testid="returns-drivers">By driver: not available. {data.drivers.reason}</p>
                   </div>
                 ),
               },

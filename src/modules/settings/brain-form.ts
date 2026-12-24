@@ -24,8 +24,13 @@ export const GOAL_FIELDS: { key: keyof GoalsValue; label: string; max: number }[
   { key: "monthlyRevenueTarget", label: "Monthly revenue target", max: 1_000_000_000 },
 ];
 /** Guardrails: limits the app watches for (AHM-292). Empty means no limit is set. */
-export const GUARDRAIL_FIELDS: { key: "maxDailyAdSpend" | "minContributionMarginPercent" | "maxRefusalRatePercent" | "adFundsWarningDays"; label: string; max: number }[] = [
+export const GUARDRAIL_FIELDS: { key: "maxDailyAdSpend" | "maxDailyAdSpendMeta" | "maxDailyAdSpendTiktok" | "maxDailyAdSpendGoogle" | "maxCampaignSpendSharePercent" | "minCashPosition" | "minContributionMarginPercent" | "maxRefusalRatePercent" | "adFundsWarningDays"; label: string; max: number }[] = [
   { key: "maxDailyAdSpend", label: "Most to spend on ads in a day", max: 1_000_000_000 },
+  { key: "maxDailyAdSpendMeta", label: "Most to spend on Meta in a day", max: 1_000_000_000 },
+  { key: "maxDailyAdSpendTiktok", label: "Most to spend on TikTok in a day", max: 1_000_000_000 },
+  { key: "maxDailyAdSpendGoogle", label: "Most to spend on Google Ads in a day", max: 1_000_000_000 },
+  { key: "maxCampaignSpendSharePercent", label: "Largest share of ad spend on one campaign (%)", max: 100 },
+  { key: "minCashPosition", label: "Lowest cash position", max: 1_000_000_000 },
   { key: "minContributionMarginPercent", label: "Lowest contribution margin (%)", max: 100 },
   { key: "maxRefusalRatePercent", label: "Highest refusal rate (%)", max: 100 },
   { key: "adFundsWarningDays", label: "Warn below this many days of ad spend left", max: 30 },

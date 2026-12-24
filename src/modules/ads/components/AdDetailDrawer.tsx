@@ -9,8 +9,8 @@ const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const pct = (n: number) => `${Number(n.toFixed(1))}%`;
 const dash = <span className="mx-unknown" data-value-state="unknown">—</span>;
 
-/* One ad opened from the ad manager or the creatives table: its artwork, the headline numbers and every figure the platform reports for it. Platform numbers only, never Shopify's. */
-export function AdDetailDrawer({ row, currency, onClose }: { row: AdRow | null; currency: string; onClose: () => void }) {
+/* One ad or campaign opened from the ad manager or the creatives table: its artwork, the headline numbers and every figure the platform reports for it. Platform numbers only, never Shopify's. */
+export function AdDetailDrawer({ row, currency, onClose, extra }: { row: AdRow | null; currency: string; onClose: () => void; /** More about this row, under the headline numbers. */ extra?: (row: AdRow) => React.ReactNode }) {
   const money = guardMoney((n: number) => inCurrency(n, rowCurrency(row, currency)));
   const money2 = guardMoney((n: number) => inCurrency(n, rowCurrency(row, currency), 2));
   const cell = (v: number | null | undefined, f: (n: number) => string) => (v === null || v === undefined ? dash : f(v));
@@ -34,11 +34,12 @@ export function AdDetailDrawer({ row, currency, onClose }: { row: AdRow | null; 
             </div>
           </div>
           <p style={{ margin: 0 }}><ChannelMark channel={row.channel} size={18} /> {PLATFORM[row.channel]}{row.productTitle ? ` · ${row.productTitle}` : ""} · <span style={{ textTransform: "capitalize" }}>{row.kind}</span></p>
+          {extra?.(row)}
           <h3 className="mx-section-title">Every number</h3>
           <dl className="mx-adrawer-grid">
             {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
           </dl>
-          <p className="mx-note" style={{ margin: 0 }}>What the platform reports. Results and revenue are the platform&apos;s own attribution, not your Shopify orders. Read only: nothing here changes the ad.</p>
+          <p className="mx-note" style={{ margin: 0 }}>What the platform reports. Results and revenue are the platform&apos;s own attribution, not your Shopify orders. Read only: nothing here changes anything on the platform.</p>
         </div>
       ) : null}
     </Drawer>

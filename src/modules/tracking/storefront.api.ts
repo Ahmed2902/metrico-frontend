@@ -17,6 +17,8 @@ export type Funnel = {
   byDevice: { state: "NOT_CAPTURED"; reason: string } | { state: "CAPTURED"; items: (Stages & { key: string; label: string; rates: Rates })[]; notCaptured: number; minSessions: number };
   /** Visit habits and the same for the previous period. Absent on an older server. */
   visits?: { sessions: number; onePageShare: number | null; avgMinutesPerVisit: number | null; avgPagesPerVisit: number | null; previous: { sessions: number; onePageShare: number | null; avgMinutesPerVisit: number | null; avgPagesPerVisit: number | null } | null };
+  /** Visits by utm_campaign, most first (backend AHM-320). Absent on an older server. */
+  utmCampaigns?: { taggedSessions: number; totalSessions: number; campaigns: number; items: { campaign: string; source: string | null; medium: string | null; sessions: number; addToCartSessions: number; checkoutStartedSessions: number; purchaseSessions: number }[] };
   purchases: { shopifyOrders: number; ordersWithSession: number; ordersWithoutSession: number; funnelPurchases: number; boundaryDifference: number; coverage: number | null; explanation: string };
   notes: string[];
 };

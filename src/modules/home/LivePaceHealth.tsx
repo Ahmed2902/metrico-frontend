@@ -140,7 +140,7 @@ export function GuardrailAlerts({ storeId }: { storeId: string }) {
   const { data } = useRead<Guardrails>(() => getGuardrails(storeId), [storeId]);
   if (!data || !data.anySet) return null;
   const cur = data.currency;
-  const isPct = (k: string) => k !== "MAX_DAILY_AD_SPEND";
+  const isPct = (k: string) => k !== "MIN_CASH_POSITION" && !k.startsWith("MAX_DAILY_AD_SPEND");
   const money = guardMoney((n: number) => `${cur} ${Math.round(n).toLocaleString("en-US")}`);
   const val = (k: string, n: number | null) => (n === null ? "Unknown" : isPct(k) ? `${Number(n.toFixed(1))}%` : money(n));
   const shown = data.items.filter((i) => i.state === "CROSSED" || i.state === "UNKNOWN" || i.state === "NEEDS_COURIER");

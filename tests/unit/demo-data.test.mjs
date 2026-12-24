@@ -776,23 +776,25 @@ test('Products board: chip counts match the rows, summary cards carry the shared
     assert.ok(Math.abs(b.netSales.value - sum) < 1);
     assert.equal(b.coverage.known, data.items.filter((p) => p.cogs.kind !== 'unknown').length);
     assert.ok(b.coverage.known < b.coverage.total, 'the demo has a product without a cost');
-    // Sales with no campaign tag are not tracked yet: Unknown, never 0.
-    assert.equal(b.adSales.noTag.value, null);
+    // Every sample ad link carries a campaign tag, so none of its sales are without one.
+    assert.equal(b.adSales.noTag.value, 0);
     assert.equal(b.discounts.buyers, null);
     assert.equal(b.discounts.given.goodWhen, 'down');
     assert.ok(b.discounts.marginWith.value !== null && b.discounts.marginWithout.value !== null);
   }
 });
 
-test('Customers board: aggregates only, the ratio is profit per customer over cost per new customer, and a period with no customers is null', async () => {
+test('Customers board: aggregates only, the ratio is contribution per customer before ads over cost per new customer, and a period with no customers is null', async () => {
   for (const scenario of scenarios) {
     const c = createDemoClient(scenario, TODAY);
     const { data } = await c.customers(range);
     const b = data.board;
     assert.ok(b, `${scenario}: board`);
-    const { profitPerCustomer, costPerNewCustomer, ratio } = b.value;
+    const { profitPerCustomer, contributionPerCustomer, costPerNewCustomer, ratio } = b.value;
     assert.ok(profitPerCustomer.value !== null && costPerNewCustomer.value > 0);
-    assert.ok(Math.abs(ratio.value - profitPerCustomer.value / costPerNewCustomer.value) < 0.05, `${scenario}: ratio`);
+    assert.ok(Math.abs(ratio.value - contributionPerCustomer.value / costPerNewCustomer.value) < 0.05, `${scenario}: ratio`);
+    // Before ads is never under the profit left after ads.
+    assert.ok(contributionPerCustomer.value > profitPerCustomer.value);
     assert.equal(costPerNewCustomer.goodWhen, 'down');
     // The same profit and ad spend as the Money screen.
     const money = (await c.money(range)).data;
@@ -840,7 +842,11 @@ test('Funnel board: step percentages use the funnel read\'s denominators, channe
     assert.equal(b.channels.flatMap((g) => g.sources).length, data.funnel.bySource.length);
     assert.ok(b.channels.some((g) => g.sources.some((x) => x.tooFew)), `${scenario}: a small source is marked ${JSON.stringify(b.channels.map((g) => g.sources.map((x) => [x.label, x.sessions])))}`);
     assert.equal(b.cancelled, null);
-    assert.equal(b.campaigns, null);
+    // The sample campaigns split the ad channels' visits, so they add up to them.
+    const paidVisits = data.funnel.bySource.filter((x) => ['Meta', 'TikTok', 'Google Ads'].includes(x.label)).reduce((s, x) => s + x.sessions, 0);
+    assert.equal(b.campaigns.items.reduce((s, x) => s + x.visits, 0), paidVisits);
+    assert.equal(b.campaigns.taggedVisits, paidVisits);
+    assert.ok(b.campaigns.items.every((x) => x.visits >= x.carts && x.carts >= x.orders));
     assert.equal(b.afterOrder === null, scenario !== 'bosta');
   }
   const bosta = (await createDemoClient('bosta', TODAY).trackingDetail(range)).data.board.afterOrder;

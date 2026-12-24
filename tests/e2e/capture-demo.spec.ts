@@ -6,6 +6,7 @@ import { setupApproved } from "./helpers/approved-fixture";
    which then turns the PNGs into the optimised WebP files in public/demo. The app is shown as it is, on the Bosta demo store, with sample data. */
 const OUT = process.env.CAPTURE_OUT ?? "tmp/demo-capture";
 const SCREENS = [
+  { id: "home", path: "/app", ready: (p: import("@playwright/test").Page) => p.getByRole("heading", { level: 1 }) },
   { id: "money", path: "/app/money?days=30", ready: (p: import("@playwright/test").Page) => p.getByTestId("money-flow"), focus: "money-flow", desktopOnlyFocus: true },
   { id: "ads", path: "/app/ads", ready: (p: import("@playwright/test").Page) => p.getByRole("heading", { level: 1, name: "Ads" }) },
   { id: "stock", path: "/app/products?tab=inventory", ready: (p: import("@playwright/test").Page) => p.getByRole("heading", { level: 1, name: "Products" }) },
@@ -25,6 +26,8 @@ for (const [kind, viewport] of [["desktop", { width: 1280, height: 800 }], ["mob
     mkdirSync(OUT, { recursive: true });
     await setupApproved(page, {});
     for (const screen of SCREENS) {
+      // Home is the hero picture; it is taken a little wider, so its header has room.
+      if (kind === "desktop") await page.setViewportSize(screen.id === "home" ? { width: 1440, height: 900 } : viewport);
       await page.goto(screen.path);
       await expect(screen.ready(page).first()).toBeVisible({ timeout: 30_000 });
       await page.getByLabel("Data shown").selectOption("bosta").catch(() => undefined);

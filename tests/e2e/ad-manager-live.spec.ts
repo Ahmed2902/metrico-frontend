@@ -17,11 +17,12 @@ const response = (items: unknown[], over: Record<string, unknown> = {}) => ({
   totals: { spend: 2000, roas: 3.5, results: 80, revenue: 7000, costPerPurchase: 25, impressions: 100000, ctrLink: null }, totalsNote: null, notes: [], items, ...over,
 });
 
-async function open(page: Page, handler: (q: URLSearchParams) => unknown) {
+async function open(page: Page, handler: (q: URLSearchParams) => unknown, extra: Record<string, unknown> = {}) {
   const seen: URLSearchParams[] = [];
   await setupApproved(page, {
     "GET /v1/stores": { json: { stores: [{ ...testStore, role: "OWNER", currencyCode: "USD" }] } },
     [`GET ${scope}/analytics/advertising/unified/manager`]: (r: { url(): string }) => { const q = new URL(r.url()).searchParams; seen.push(q); return handler(q); },
+    ...extra,
   } as never);
   await page.goto("/app/ads");
   await goLive(page);
@@ -31,7 +32,7 @@ async function open(page: Page, handler: (q: URLSearchParams) => unknown) {
 test("the table shows what the server sent: dashes for what a platform does not report, the server totals, and no switches", async ({ page }) => {
   await open(page, () => ({ json: response([item("c1", "Meta · Prospecting", "META"), item("c2", "TikTok · Spark", "TIKTOK")]) }));
   const m = page.getByTestId("ad-manager");
-  await expect(m.getByRole("button", { name: "Meta · Prospecting" }).or(m.getByText("Meta · Prospecting"))).toBeVisible();
+  await expect(m.getByRole("button", { name: "Open Meta · Prospecting" })).toBeVisible();
   const row = m.locator("tr[data-row='c2']");
   await expect(row).toContainText("USD 1,000");
   await expect(row).toContainText("4.00×");
@@ -42,6 +43,41 @@ test("the table shows what the server sent: dashes for what a platform does not 
   await expect(m.getByTestId("ad-manager-table").locator("tfoot")).toContainText("USD 2,000");
   await expect(m.getByRole("switch")).toHaveCount(0);
   await expect(m.getByText("Profit after ads")).toHaveCount(0);
+});
+
+test("a campaign opens its drawer with what moved its own ROAS; a failed read says so and keeps the numbers", async ({ page }) => {
+  const drivers = { status: "OK", roas: { current: 4, previous: 5 }, roasChange: -1, biggest: "cpm", drivers: [{ key: "cpm", current: 20, previous: 15, contribution: -1.2, sharePercent: 120 }, { key: "clickRate", current: 0.014, previous: 0.013, contribution: 0.2, sharePercent: -20 }] };
+  await open(page, () => ({ json: response([item("c1", "Meta · Prospecting", "META"), item("c2", "TikTok · Spark", "TIKTOK")]) }), {
+    [`GET ${scope}/ads/campaigns/c1`]: { json: { items: [{ entity: { id: "c1", name: "Meta · Prospecting" }, roasDrivers: drivers }] } },
+    [`GET ${scope}/ads/campaigns/c2`]: { status: 500, json: { message: "Could not read this campaign", code: "INTERNAL" } },
+  });
+  const m = page.getByTestId("ad-manager"), drawer = page.getByTestId("ad-drawer");
+  await m.getByRole("button", { name: "Open Meta · Prospecting" }).click();
+  await expect(drawer.getByTestId("row-roas-drivers")).toContainText("ROAS went from 5.00x to 4.00x");
+  await expect(drawer.getByTestId("roas-main-driver")).toContainText("Mostly because CPM");
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await m.getByRole("button", { name: "Open TikTok · Spark" }).click();
+  await expect(drawer.getByTestId("row-roas-drivers").getByRole("status")).toBeVisible();
+  await expect(drawer).toContainText("USD 1,000");
+});
+
+test("an ad opens its drawer with what moved its own ROAS; a failed read says so and keeps the numbers", async ({ page }) => {
+  const drivers = { status: "OK", roas: { current: 4, previous: 5 }, roasChange: -1, biggest: "cpm", drivers: [{ key: "cpm", current: 20, previous: 15, contribution: -1.2, sharePercent: 120 }, { key: "clickRate", current: 0.014, previous: 0.013, contribution: 0.2, sharePercent: -20 }] };
+  await open(page, () => ({ json: response([item("c1", "Meta · Prospecting", "META"), item("c2", "TikTok · Spark", "TIKTOK")]) }), {
+    [`GET ${scope}/ads/ads/c1`]: { json: { items: [{ entity: { id: "c1", name: "Meta · Prospecting" }, roasDrivers: drivers }] } },
+    [`GET ${scope}/ads/ads/c2`]: { status: 500, json: { message: "Could not read this ad", code: "INTERNAL" } },
+  });
+  const m = page.getByTestId("ad-manager"), drawer = page.getByTestId("ad-drawer");
+  await m.getByRole("button", { name: /^Ads/ }).click();
+  await m.getByRole("button", { name: "Open Meta · Prospecting" }).click();
+  await expect(drawer.getByTestId("row-roas-drivers")).toContainText("ROAS went from 5.00x to 4.00x");
+  await expect(drawer.getByTestId("roas-main-driver")).toContainText("Mostly because CPM");
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await m.getByRole("button", { name: "Open TikTok · Spark" }).click();
+  await expect(drawer.getByTestId("row-roas-drivers").getByRole("status")).toBeVisible();
+  await expect(drawer).toContainText("USD 1,000");
 });
 
 test("filters and paging go to the server; a failed read says so with Try again", async ({ page }) => {

@@ -27,6 +27,6 @@ export const getNeedsAttention = (storeId: string) => api<NeedsAttention>(`/v1/s
 
 /* Guardrails (backend AHM-292): GET /v1/stores/:storeId/business-performance/guardrails. UNKNOWN is not fine; NEEDS_COURIER says so; NOT_SET is no limit. */
 export type GuardrailState = "CROSSED" | "OK" | "NOT_SET" | "UNKNOWN" | "NEEDS_COURIER";
-export type GuardrailItem = { key: "MAX_DAILY_AD_SPEND" | "MIN_CONTRIBUTION_MARGIN" | "MAX_REFUSAL_RATE"; title: string; state: GuardrailState; limit: number | null; actual: number | null; amountAtStake: number | null; daysOver?: number | null; message?: string | null };
+export type GuardrailItem = { key: "MAX_DAILY_AD_SPEND" | "MAX_DAILY_AD_SPEND_META" | "MAX_DAILY_AD_SPEND_TIKTOK" | "MAX_DAILY_AD_SPEND_GOOGLE" | "MAX_CAMPAIGN_SPEND_SHARE" | "MIN_CASH_POSITION" | "MIN_CONTRIBUTION_MARGIN" | "MAX_REFUSAL_RATE"; title: string; state: GuardrailState; limit: number | null; actual: number | null; amountAtStake: number | null; daysOver?: number | null; message?: string | null };
 export type Guardrails = { currency: string; courierConnected: boolean; items: GuardrailItem[]; crossed?: GuardrailItem[]; anySet: boolean };
 export const getGuardrails = (storeId: string) => api<Guardrails>(`/v1/stores/${storeId}/business-performance/guardrails?days=30`);

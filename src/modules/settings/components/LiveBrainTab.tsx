@@ -97,7 +97,7 @@ function GoalsSection({ section, ctx, currency }: { section: BrainSection<"goals
         ))}
       </div>
       <h4 className="mx-section-title" style={{ marginBlockStart: "var(--mx-space-3)" }}>Guardrails</h4>
-      <p className="mx-note" style={{ margin: 0 }}>Limits Metrico watches for you. When one is crossed it shows as an alert on Home. Leave a box empty for no limit; the ad spend warning is then 2 days.</p>
+      <p className="mx-note" style={{ margin: 0 }}>Limits Metrico watches for you. When one is crossed it shows as an alert on Home. Leave a box empty for no limit; the ad spend warning is then 2 days. Cash position is the cash collected and card payouts after fees, less fixed costs, over the last 30 days. It is not your bank balance.</p>
       <div className="mx-row" data-testid="guardrail-fields">
         {GUARDRAIL_FIELDS.map((f) => (
           <Field key={f.key} label={f.label}><input aria-label={f.label} inputMode="decimal" disabled={ctx.readOnly} value={draft[f.key] ?? ""} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })} /></Field>
