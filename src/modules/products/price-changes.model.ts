@@ -11,7 +11,7 @@ export const VERDICT: Record<PriceVerdict, { text: string; tone: "success" | "da
   NO_CLEAR_CHANGE: { text: "No clear change", tone: "neutral" },
   TOO_EARLY: { text: "Too early to say", tone: "neutral" },
   NOT_ENOUGH_SALES: { text: "Not enough sales to say", tone: "neutral" },
-  COST_UNKNOWN: { text: "Product cost missing", tone: "neutral" },
+  COST_UNKNOWN: { text: "Profit not known", tone: "neutral" },
 };
 
 const minus = (n: number) => (n < 0 ? "−" : "");

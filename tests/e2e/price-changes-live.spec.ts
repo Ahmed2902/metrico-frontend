@@ -21,7 +21,7 @@ const ALL = [
   change("early", { windowDays: 4, before: side("2026-11-11", "2026-11-14", { units: 20, inStockDays: 4 }), after: side("2026-11-16", "2026-11-19", { units: 1, inStockDays: 1, unitsPerDay: 1 }), change: none, verdict: "TOO_EARLY", message: "Come back when 7 full days have passed." }),
   change("same", { verdict: "NO_CLEAR_CHANGE", message: "The difference is small." }),
 ];
-const answer = (items: unknown[], over: Record<string, unknown> = {}) => ({ currency: "EGP", recordingSince: "2026-12-20", items, pagination: { page: 1, limit: 5, total: items.length }, ...over });
+const answer = (items: unknown[], over: Record<string, unknown> = {}) => ({ currency: "EGP", recordingSince: "2026-12-20", courier: { connected: true }, items, pagination: { page: 1, limit: 5, total: items.length }, ...over });
 const detail = { window: { from: "2026-11-09", to: "2026-12-06" }, currency: "EGP", methodology: "x", product: { id: ID, shopifyProductId: "1", title: "Linen shirt", handle: "x", status: "ACTIVE", vendor: "Nile", productType: "Tops", tracksInventory: true, totalInventory: 10, imageUrl: null, tags: [], variants: [], collections: [] }, current: {}, comparison: {}, change: {} };
 const perf = { range: { from: "2026-11-09", to: "2026-12-06", timezone: "UTC" }, basis: "DISCOUNTED_TOTAL_EX_TAX", orders: 0, products: [], returnLoss: { orders: 0, recognisedTotal: 0, pendingTotal: 0, ordersIncomplete: 0, ordersNotInspected: 0, converted: false }, unallocatedRefunds: 0, truncated: false };
 const valuation = { contractVersion: "1", asOf: { date: "2026-12-06", timezone: "UTC", currency: "EGP" }, slowMovingDays: 90, totals: {}, slowMoving: {}, groupBy: "variant", items: [] };
@@ -84,16 +84,16 @@ test("each change shows the price, the result, both sides and what else changed"
 test("a missing cost is Unknown, never 0, with the way to add it", async ({ page }) => {
   await open(page, { json: answer([ALL[2]]) });
   const e = entry(page, "COST_UNKNOWN");
-  await expect(e).toContainText("Product cost missing");
+  await expect(e).toContainText("Profit not known");
   await expect(e.locator('[data-row="profit"]')).toHaveText("Profit a dayUnknownUnknown");
   await expect(e.locator(".mx-price-bars")).toHaveCount(0);
-  await expect(e.getByRole("link", { name: "Add cost" })).toHaveAttribute("href", "/app/settings?tab=costs");
+  await expect(e.getByRole("link", { name: "Check the cost" })).toHaveAttribute("href", "/app/settings?tab=costs");
 });
 
 test("an analyst reads the results and is told who can add a cost", async ({ page }) => {
   await open(page, { json: answer([ALL[2]]) }, { role: "ANALYST" });
-  await expect(entry(page, "COST_UNKNOWN")).toContainText("An owner or admin can add the cost.");
-  await expect(card(page).getByRole("link", { name: "Add cost" })).toHaveCount(0);
+  await expect(entry(page, "COST_UNKNOWN")).toContainText("An owner or admin can check the cost.");
+  await expect(card(page).getByRole("link", { name: "Check the cost" })).toHaveCount(0);
 });
 
 test("the period and the pages are asked for, and focus stays in the section", async ({ page }) => {
@@ -261,4 +261,10 @@ test("demo data: the card is read from the server's demo, and its product opens 
   expect(asked.at(-1)!.q.get("productId")).toBe(ID);
   expect(await panel.locator('[data-verdict="WORSE"] table').evaluate((t) => t.getBoundingClientRect().width - t.parentElement!.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
   expect(await panel.locator(".mx-drawer-body").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("without a courier the card says how sales are counted; with one it says nothing", async ({ page }) => {
+  const note = "No courier is connected, so every sale is counted as delivered.";
+  await open(page, { json: answer([ALL[0]], { courier: { connected: false, note } }) });
+  await expect(card(page).getByTestId("price-courier")).toHaveText(note);
 });

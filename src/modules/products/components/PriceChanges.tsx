@@ -71,6 +71,7 @@ export function PriceChanges({ storeId, productId, demo = false, onOpen }: { sto
               <Button disabled={page >= pages} onClick={() => move(() => setPage(page + 1))}>Next</Button>
             </div>
           ) : null}
+          {data?.courier?.note ? <p className="mx-note" data-testid="price-courier">{data.courier.note}</p> : null}
           {data?.recordingSince ? <p className="mx-note" data-testid="price-recording-since">Price changes are recorded since {day(data.recordingSince)}.</p> : null}
         </div>
       </Card>
@@ -99,7 +100,7 @@ function Entry({ c, currency, day, onOpen }: { c: PriceChange; currency: string;
         {verdict ? <Badge tone={verdict.tone}>{verdict.text}</Badge> : null}
       </div>
       <p className="mx-price-move"><span className="mx-visually-hidden">Price from </span>{amount(c.oldPrice, currency)} <span aria-hidden="true">→</span><span className="mx-visually-hidden"> to </span> <strong>{amount(c.newPrice, currency)}</strong> <span className="mx-note">{signedPercent(c.changePercent)}</span></p>
-      <p>{c.message}{c.verdict === "COST_UNKNOWN" ? <> {can(store?.role, "editCosts") ? <Link className="mx-card-link" href={COSTS_HREF}>Add cost</Link> : <span className="mx-note">An owner or admin can add the cost.</span>}</> : null}</p>
+      <p>{c.message}{c.verdict === "COST_UNKNOWN" ? <> {can(store?.role, "editCosts") ? <Link className="mx-card-link" href={COSTS_HREF}>Check the cost</Link> : <span className="mx-note">An owner or admin can check the cost.</span>}</> : null}</p>
       <div className="mx-price-compare">
         <div>
           <table className="mx-table">

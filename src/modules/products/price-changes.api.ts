@@ -17,7 +17,7 @@ export type PriceChange = {
   alsoChanged: { key: "AD_SPEND" | "OUT_OF_STOCK" | "DISCOUNTS" | "ANOTHER_PRICE_CHANGE" | "STORE_DEMAND"; text: string }[];
   message: string;
 };
-export type PriceChanges = { currency: string; recordingSince: string | null; items: PriceChange[]; pagination: { page: number; limit: number; total: number } };
+export type PriceChanges = { currency: string; recordingSince: string | null; /** Without a courier, sales are taken as delivered, and the note says so. */ courier: { connected: boolean; note?: string }; items: PriceChange[]; pagination: { page: number; limit: number; total: number } };
 
 export const getPriceChanges = (storeId: string, q: { days: number; page: number; limit: number; productId?: string }, demo = false) =>
   api<PriceChanges>(`/v1/stores/${storeId}/business-performance/price-changes?days=${q.days}${q.productId ? `&productId=${encodeURIComponent(q.productId)}` : ""}&page=${q.page}&limit=${q.limit}`, {}, demo ? { serverDemo: true } : {});
