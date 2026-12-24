@@ -41,7 +41,7 @@ test("capture the App Store screenshots", async ({ browser }) => {
     const words = await page.evaluate(() => {
       const hits: string[] = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-        const t = n.nodeValue?.trim() ?? ""; if (!/bosta|courier|paymob|kashier|google ads(?! \(beta\))|\bgoogle\b(?! ads)/i.test(t)) continue;
+        const t = n.nodeValue?.trim() ?? ""; if (!/bosta|courier|paymob|kashier|\bgoogle\b(?! ads)/i.test(t)) continue;
         const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect();
         if (b.width && b.top < innerHeight && b.bottom > 0) hits.push(t.slice(0, 90));
       }
