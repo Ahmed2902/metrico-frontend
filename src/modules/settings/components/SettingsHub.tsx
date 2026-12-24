@@ -143,10 +143,18 @@ function BrainMoved() {
   return <p className="mx-note" role="status">The Business Brain has its own page now. Opening it…</p>;
 }
 
+/** Links to an integrations tab open Connections, where every source is. */
+function IntegrationsMoved() {
+  const router = useRouter();
+  useEffect(() => { router.replace(`/app/integrations${window.location.hash}`); }, [router]);
+  return <p className="mx-note" role="status">Your connections have their own page. Opening it…</p>;
+}
+
 export function SettingsHub() {
   const params = useSearchParams();
   const raw = params.get("tab");
   if (raw === "brain") return <BrainMoved />;
+  if (raw === "integrations") return <IntegrationsMoved />;
   const tab: TabId = (SETTINGS_TABS as readonly { id: string }[]).some((t) => t.id === raw) ? (raw as TabId) : "general";
   if (tab === "general") return <SettingsScreen tabs={<TabNav tab="general" />} />;
   return (

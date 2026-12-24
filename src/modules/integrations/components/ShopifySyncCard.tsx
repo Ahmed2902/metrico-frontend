@@ -55,7 +55,7 @@ export function ShopifySyncCard({
       >
         {busy ? "Syncing…" : "Sync all Shopify data"}
       </button>
-      <p>Products, inventory, orders and refunds.</p>
+      <p>Products, inventory, orders and refunds. Past orders are read again too, with how each one was paid.</p>
       {message ? <p role="status">{message}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
     </div>

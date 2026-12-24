@@ -1,14 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { balances, demoMode, forecast } from "./helpers/cash-fixture";
 
-/* Business (five tabs) and Finance (five tabs): each tab is one page with the title, the pill strip and the data; nothing from the embedded screens' own header or tab strip repeats. */
+/* Business (five tabs) and Finance (four tabs): each tab is one page with the title, the pill strip and the data; nothing from the embedded screens' own header or tab strip repeats. */
 const BUSINESS = [["overview", "Business overview"], ["products", "Products"], ["customers", "Customers"], ["funnel", "Funnel analysis"], ["delivery", "Delivery"]] as const;
-const FINANCE = [["entries", "Entries"], ["costs", "Costs"], ["economics", "Business economics"]] as const;
+const FINANCE = [["entries", "Entries"], ["cash", "Cash forecast"], ["costs", "Costs"], ["economics", "Business economics"]] as const;
 
 for (const [area, tabs] of [["business", BUSINESS], ["finance", FINANCE]] as const) {
   test(`${area}: every tab is one page with one title and one pill strip`, async ({ page }, info) => {
     test.setTimeout(120_000);
-    await setupApproved(page, {});
+    const cash = "GET /v1/stores/store_test_1/business-performance/cash-";
+    await setupApproved(page, { [`${cash}forecast`]: { json: { ...forecast(), dataMode: demoMode } }, [`${cash}balances`]: { json: { ...balances(), dataMode: demoMode } } });
     for (const [id, title] of tabs) {
       await page.goto(`/app/${area}?tab=${id}`);
       await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toHaveCount(1);
