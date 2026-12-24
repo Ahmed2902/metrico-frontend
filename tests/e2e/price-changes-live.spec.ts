@@ -53,6 +53,7 @@ test("each change shows the price, the result, both sides and what else changed"
   const asked = await open(page, { json: answer(ALL) });
   const worse = entry(page, "WORSE");
   await expect(worse).toContainText("Less profit after");
+  await expect(card(page).getByTestId("price-profit-means")).toHaveText("Profit here is sales after discounts and refunds, minus the product cost. Ads, shipping and fees are not taken off.");
   await expect(worse).toContainText("Large / Blue · Nov 15, 2026");
   await expect(worse.locator(".mx-price-move")).toContainText("EGP 449.50");
   await expect(worse.locator(".mx-price-move")).toContainText("−10.1%");

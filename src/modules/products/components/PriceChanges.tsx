@@ -61,6 +61,7 @@ export function PriceChanges({ storeId, productId, demo = false, onOpen }: { sto
             : (
               <>
                 <p className="mx-note">What happened after each price change. Other things can move sales too, so read what else changed.</p>
+                <p className="mx-note" data-testid="price-profit-means">Profit here is sales after discounts and refunds, minus the product cost. Ads, shipping and fees are not taken off.</p>
                 <ul className="mx-plain mx-price-list">{data.items.map((c) => <Entry key={c.id} c={c} currency={data.currency} day={day} onOpen={onOpen} />)}</ul>
               </>
             )}

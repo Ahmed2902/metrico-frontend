@@ -9,7 +9,7 @@ export type PriceChange = {
   changedOn: string; oldPrice: number; newPrice: number; changePercent: number;
   /** ORDERS: read from what past orders were charged. */
   source: "SHOPIFY" | "ORDERS";
-  /** Complete days on each side, up to 28. Under 7 it is TOO_EARLY and every value in `change` is null; 0 on the day of the change, when the sides hold nothing. */
+  /** Complete days on each side: 7, 14, 21 or 28, or fewer than 7 while it is too early. Under 7 it is TOO_EARLY and every value in `change` is null; 0 on the day of the change, when the sides hold nothing. */
   windowDays: number; before: PriceSide | null; after: PriceSide | null;
   /** profitTotal: the profit a day difference over the days it was on sale after the change (`after.inStockDays`). It is not after minus before. */
   change: { unitsPerDayPercent: number | null; profitPerDay: number | null; profitTotal: number | null };
