@@ -80,6 +80,12 @@ test('every variant of the plan can be chosen once, planned or not', () => {
   assert.deepEqual([m.chosenLine(list[1]).units, m.chosenLine(list[1]).unitCost, m.chosenLine(list[2]).units], ['', '', '40']);
 });
 
+test('units to buy by a later date are not called enough stock', () => {
+  assert.equal(m.itemBadge({ status: 'OK', suggestedUnits: 11 }).text, 'Order later');
+  assert.equal(m.itemBadge({ status: 'OK', suggestedUnits: 0 }).text, 'Enough stock');
+  assert.equal(m.itemBadge({ status: 'REORDER_NOW', suggestedUnits: 0 }).text, 'Order now');
+});
+
 test('no cost at all is said in words, never as a 0 amount', () => {
   assert.equal(m.knownCostText({ knownCost: 0, unitsWithoutCost: 40 }, [item({ unitCost: null })], 'EGP'), 'None of these items has a cost yet.');
   assert.equal(m.knownCostText({ knownCost: 100, unitsWithoutCost: 1 }, [item({}), item({ unitCost: null })], 'EGP'), 'EGP 100 for the items with a cost, 1 unit has no cost.');

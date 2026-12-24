@@ -21,6 +21,8 @@ export function whenText(date: string, today: string): string {
 export const itemName = (i: { productTitle: string; variantTitle: string | null }) => (i.variantTitle && i.variantTitle !== "Default Title" ? `${i.productTitle} (${i.variantTitle})` : i.productTitle);
 
 export const ITEM_STATUS = { REORDER_NOW: { text: "Order now", tone: "danger" }, REORDER_SOON: { text: "Order soon", tone: "warning" }, OK: { text: "Enough stock", tone: "neutral" } } as const;
+/** Enough for now, but with units to buy by a later date, is not "enough stock". */
+export const itemBadge = (i: Pick<PlanItem, "status" | "suggestedUnits">) => (i.status === "OK" && i.suggestedUnits > 0 ? { text: "Order later", tone: "neutral" as const } : ITEM_STATUS[i.status]);
 const RANK = { REORDER_NOW: 0, REORDER_SOON: 1, OK: 2 };
 /** Items to act on first, most urgent on top; items with enough stock and nothing to order are kept apart. */
 export function splitItems(items: PlanItem[]): { act: PlanItem[]; calm: PlanItem[] } {

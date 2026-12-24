@@ -9,7 +9,7 @@ import { money } from "@/modules/settings/costs-live.model";
 import { DEMO_READ_ONLY_TEXT } from "@/shared/lib/demo-guard";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { getBuyingPlan, getPurchases, getSuppliers, type BuyingPlan as Plan, type PlanItem, type PlanSupplier, type Purchase, type PurchaseList, type SupplierTerms } from "../buying-plan.api";
-import { COVER_CHOICES, ITEM_STATUS, NO_SUPPLIER, blankDraft, draftFromGroup, draftFromPurchase, itemName, knownCostText, planChoices, splitItems, termsSentence, whenText, type PurchaseDraft } from "../buying-plan.model";
+import { COVER_CHOICES, NO_SUPPLIER, blankDraft, draftFromGroup, draftFromPurchase, itemBadge, itemName, knownCostText, planChoices, splitItems, termsSentence, whenText, type PurchaseDraft } from "../buying-plan.model";
 import { useProductImage } from "../ProductMediaProvider";
 import { PurchaseForm } from "./PurchaseForm";
 import { PURCHASES_PER_PAGE, PurchasesCard, type PurchaseQuery } from "./PurchasesCard";
@@ -197,7 +197,7 @@ function ItemTable({ items, currency, today, caption, calm = false }: { items: P
 
 function ItemRow({ item: i, currency, today }: { item: PlanItem; currency: string; today: string }) {
   const src = useProductImage(i.productId);
-  const s = ITEM_STATUS[i.status];
+  const s = itemBadge(i);
   const date = (d: string | null) => (d ? <>{day(d)}<small>{whenText(d, today)}</small></> : "—");
   const cells: React.ReactNode[] = [
     <strong key="u">{i.suggestedUnits.toLocaleString("en-US")}</strong>, date(i.orderBy), date(i.stockOutDate),
