@@ -591,13 +591,13 @@ test("a received purchase: only its payments can be entered or changed, and noth
   const part = purchase("part", { status: "RECEIVED", receivedDate: "2026-12-15", orderDate: "2026-12-01", payments: [kept, rest] });
   const added = { id: "n", label: "OTHER", dueDate: "2027-01-05", amount: 1250.5, paidDate: null, fromTerms: false };
   const reason = "One received purchase has no payment plan.";
-  const short = purchase("short", { status: "RECEIVED", receivedDate: "2026-12-15", orderDate: "2026-12-01", payments: [{ ...rest, id: "s", amount: 5800, fromTerms: false }] });
+  const short = purchase("short", { status: "RECEIVED", receivedDate: "2026-12-15", orderDate: "2026-12-01", paymentsDifference: 200, payments: [{ ...rest, id: "s", amount: 5800, fromTerms: false }] });
   let refuse = true;
   const calls = await open(page, {
-    [`PUT ${scope}/inventory/purchases/short/payments`]: { json: { ...short, payments: [{ ...rest, id: "s", amount: 5700.5, fromTerms: false }] } },
+    [`PUT ${scope}/inventory/purchases/short/payments`]: { json: { ...short, paymentsDifference: 299.5, payments: [{ ...rest, id: "s", amount: 5700.5, fromTerms: false }] } },
     [`GET ${scope}/inventory/buying-plan`]: { json: plan({ totals: { ...(plan() as { totals: object }).totals, dueNext30Days: null, dueNext30DaysReason: reason } }) },
     [`GET ${scope}/inventory/purchases`]: { json: purchases([bare, part, short]) },
-    [`PUT ${scope}/inventory/purchases/bare/payments`]: { json: bare },
+    [`PUT ${scope}/inventory/purchases/bare/payments`]: { json: { ...bare, paymentsDifference: 6000 } },
     [`PUT ${scope}/inventory/purchases/part/payments`]: () => (refuse ? { status: 409, json: { code: "PURCHASE_PAYMENT_PAID", message: "A paid payment cannot be changed or removed. Mark it unpaid first" } } : { json: { ...part, payments: [kept, { ...rest, amount: 2949.5 }, added] } }),
   });
   await expect(page.getByTestId("buying-totals")).toContainText(reason);
@@ -621,6 +621,7 @@ test("a received purchase: only its payments can be entered or changed, and noth
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await save.click();
   await expect(page.getByTestId("purchase-saved")).toContainText("There is nothing to pay for this purchase.");
+  await expect(page.getByTestId("saved-gap")).toHaveCount(0);
   await page.getByRole("button", { name: "Done" }).click();
   await page.getByTestId("purchase-part").getByRole("button", { name: /^Change payments/ }).click();
   await expect(form.getByLabel("Amount of payment 1")).toBeDisabled();

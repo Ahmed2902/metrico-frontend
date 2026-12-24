@@ -168,9 +168,10 @@ test('payments of a received purchase: the full list with known ids, and empty o
   assert.match(m.checkPayments({ ...e, payments: [m.blankPayment()] }, none).errors[0], /amount above 0/);
 });
 
-test('payments that do not add up to a known total are said in words, to the cent', () => {
-  const gap = (total, ...amounts) => m.gapText({ total, currency: 'EGP', payments: amounts.map((amount) => ({ amount })) });
-  assert.equal(gap(1000, 300, 500), 'EGP 200 of the total has no payment.');
-  assert.equal(gap(1000, 300, 750.5), 'The payments are EGP 50.50 more than the total.');
-  for (const none of [gap(null, 5), gap(1000), gap(0.3, 0.1, 0.2), gap(16177, 4853.1, 11248.4, 75.5)]) assert.equal(none, null);
+test('the difference the server sends between payments and total is said in words, and never worked out here', () => {
+  const gap = (paymentsDifference, payments = [{ amount: 300 }]) => m.gapText({ total: 1000, currency: 'EGP', paymentsDifference, payments });
+  assert.equal(gap(200), 'EGP 200 of the total has no payment.');
+  assert.equal(gap(-50.5), 'The payments are EGP 50.50 more than the total.');
+  // Even when the payments do not add up, no figure from the server means nothing is said. An empty list with a difference is "nothing to pay".
+  for (const none of [gap(0), gap(null), gap(undefined), gap(1000, [])]) assert.equal(none, null);
 });
