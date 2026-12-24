@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Badge, BarList, Button, Card, DataTable, DsPageHeader, Drawer, EmptyState, ResetEmbed, KpiTile, ProductImage, SourceLabel, StatusDot, Tabs, Value, type Column, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { MoneyGate } from "@/shared/components/MoneyGate";
 import { LiveInventory } from "./LiveInventory";
+import { BuyingPlan } from "./BuyingPlan";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { LiveProductAds } from "./LiveProductAds";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
@@ -32,7 +33,7 @@ const TABS = ["performance", "inventory", "ads"] as const;
 type TabId = (typeof TABS)[number];
 /** Missing costs are fixed in Settings, under Costs. */
 /** The old product views. They are sections of one page now; a link that still names one scrolls to it. */
-export const PRODUCT_SECTION_ANCHOR: Record<string, string> = { performance: "products-performance", ads: "products-ads", inventory: "products-inventory", "price-changes": "products-price-changes", recommendations: "products-performance" };
+export const PRODUCT_SECTION_ANCHOR: Record<string, string> = { performance: "products-performance", ads: "products-ads", "buying-plan": "products-buying-plan", inventory: "products-inventory", "price-changes": "products-price-changes", recommendations: "products-performance" };
 export const ADD_COST_HREF = "/app/settings?tab=costs";
 
 function AddCost() {
@@ -113,7 +114,7 @@ export function ProductsHubScreen() {
         {/* Real data: one page. The stock numbers on top, the product table in the middle, the rest of the stock detail, and ad spend at the bottom. */}
         <LiveInventory
           key={store.id} storeId={store.id} role={store.role} timeZone={timeZone}
-          middle={<section key="performance" id="products-performance" aria-label="Product performance"><MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product, and what happened after each price change."><div className="mx-stack"><LiveProductPerformance key={store.id} storeId={store.id} currency={store.currencyCode} onOpen={openProduct} /><PriceChanges key={`prices:${store.id}`} storeId={store.id} onOpen={openProduct} /></div></MoneyGate></section>}
+          middle={<Fragment key="middle"><section id="products-performance" aria-label="Product performance"><MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product, and what happened after each price change."><div className="mx-stack"><LiveProductPerformance key={store.id} storeId={store.id} currency={store.currencyCode} onOpen={openProduct} /><PriceChanges key={`prices:${store.id}`} storeId={store.id} onOpen={openProduct} /></div></MoneyGate></section><BuyingPlan storeId={store.id} role={store.role} timeZone={timeZone} /></Fragment>}
           after={<section id="products-ads" aria-label="Ad spend by product" className="mx-stack"><h2 className="mx-section-title" style={{ margin: 0 }}>Ad spend by product</h2><MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><ProOnly what="Product × Ads"><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></ProOnly></MoneyGate></section>}
         />
         </ResetEmbed>
@@ -127,6 +128,7 @@ export function ProductsHubScreen() {
               content: liveAds && store ? (
                 <MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product."><LiveProductPerformance key={store.id} storeId={store.id} currency={store.currencyCode} onOpen={openProduct} /></MoneyGate>
               ) : (
+                <div className="mx-stack">
                 <MoneyGate title="Product performance" what="Revenue, units, profit and return rate for each product, and what happened after each price change.">
                 <div className="mx-stack">
                 {/* The Products board is built from the demo data on this device, so it opens at once and never waits on the server's demo pool. The server's catalogue is only used when there is no board. */}
@@ -148,6 +150,9 @@ export function ProductsHubScreen() {
                 {store ? <PriceChanges key={store.id} storeId={store.id} demo onOpen={(id) => update({ productId: id, productSource: "server" })} /> : null}
                 </div>
                 </MoneyGate>
+                {/* Last in this block, so it sits right before Inventory; it brings its own heading and draws nothing on a server without it. */}
+                {store?.id ? <BuyingPlan storeId={store.id} role={store.role} demo timeZone={timeZone} /> : null}
+                </div>
               ),
             },
             ...(liveAds && store ? [{ id: "ads", label: "Ad spend", content: <MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><ProOnly what="Product × Ads"><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></ProOnly></MoneyGate> }] : []),
