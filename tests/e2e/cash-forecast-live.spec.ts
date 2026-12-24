@@ -144,6 +144,7 @@ test("a week known to be short warns even when later weeks are not known", async
   await expect(summary).toHaveAttribute("data-state", "BELOW_ZERO");
   await expect(summary).toContainText(MESSAGE.BELOW_ZERO);
   await expect(page.getByTestId("cash-short")).toBeVisible();
+  await expect(page.getByTestId("cash-lowest")).toContainText("of the weeks that are known");
   await expect(page.getByTestId("cash-needs")).toContainText("gaps");
   await expect(rows.nth(at0).locator('[data-value-state="unknown"]')).toHaveCount(0);
   for (const i of [at0 + 1, 12]) expect(await rows.nth(i).locator('[data-value-state="unknown"]').count()).toBeGreaterThan(0);
@@ -154,6 +155,28 @@ test("a week known to be short warns even when later weeks are not known", async
   await noSideScroll(page);
   await page.goto("/app/overview");
   await expect(page.getByTestId("cash-alert")).toContainText(MESSAGE.BELOW_ZERO);
+});
+
+test("known weeks that may miss a supplier payment are not certain, never good news", async ({ page }) => {
+  const f = forecast({ start: 400_000 }), message = "Every week is worked out, but one purchase has no payments yet, so this is not certain.";
+  await open(page, { [FORECAST]: { json: { ...f, warning: { state: "UNKNOWN", week: null, shortBy: null, message }, missing: [
+    { key: "low_cash_level", text: "Enter the lowest balance you are comfortable with.", fixPath: null },
+    { key: "purchase_total", text: "One open purchase has no payments.", fixPath: null },
+    { key: "payment_method", text: "Shopify does not say how 40 recent orders were paid.", fixPath: "/app/settings?tab=integrations" },
+  ] } } });
+  const summary = page.getByTestId("cash-summary");
+  await expect(summary).toContainText("Not certain");
+  await expect(summary).toContainText(message);
+  await expect(summary).toContainText("First thing to fill in: One open purchase has no payments.");
+  // The figures stay: lowest week, the line and every row.
+  await expect(page.getByTestId("cash-lowest")).toContainText("EGP");
+  await expect(page.getByTestId("cash-balance-line")).toBeVisible();
+  await expect(weekly(page).nth(0).locator('[data-value-state="unknown"]')).toHaveCount(0);
+  await noSideScroll(page);
+  // The import of past orders is one press away on Connections, also from the old Settings address.
+  await page.getByTestId("cash-missing").getByRole("listitem").nth(2).getByRole("link").click();
+  await expect(page).toHaveURL(/\/app\/integrations/);
+  await expect(page.getByRole("button", { name: "Sync all Shopify data" })).toBeVisible();
 });
 
 test("an overdrawn, old balance shows as a real negative amount with a nudge to the form", async ({ page }) => {

@@ -41,10 +41,11 @@ test('the two choices are read from the address and written back, and a wrong va
 });
 
 test('the first thing to fill in is the balance while there is none, then what the server lists first', () => {
+  const known = { warning: { state: 'UNKNOWN' }, lowest: null };
   const missing = [{ key: 'opening_balance_note', text: 'a', fixPath: null }, { key: 'balance', text: 'b', fixPath: null }];
-  assert.equal(c.firstMissing({ balance: null, missing }).text, 'b');
-  assert.equal(c.firstMissing({ balance: {}, missing }).text, 'a');
-  assert.equal(c.firstMissing({ balance: null, missing: [] }), null);
+  assert.equal(c.firstMissing({ ...known, balance: null, missing }).text, 'b');
+  assert.equal(c.firstMissing({ ...known, balance: {}, missing }).text, 'a');
+  assert.equal(c.firstMissing({ ...known, balance: null, missing: [] }), null);
 });
 
 test('a missing item goes to its box by its key; any other link stays in the app', () => {
@@ -54,8 +55,10 @@ test('a missing item goes to its box by its key; any other link stays in the app
   assert.deepEqual(to('new_key', '/app/finance?tab=cash'), { field: 'cash-setup' });
   assert.deepEqual(to('purchases', '/app/business?tab=products'), { href: '/app/business?tab=products' });
   // The server sends a path only for the costs and integrations pages: we know the way to the others.
-  for (const k of ['purchases', 'payment_date', 'purchase_total']) assert.deepEqual(to(k), { href: '/app/business?tab=products&view=buying-plan' });
+  for (const k of ['purchases', 'payment_date', 'purchase_total', 'supplier_terms']) assert.deepEqual(to(k), { href: '/app/business?tab=products&view=buying-plan' });
   assert.deepEqual(to('courier_fee', '/app/finance?tab=costs'), { href: '/app/finance?tab=costs' });
+  assert.deepEqual(to('payment_method'), { href: '/app/integrations#shopify-integration' });
+  assert.deepEqual(['balance_currency', 'payment_currency_paid'].map((k) => to(k).field), ['cash-balance-amount', 'cash-balance-amount']);
   assert.equal(to('new_key'), null);
   for (const p of [null, 'https://x.test', '//x.test', '/app//x.test']) assert.equal(to('toString', p), null);
 });
@@ -94,4 +97,13 @@ test('the axis holds every value, always has a zero line and goes below it when 
     for (const v of values) assert.ok(v >= a.min && v <= a.max);
     assert.ok(a.max > a.min && a.ticks.length <= 8);
   }
+});
+
+test('weeks that are worked out but may miss a payment are not certain, and that payment comes first', () => {
+  const f = { balance: { amount: 1 }, lowest: { week: '2026-12-23', closing: 5 }, warning: { state: 'UNKNOWN' }, missing: [{ key: 'fixed_costs' }, { key: 'purchase_total' }] };
+  assert.deepEqual(c.stateWords(f), { label: 'Not certain', tone: 'warning' });
+  assert.equal(c.firstMissing(f).key, 'purchase_total');
+  assert.equal(c.stateWords({ ...f, lowest: null }).label, 'Not known yet');
+  assert.equal(c.firstMissing({ ...f, lowest: null }).key, 'fixed_costs');
+  assert.equal(c.stateWords({ ...f, warning: { state: 'OK' } }).label, 'OK');
 });

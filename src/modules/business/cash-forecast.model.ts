@@ -12,6 +12,9 @@ export const exactAmount = guardMoney((n: number, currency: string) => `${n < 0 
 export const STATE_WORDS: Record<CashState, { label: string; tone: "success" | "warning" | "danger" | "neutral" }> = {
   OK: { label: "OK", tone: "success" }, BELOW_LEVEL: { label: "Runs low", tone: "warning" }, BELOW_ZERO: { label: "Runs out", tone: "danger" }, UNKNOWN: { label: "Not known yet", tone: "neutral" },
 };
+/** UNKNOWN with weeks that are worked out: there are figures, but something may be missing from them, so it is never good news. */
+export const isUncertain = (f: Pick<CashForecast, "warning" | "lowest">) => f.warning.state === "UNKNOWN" && f.lowest !== null;
+export const stateWords = (f: Pick<CashForecast, "warning" | "lowest">) => (isUncertain(f) ? { label: "Not certain", tone: "warning" as const } : STATE_WORDS[f.warning.state]);
 export const isLow = (state: CashState) => state === "BELOW_LEVEL" || state === "BELOW_ZERO";
 
 export const day = (d: string, year = false) => { const t = Date.parse(`${d}T00:00:00Z`); return Number.isNaN(t) ? "Unknown date" : new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC", ...(year ? { year: "numeric" as const } : {}) }); };
@@ -41,12 +44,16 @@ export const scenarioText = (s: CashScenario) => `${s.includeSuggested ? "With" 
 export const salesNote = (assumptions: CashForecast["assumptions"]) => assumptions.find((a) => a.key === "ad_spend_change")?.text ?? "Sales stay the same when you change ad spend here.";
 
 /* ---- What to fill in ---- */
-/** The one thing to do first: the balance while there is none, else the first thing the server misses. */
-export const firstMissing = (f: Pick<CashForecast, "balance" | "missing">): MissingItem | null => (f.balance === null ? f.missing.find((m) => m.key === "balance") : f.missing[0]) ?? null;
+/** What can leave a supplier payment out of weeks that are otherwise known. */
+const STOCK_GAPS = ["payment_date", "purchase_total", "supplier_terms", "suggested_cost"];
+/** The one thing to do first: the balance while there is none, what makes known weeks uncertain, else the first thing the server misses. */
+export const firstMissing = (f: Pick<CashForecast, "balance" | "missing" | "warning" | "lowest">): MissingItem | null =>
+  (f.balance === null ? f.missing.find((m) => m.key === "balance") : (isUncertain(f) ? f.missing.find((m) => STOCK_GAPS.includes(m.key)) : undefined) ?? f.missing[0]) ?? null;
 /** The box on this tab that fills in each missing item we know. */
-export const FIELD_ID: Record<string, string> = { balance: "cash-balance-amount", cod_payout_delay: "cash-codPayoutDelayDays", card_payout_delay: "cash-cardPayoutDelayDays", low_cash_level: "cash-lowCashLevel" };
-/** Purchases are kept on the Products page. The server sends no path for these, so we know it here. */
-const PAGE: Record<string, string> = { purchase_total: "/app/business?tab=products&view=buying-plan", purchases: "/app/business?tab=products&view=buying-plan", payment_date: "/app/business?tab=products&view=buying-plan" };
+export const FIELD_ID: Record<string, string> = { balance: "cash-balance-amount", balance_currency: "cash-balance-amount", payment_currency_paid: "cash-balance-amount", cod_payout_delay: "cash-codPayoutDelayDays", card_payout_delay: "cash-cardPayoutDelayDays", low_cash_level: "cash-lowCashLevel" };
+/** Pages that fill in what the server sends without a path. */
+const BUYING_PLAN = "/app/business?tab=products&view=buying-plan";
+const PAGE: Record<string, string> = { purchases: BUYING_PLAN, payment_date: BUYING_PLAN, purchase_total: BUYING_PLAN, supplier_terms: BUYING_PLAN, payment_method: "/app/integrations#shopify-integration" };
 /** Where a missing item is filled in: a box on this tab, another page of the app, or nowhere we can link to. */
 export function fixTarget({ key, fixPath }: Pick<MissingItem, "key" | "fixPath">): null | { field: string } | { href: string } {
   if (Object.hasOwn(FIELD_ID, key)) return { field: FIELD_ID[key]! };

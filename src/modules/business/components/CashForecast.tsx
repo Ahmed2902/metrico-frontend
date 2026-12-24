@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { can } from "@/modules/team/roles";
 import { getCashForecast, type CashForecast as Forecast, type CashScenario, type CashSettings, type MissingItem } from "../cash-forecast.api";
-import { FIELD_ID, MAX_CHANGE, MIN_CHANGE, STATE_WORDS, cashAmount, changeText, day, firstMissing, fixTarget, isLow, readChange, readScenario, salesNote, sameScenario, scenarioText, weekIndex, weekText, writeScenario } from "../cash-forecast.model";
+import { FIELD_ID, MAX_CHANGE, MIN_CHANGE, cashAmount, changeText, day, firstMissing, fixTarget, isLow, readChange, readScenario, salesNote, sameScenario, scenarioText, stateWords, exactAmount, weekIndex, weekText, writeScenario } from "../cash-forecast.model";
 import { BalanceForm, CashSetup, type SetupCtx } from "./CashSetup";
 import { CashChart } from "./CashChart";
 import { CashWeeks } from "./CashWeeks";
@@ -68,7 +68,7 @@ function Fix({ item, canEdit }: { item: MissingItem; canEdit: boolean }) {
 }
 
 function Summary({ data, of, canEdit }: { data: Forecast; of: CashScenario; canEdit: boolean }) {
-  const { balance, lowest, warning, currency, weeks } = data, words = STATE_WORDS[warning.state], low = lowest ? weeks[weekIndex(weeks, lowest.week)] : undefined;
+  const { balance, lowest, warning, currency, weeks } = data, words = stateWords(data), low = lowest ? weeks[weekIndex(weeks, lowest.week)] : undefined;
   const first = balance && warning.state === "UNKNOWN" ? firstMissing(data) : null;
   return (
     <Card title="Can I afford to restock and still run my ads?" money>
@@ -77,8 +77,8 @@ function Summary({ data, of, canEdit }: { data: Forecast; of: CashScenario; canE
         <p className="mx-note" data-testid="cash-scenario">{scenarioText(of)}.</p>
         {first ? <p>First thing to fill in: {first.text} <Fix item={first} canEdit={canEdit} /></p> : null}
         <dl className="mx-tiles">
-          <div data-testid="cash-now"><dt>Cash now</dt><dd className={balance && balance.amount < 0 ? "mx-neg" : undefined}>{balance ? cashAmount(balance.amount, currency) : "Not entered yet"}</dd>{balance ? <dd className="mx-note">as of {day(balance.asOfDate, true)}</dd> : null}</div>
-          <div data-testid="cash-lowest"><dt>Lowest week</dt><dd className={lowest && lowest.closing < 0 ? "mx-neg" : undefined}>{lowest ? cashAmount(lowest.closing, currency) : "Unknown"}</dd><dd className="mx-note">{lowest ? `left at the end of ${low ? weekText(low) : "that week"}` : balance ? "See What is missing" : "Needs your cash balance"}</dd></div>
+          <div data-testid="cash-now"><dt>Cash now</dt><dd className={balance && balance.amount < 0 ? "mx-neg" : undefined}>{balance ? exactAmount(balance.amount, currency) : "Not entered yet"}</dd>{balance ? <dd className="mx-note">as of {day(balance.asOfDate, true)}</dd> : null}</div>
+          <div data-testid="cash-lowest"><dt>Lowest week</dt><dd className={lowest && lowest.closing < 0 ? "mx-neg" : undefined}>{lowest ? cashAmount(lowest.closing, currency) : "Unknown"}</dd><dd className="mx-note">{lowest ? `left at the end of ${low ? weekText(low) : "that week"}${weeks.some((w) => w.closing === null) ? ", of the weeks that are known" : ""}` : balance ? "See What is missing" : "Needs your cash balance"}</dd></div>
           {warning.shortBy === null ? null : <div data-testid="cash-short"><dt>Short by</dt><dd className="mx-neg">{cashAmount(warning.shortBy, currency)}</dd><dd className="mx-note">{warning.state === "BELOW_ZERO" ? "to stay above zero" : "to stay above your lowest comfortable cash"}</dd></div>}
         </dl>
         {balance && balance.ageDays > OLD_DAYS ? <p className="mx-cash-old" data-testid="cash-old">This balance is {balance.ageDays} days old, so the forecast may be off. {canEdit ? <button type="button" className="mx-link-button" onClick={() => goTo(FIELD_ID.balance!)}>Enter today&apos;s balance</button> : "Ask an owner or admin to enter today's balance."}</p> : null}
@@ -121,7 +121,7 @@ export function CashForecast({ storeId, demo, role, timeZone }: { storeId: strin
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!data || !of) return;
-    if (spoken.current && !sameScenario(spoken.current, of)) setSaid(`${scenarioText(of)}. ${STATE_WORDS[data.warning.state].label}. ${data.warning.message}`);
+    if (spoken.current && !sameScenario(spoken.current, of)) setSaid(`${scenarioText(of)}. ${stateWords(data).label}. ${data.warning.message}`);
     spoken.current = of;
   }, [data, of]);
   if (notThere) return <Card title="Cash forecast"><EmptyState title="The cash forecast is not available yet" description="It will show here after the next Metrico update. There is nothing for you to do." /></Card>;
