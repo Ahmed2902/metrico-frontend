@@ -131,7 +131,8 @@ export function checkDraft(d: PurchaseDraft, today: string, purchase?: Purchase)
   }
   if (errors.length) return { errors: [...new Set(errors)] };
   // Payments go back only when they really changed, so the ones made from the terms keep following the purchase.
-  if (purchase && payments && JSON.stringify(payments) === JSON.stringify(purchase.payments.map(({ id, label, dueDate, amount }) => ({ id, label, dueDate, amount })))) payments = undefined;
+  // An empty list tells the server there is nothing to pay. It is sent only when the person opened the payments and left none, never for a purchase that just has none.
+  if (purchase && payments && purchase.payments.length > 0 && JSON.stringify(payments) === JSON.stringify(purchase.payments.map(({ id, label, dueDate, amount }) => ({ id, label, dueDate, amount })))) payments = undefined;
   return { value: { supplierName: supplier || null, orderDate: d.orderDate, expectedArrivalDate: d.expectedArrivalDate || null, notes: d.notes.trim() || null, lines, ...(payments ? { payments } : {}) } };
 }
 

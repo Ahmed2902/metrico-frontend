@@ -86,6 +86,15 @@ test('units to buy by a later date are not called enough stock', () => {
   assert.equal(m.itemBadge({ status: 'REORDER_NOW', suggestedUnits: 0 }).text, 'Order now');
 });
 
+test('an edit says there is nothing to pay only when the person said so', () => {
+  const none = { id: 'p', supplierName: null, status: 'PLANNED', orderDate: '2026-12-23', expectedArrivalDate: null, notes: null, total: 50, lines: [{ variantId: 'v1', title: 'Shirt', units: 5, unitCost: 10 }], payments: [] };
+  const d = m.draftFromPurchase(none), sent = (over) => m.checkDraft({ ...d, ...over }, '2026-12-23', none).value;
+  assert.equal('payments' in sent({ notes: 'Call first' }), false);
+  assert.deepEqual(sent({ ownPayments: true, payments: [] }).payments, []);
+  const some = { ...none, payments: [{ id: 'a', label: 'DEPOSIT', dueDate: '2026-12-23', amount: 15, paidDate: null }] };
+  assert.equal('payments' in m.checkDraft({ ...m.draftFromPurchase(some), ownPayments: true }, '2026-12-23', some).value, false);
+});
+
 test('no cost at all is said in words, never as a 0 amount', () => {
   assert.equal(m.knownCostText({ knownCost: 0, unitsWithoutCost: 40 }, [item({ unitCost: null })], 'EGP'), 'None of these items has a cost yet.');
   assert.equal(m.knownCostText({ knownCost: 100, unitsWithoutCost: 1 }, [item({}), item({ unitCost: null })], 'EGP'), 'EGP 100 for the items with a cost, 1 unit has no cost.');

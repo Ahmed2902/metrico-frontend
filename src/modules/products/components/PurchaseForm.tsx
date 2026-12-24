@@ -90,7 +90,7 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
             {p.paidDate ? <span className="mx-note">Paid on {day(p.paidDate)}. Mark it as unpaid in the list first if you need to change it.</span> : <Button variant="ghost" aria-label={`Remove payment ${i + 1}`} onClick={() => set({ payments: d.payments.filter((x) => x.key !== p.key) })}>Remove</Button>}
           </div>
         )) : <p className="mx-note" data-testid="payments-note">{purchase ? (purchase.payments.length ? "The payments are not changed by hand." : "This purchase has no payments.") : paymentsNote(d, suppliers, group)}</p>}
-        {d.ownPayments && purchase && d.payments.length === 0 ? <p className="mx-note" data-testid="payments-none">No payments will be left on this purchase.</p> : null}
+        {d.ownPayments && purchase && d.payments.length === 0 ? <p className="mx-note" data-testid="payments-none">When you save, this purchase will have nothing to pay.</p> : null}
         {purchase ? <p className="mx-note" data-testid="payments-follow">Unpaid payments made from the supplier&apos;s terms follow the order date, the arrival date and the total. A payment you type or change stays as you set it.</p> : null}
         <div className="mx-row">
           {d.ownPayments ? <Button onClick={() => set({ payments: [...d.payments, blankPayment()] })}>Add a payment</Button> : null}

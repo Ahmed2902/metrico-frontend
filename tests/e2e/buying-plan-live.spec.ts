@@ -562,3 +562,21 @@ test("units that are only on a planned purchase are not offered again, and a sho
   await expect(nile.getByRole("button", { name: /Create purchase/ })).toHaveCount(0);
   await expect(page.getByTestId("plan-truncated")).toHaveText("This plan covers your 2,000 best sellers of 5,400 products and variants.");
 });
+
+test("editing a purchase without payments leaves them out, unless the person says there is nothing to pay", async ({ page }) => {
+  const bare = purchase("bare", { payments: [] });
+  const calls = await open(page, { [`GET ${scope}/inventory/purchases`]: { json: purchases([bare]) }, [`PUT ${scope}/inventory/purchases/bare`]: { json: bare } });
+  const form = page.getByRole("dialog"), edit = page.getByTestId("purchase-bare").getByRole("button", { name: /^Edit/ });
+  await edit.click();
+  await form.getByLabel("Notes").fill("Call first");
+  await form.getByRole("button", { name: "Save purchase" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+  expect(writes(calls)[0]!.body).not.toHaveProperty("payments");
+  await edit.click();
+  await form.getByRole("button", { name: "Change the payments" }).click();
+  await form.getByRole("button", { name: "Remove payment 1" }).click();
+  await expect(form.getByTestId("payments-none")).toHaveText("When you save, this purchase will have nothing to pay.");
+  await form.getByRole("button", { name: "Save purchase" }).click();
+  await expect(page.getByTestId("purchase-saved")).toBeVisible();
+  expect((writes(calls)[1]!.body as { payments: unknown }).payments).toEqual([]);
+});
