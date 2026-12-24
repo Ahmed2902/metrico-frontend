@@ -7,7 +7,7 @@ const digits = (n: number) => Math.abs(n).toLocaleString("en-US", { maximumFract
 export const plainAmount = guardMoney((n: number) => `${n < 0 ? "-" : ""}${digits(n)}`);
 export const cashAmount = guardMoney((n: number, currency: string) => `${n < 0 ? "-" : ""}${currency} ${digits(n)}`);
 /** The same, to the cent: for a balance somebody typed. */
-export const exactAmount = guardMoney((n: number, currency: string) => `${n < 0 ? "-" : ""}${currency} ${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 2 })}`);
+export const exactAmount = guardMoney((n: number, currency: string) => `${n < 0 ? "-" : ""}${currency} ${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`);
 
 export const STATE_WORDS: Record<CashState, { label: string; tone: "success" | "warning" | "danger" | "neutral" }> = {
   OK: { label: "OK", tone: "success" }, BELOW_LEVEL: { label: "Runs low", tone: "warning" }, BELOW_ZERO: { label: "Runs out", tone: "danger" }, UNKNOWN: { label: "Not known yet", tone: "neutral" },

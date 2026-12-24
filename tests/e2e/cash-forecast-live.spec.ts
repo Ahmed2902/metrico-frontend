@@ -202,7 +202,7 @@ test("past balances say which one is used; the date stops at the store's today; 
   await open(page, { [`POST ${at}/cash-balances`]: (r: Request) => { sent.push(r.postDataJSON()); return { status: 400, json: { code: "FUTURE_DATE", message: "This date has not come yet in your store." } }; } });
   const list = page.getByTestId("cash-balances"), form = page.getByRole("form", { name: "Enter your cash balance" });
   await expect(list).toContainText("The forecast uses the balance with the latest date. If two have the same date, it uses the one saved last.");
-  await expect(list).toContainText("-EGP 3,250.5");
+  await expect(list).toContainText("-EGP 3,250.50");
   await expect(list).toContainText("Bank and cash box");
   // 09:00 UTC in the store's own time zone (New York), whatever the browser's is.
   await expect(list).toContainText("Saved Dec 21, 2026, 4:00 AM");
