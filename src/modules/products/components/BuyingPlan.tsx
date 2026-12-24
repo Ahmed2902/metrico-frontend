@@ -10,6 +10,7 @@ import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { getBuyingPlan, getPurchases, getSuppliers, type BuyingPlan as Plan, type PlanItem, type PlanSupplier, type Purchase, type PurchaseList, type SupplierTerms } from "../buying-plan.api";
 import { money, COVER_CHOICES, NO_SUPPLIER, blankDraft, draftFromGroup, draftFromPurchase, itemBadge, itemName, laterItems, knownCostText, planChoices, splitItems, termsSentence, whenText, type PurchaseDraft } from "../buying-plan.model";
 import { useProductImage } from "../ProductMediaProvider";
+import { PaymentsForm } from "./PaymentsForm";
 import { PurchaseForm } from "./PurchaseForm";
 import { PURCHASES_PER_PAGE, PurchasesCard, type PurchaseQuery } from "./PurchasesCard";
 import { SetSupplier, SupplierTermsCard, TermsForm } from "./SupplierTerms";
@@ -19,7 +20,7 @@ import "./buying-plan.css";
 const COSTS_HREF = "/app/settings?tab=costs";
 const day = (d: string) => formatStoreDate(d, "UTC", { month: "short", day: "numeric" });
 type NewPurchase = { draft: PurchaseDraft; /** The same on every retry of this form. */ requestId: string; group?: PlanSupplier; /** Its last save got no clear answer. */ retry?: boolean };
-type Panel = { kind: "create" } & NewPurchase | { kind: "edit"; draft: PurchaseDraft; purchase: Purchase } | { kind: "terms"; supplierName: string; terms: SupplierTerms | null };
+type Panel = { kind: "create" } & NewPurchase | { kind: "edit"; draft: PurchaseDraft; purchase: Purchase } | { kind: "payments"; purchase: Purchase } | { kind: "terms"; supplierName: string; terms: SupplierTerms | null };
 /** What an open form may tell the page. Each call does nothing once another form, or none, is open. */
 export type PanelHandle = { dirty: () => void; saving: (on: boolean) => void; saved: () => void; close: () => void };
 
@@ -121,12 +122,12 @@ function BuyingPlanSection({ storeId, role, demo = false, timeZone }: { storeId:
         )}
       </Card>
       <PurchasesCard storeId={storeId} list={purchases} query={query} onQuery={setQuery} demo={demo} canEdit={canEdit} today={today} now={now} onSaved={saved} onUnsure={reload} formOpen={() => live.current.id > 0}
-        onNew={() => create(blankDraft(now()))} onEdit={(x) => show({ kind: "edit", draft: draftFromPurchase(x), purchase: x })}
+        onNew={() => create(blankDraft(now()))} onEdit={(x) => show({ kind: "edit", draft: draftFromPurchase(x), purchase: x })} onPayments={(x) => show({ kind: "payments", purchase: x })}
         kept={kept ? { open: () => show({ kind: "create", ...kept }), discard: () => setKept(null) } : null} />
       <SupplierTermsCard read={suppliers} canEdit={canEdit} locked={demo} onEdit={editTerms} />
       <div ref={drawer} className="mx-buy-drawer">
-        <Drawer open={panel !== null} onClose={close} title={panel?.kind === "terms" ? "Payment terms" : panel?.kind === "edit" ? "Edit purchase" : "New purchase"}>
-          {panel === null ? null : panel.kind === "terms" ? <TermsForm key={panel.id} storeId={storeId} supplierName={panel.supplierName} terms={panel.terms} panel={handle(panel.id)} onSaved={reload} /> : (
+        <Drawer open={panel !== null} onClose={close} title={panel?.kind === "terms" ? "Payment terms" : panel?.kind === "payments" ? "Payments" : panel?.kind === "edit" ? "Edit purchase" : "New purchase"}>
+          {panel === null ? null : panel.kind === "terms" ? <TermsForm key={panel.id} storeId={storeId} supplierName={panel.supplierName} terms={panel.terms} panel={handle(panel.id)} onSaved={reload} /> : panel.kind === "payments" ? <PaymentsForm key={panel.id} storeId={storeId} purchase={panel.purchase} panel={handle(panel.id)} onSaved={saved} onUnsure={reload} /> : (
             <PurchaseForm key={panel.id} storeId={storeId} currency={panel.kind === "edit" ? panel.purchase.currency : p?.currency ?? ""} initial={panel.draft} purchase={panel.kind === "edit" ? panel.purchase : undefined} requestId={panel.kind === "create" ? panel.requestId : undefined} retry={panel.kind === "create" && panel.retry}
               group={panel.kind === "create" ? panel.group : undefined} suppliers={known} choices={choices} now={now} panel={handle(panel.id)}
               onSaved={(x) => { if (panel.kind === "create") setKept((k) => (k?.requestId === panel.requestId ? null : k)); saved(x); }} onUnsure={reload}

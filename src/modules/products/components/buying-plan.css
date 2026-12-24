@@ -95,3 +95,5 @@ html body .mx-card .mx-buy-wrap { box-shadow: none; border: 1px solid var(--mx-b
 /* A paid payment has no Remove button; its note goes under the fields instead of squeezing them. */
 .mx-buy-line > .mx-note { grid-column: 1 / -1; }
 .mx-buy-actions > .mx-note { padding-block-end: 8px; }
+.mx-buy-check { display: inline-flex; align-items: center; gap: 10px; min-block-size: 44px; cursor: pointer; }
+.mx-buy-form .mx-buy-check input { inline-size: 18px; block-size: 18px; flex: none; margin: 0; }

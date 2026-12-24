@@ -442,6 +442,7 @@ test("the last unpaid payment can be removed, and payments opened but not change
   await start();
   await form.getByRole("button", { name: "Remove payment 1" }).click();
   await expect(form.getByTestId("payments-none")).toBeVisible();
+  await form.getByRole("checkbox", { name: "There is nothing to pay for this purchase" }).check();
   await save();
   const [same, none] = writes(calls).map((w) => w.body as Record<string, unknown>);
   expect("payments" in same!).toBe(false);
@@ -574,11 +575,63 @@ test("editing a purchase without payments leaves them out, unless the person say
   expect(writes(calls)[0]!.body).not.toHaveProperty("payments");
   await edit.click();
   await form.getByRole("button", { name: "Change the payments" }).click();
-  await form.getByRole("button", { name: "Remove payment 1" }).click();
-  await expect(form.getByTestId("payments-none")).toHaveText("When you save, this purchase will have nothing to pay.");
+  // Empty alone is not an answer: nothing is sent until the person says it.
+  await form.getByRole("button", { name: "Save purchase" }).click();
+  await expect(form).toContainText("Add a payment, or tick that there is nothing to pay.");
+  expect(writes(calls)).toHaveLength(1);
+  await form.getByRole("checkbox", { name: "There is nothing to pay for this purchase" }).check();
   await form.getByRole("button", { name: "Save purchase" }).click();
   await expect(page.getByTestId("purchase-saved")).toBeVisible();
   expect((writes(calls)[1]!.body as { payments: unknown }).payments).toEqual([]);
+});
+
+test("a received purchase: only its payments can be entered or changed, and nothing to pay is said, never assumed", async ({ page }) => {
+  const bare = purchase("bare", { status: "RECEIVED", receivedDate: "2026-12-15", orderDate: "2026-12-01", payments: [] });
+  const kept = { id: "k", label: "DEPOSIT", dueDate: "2026-12-01", amount: 1800, paidDate: "2026-12-02", fromTerms: true };
+  const part = purchase("part", { status: "RECEIVED", receivedDate: "2026-12-15", orderDate: "2026-12-01", payments: [kept] });
+  const added = { id: "n", label: "OTHER", dueDate: "2027-01-05", amount: 1250.5, paidDate: null, fromTerms: false };
+  const reason = "One received purchase has no payment plan.";
+  let refuse = true;
+  const calls = await open(page, {
+    [`GET ${scope}/inventory/buying-plan`]: { json: plan({ totals: { ...(plan() as { totals: object }).totals, dueNext30Days: null, dueNext30DaysReason: reason } }) },
+    [`GET ${scope}/inventory/purchases`]: { json: purchases([bare, part]) },
+    [`PUT ${scope}/inventory/purchases/bare/payments`]: { json: bare },
+    [`PUT ${scope}/inventory/purchases/part/payments`]: () => (refuse ? { status: 409, json: { code: "PURCHASE_PAYMENT_PAID", message: "A paid payment cannot be changed or removed. Mark it unpaid first" } } : { json: { ...part, payments: [kept, added] } }),
+  });
+  await expect(page.getByTestId("buying-totals")).toContainText(reason);
+  await expect(page.getByTestId("buying-totals")).toContainText("Unknown");
+  const form = page.getByRole("dialog"), save = form.getByRole("button", { name: "Save payments" });
+  await expect(page.getByTestId("purchase-bare")).toContainText("Enter what you still owe, or that there is nothing to pay.");
+  await page.getByTestId("purchase-bare").getByRole("button", { name: /^Enter payments/ }).click();
+  await expect(form.getByLabel("Notes")).toHaveCount(0);
+  await expect(form.getByLabel(/^Units of/)).toHaveCount(0);
+  await save.click();
+  await expect(form).toContainText("Add a payment, or tick that there is nothing to pay.");
+  expect(writes(calls)).toEqual([]);
+  const tick = form.getByRole("checkbox", { name: "There is nothing to pay for this purchase" });
+  await tick.check();
+  // Adding a payment takes the tick back.
+  await form.getByRole("button", { name: "Add a payment" }).click();
+  await form.getByRole("button", { name: "Remove payment 1" }).click();
+  await expect(tick).not.toBeChecked();
+  await tick.check();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await save.click();
+  await expect(page.getByTestId("purchase-saved")).toContainText("There is nothing to pay for this purchase.");
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByTestId("purchase-part").getByRole("button", { name: /^Change payments/ }).click();
+  await expect(form.getByLabel("Amount of payment 1")).toBeDisabled();
+  await form.getByRole("button", { name: "Add a payment" }).click();
+  await form.getByLabel("Amount of payment 2").fill("1250.50");
+  await form.getByLabel("Due date of payment 2").fill("2027-01-05");
+  await save.click();
+  await expect(form).toContainText("A paid payment cannot be changed or removed.");
+  await expect(form.getByLabel("Amount of payment 2")).toHaveValue("1250.50");
+  refuse = false;
+  await save.click();
+  await expect(page.getByTestId("purchase-saved")).toContainText("Other payment: EGP 1,250.50");
+  const full = { payments: [{ id: "k", label: "DEPOSIT", dueDate: "2026-12-01", amount: 1800 }, { label: "OTHER", dueDate: "2027-01-05", amount: 1250.5 }] };
+  expect(writes(calls).map((w) => [w.path, w.body])).toEqual([["/inventory/purchases/bare/payments", { payments: [] }], ["/inventory/purchases/part/payments", full], ["/inventory/purchases/part/payments", full]]);
 });
 
 test("editing only the dates or the lines leaves the payments out, with or without payments", async ({ page }) => {

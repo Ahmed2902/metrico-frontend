@@ -61,13 +61,13 @@ export function totalReason(p: Pick<Purchase, "lines">): string {
 /* ---- The purchase form ---- */
 export type LineDraft = { key: string; variantId: string | null; title: string; units: string; unitCost: string; /** The day the plan's units are for. Shown, never sent. */ orderBy?: string | null };
 export type PaymentDraft = { key: string; id?: string; label: PaymentLabel; dueDate: string; amount: string; paidDate: string | null };
-export type PurchaseDraft = { supplierName: string; status: "PLANNED" | "ORDERED"; orderDate: string; expectedArrivalDate: string; notes: string; lines: LineDraft[]; /** Days from order to arrival that the arrival date follows until it is typed over. */ leadDays: number | null; /** Off: payments are left out of the request. */ ownPayments: boolean; payments: PaymentDraft[] };
+export type PurchaseDraft = { supplierName: string; status: "PLANNED" | "ORDERED"; orderDate: string; expectedArrivalDate: string; notes: string; lines: LineDraft[]; /** Days from order to arrival that the arrival date follows until it is typed over. */ leadDays: number | null; /** Off: payments are left out of the request. */ ownPayments: boolean; payments: PaymentDraft[]; /** The person said so. Payments that are just empty are not known. */ nothingToPay: boolean };
 
 let seq = 0;
 const key = () => `k${++seq}`;
 export const blankLine = (): LineDraft => ({ key: key(), variantId: null, title: "", units: "", unitCost: "" });
 export const blankPayment = (): PaymentDraft => ({ key: key(), label: "OTHER", dueDate: "", amount: "", paidDate: null });
-export const blankDraft = (today: string): PurchaseDraft => ({ supplierName: "", status: "PLANNED", orderDate: today, expectedArrivalDate: "", notes: "", lines: [], leadDays: null, ownPayments: false, payments: [] });
+export const blankDraft = (today: string): PurchaseDraft => ({ supplierName: "", status: "PLANNED", orderDate: today, expectedArrivalDate: "", notes: "", lines: [], leadDays: null, ownPayments: false, payments: [], nothingToPay: false });
 
 /** A product picked from the plan, with its suggested units and cost when the plan has them. */
 export type Choice = { variantId: string; productTitle: string; variantTitle: string | null; sku?: string | null; suggestedUnits?: number; unitCost?: number | null; orderBy?: string | null };
@@ -103,10 +103,28 @@ export function draftFromGroup(g: PlanSupplier, today: string): PurchaseDraft {
 export const draftFromPurchase = (p: Purchase): PurchaseDraft => ({
   supplierName: p.supplierName ?? "", status: p.status === "ORDERED" ? "ORDERED" : "PLANNED", orderDate: p.orderDate, expectedArrivalDate: p.expectedArrivalDate ?? "", notes: p.notes ?? "",
   lines: p.lines.map((l) => ({ key: key(), variantId: l.variantId, title: l.title, units: String(l.units), unitCost: l.unitCost === null ? "" : String(l.unitCost) })),
-  leadDays: null, ownPayments: false, payments: p.payments.map((x) => ({ key: key(), id: x.id, label: x.label, dueDate: x.dueDate ?? "", amount: String(x.amount), paidDate: x.paidDate })),
+  leadDays: null, ownPayments: false, payments: p.payments.map((x) => ({ key: key(), id: x.id, label: x.label, dueDate: x.dueDate ?? "", amount: String(x.amount), paidDate: x.paidDate })), nothingToPay: false,
 });
 
 const wholeUnits = (raw: string) => { const n = parseAmount(raw); return n !== null && Number.isInteger(n) && n > 0 ? n : null; };
+
+/** The payments as typed. An empty list is only good when the person said there is nothing to pay. */
+function readPayments(d: Pick<PurchaseDraft, "payments" | "nothingToPay">, canBeNone: boolean, errors: string[]): PaymentInput[] {
+  if (d.payments.length === 0 && !(canBeNone && d.nothingToPay)) errors.push(canBeNone ? "Add a payment, or tick that there is nothing to pay." : "Add a payment, or turn off your own payments.");
+  return d.payments.map((p, i) => {
+    const amount = parseAmount(p.amount);
+    if (amount === null || amount <= 0) errors.push(`Payment ${i + 1}: enter an amount above 0.`);
+    if (p.dueDate && !isDate(p.dueDate)) errors.push(`Payment ${i + 1}: the due date is not a date.`);
+    return { ...(p.id ? { id: p.id } : {}), label: p.label, dueDate: p.dueDate || null, amount: amount ?? 0 };
+  });
+}
+const samePayments = (sent: PaymentInput[], p: Purchase) => sent.length > 0 && JSON.stringify(sent) === JSON.stringify(p.payments.map(({ id, label, dueDate, amount }) => ({ id, label, dueDate, amount })));
+/** The payments of a received purchase, on their own. */
+export function checkPayments(d: Pick<PurchaseDraft, "payments" | "nothingToPay">, purchase: Purchase): { value: PaymentInput[]; errors?: undefined } | { errors: string[]; value?: undefined } {
+  const errors: string[] = [], value = readPayments(d, true, errors);
+  if (!errors.length && samePayments(value, purchase)) errors.push("Nothing has changed yet.");
+  return errors.length ? { errors: [...new Set(errors)] } : { value };
+}
 
 /** The request to send, or everything that is wrong with what was typed. An empty cost is unknown (null), never 0. */
 export function checkDraft(d: PurchaseDraft, today: string, purchase?: Purchase): { value: PurchaseEdit; errors?: undefined } | { errors: string[]; value?: undefined } {
@@ -127,19 +145,11 @@ export function checkDraft(d: PurchaseDraft, today: string, purchase?: Purchase)
     return { variantId: l.variantId, title: l.title.trim(), units: units ?? 0, unitCost: cost };
   });
   let payments: PaymentInput[] | undefined;
-  if (d.ownPayments) {
-    if (d.payments.length === 0 && !purchase) errors.push("Add a payment, or turn off your own payments.");
-    payments = d.payments.map((p, i) => {
-      const amount = parseAmount(p.amount);
-      if (amount === null || amount <= 0) errors.push(`Payment ${i + 1}: enter an amount above 0.`);
-      if (p.dueDate && !isDate(p.dueDate)) errors.push(`Payment ${i + 1}: the due date is not a date.`);
-      return { ...(p.id ? { id: p.id } : {}), label: p.label, dueDate: p.dueDate || null, amount: amount ?? 0 };
-    });
-  }
+  if (d.ownPayments) payments = readPayments(d, Boolean(purchase), errors);
   if (errors.length) return { errors: [...new Set(errors)] };
   // Payments go back only when they really changed, so the ones made from the terms keep following the purchase.
-  // An empty list tells the server there is nothing to pay. It is sent only when the person opened the payments and left none, never for a purchase that just has none.
-  if (purchase && payments && purchase.payments.length > 0 && JSON.stringify(payments) === JSON.stringify(purchase.payments.map(({ id, label, dueDate, amount }) => ({ id, label, dueDate, amount })))) payments = undefined;
+  // An empty list tells the server there is nothing to pay. It is sent only when the person ticked that, never for a purchase that just has none.
+  if (purchase && payments && samePayments(payments, purchase)) payments = undefined;
   return { value: { supplierName: supplier || null, orderDate: d.orderDate, expectedArrivalDate: d.expectedArrivalDate || null, notes: d.notes.trim() || null, lines, ...(payments ? { payments } : {}) } };
 }
 

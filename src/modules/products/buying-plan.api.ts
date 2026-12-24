@@ -56,5 +56,7 @@ export const getPurchases = (storeId: string, q: { status: PurchaseStatus | ""; 
 export const saveTerms = (storeId: string, body: SupplierTerms) => storeApi<SupplierTerms>(storeId, "/inventory/suppliers/terms", send("PUT", body));
 export const createPurchase = (storeId: string, body: PurchaseCreate) => storeApi<Purchase>(storeId, "/inventory/purchases", send("POST", body));
 export const editPurchase = (storeId: string, id: string, body: PurchaseEdit) => storeApi<Purchase>(storeId, purchase(id), send("PUT", body));
+/** The full list: known payments with their id, new ones without. An empty list says there is nothing to pay. Also works on a received purchase. */
+export const setPurchasePayments = (storeId: string, id: string, payments: PaymentInput[]) => storeApi<Purchase>(storeId, `${purchase(id)}/payments`, send("PUT", { payments }));
 export const setPurchaseStatus = (storeId: string, id: string, body: { status: PurchaseStatus; date?: string }) => storeApi<Purchase>(storeId, `${purchase(id)}/status`, send("POST", body));
 export const setPaymentPaid = (storeId: string, id: string, paymentId: string, paidDate: string | null) => storeApi<Purchase>(storeId, `${purchase(id)}/payments/${encodeURIComponent(paymentId)}/paid`, send("POST", { paidDate }));

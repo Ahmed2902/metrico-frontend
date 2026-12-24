@@ -74,7 +74,7 @@ test('an edit sends payments only when they really changed; the last unpaid one 
   assert.equal('payments' in m.checkDraft(d, T, p).value, false);
   assert.equal('payments' in m.checkDraft({ ...d, ownPayments: true }, T, p).value, false);
   assert.deepEqual(m.checkDraft({ ...d, ownPayments: true, payments: [{ ...d.payments[0], amount: '600' }] }, T, p).value.payments, [{ id: 'pay', label: 'DEPOSIT', dueDate: '2026-12-01', amount: 600 }]);
-  assert.deepEqual(m.checkDraft({ ...d, ownPayments: true, payments: [] }, T, p).value.payments, []);
+  assert.deepEqual(m.checkDraft({ ...d, ownPayments: true, payments: [], nothingToPay: true }, T, p).value.payments, []);
   assert.match(m.checkDraft({ ...d, ownPayments: true, payments: [] }, T).errors[0], /Add a payment/);
 });
 
@@ -105,7 +105,8 @@ test('an edit says there is nothing to pay only when the person said so', () => 
   const none = { id: 'p', supplierName: null, status: 'PLANNED', orderDate: '2026-12-23', expectedArrivalDate: null, notes: null, total: 50, lines: [{ variantId: 'v1', title: 'Shirt', units: 5, unitCost: 10 }], payments: [] };
   const d = m.draftFromPurchase(none), sent = (over) => m.checkDraft({ ...d, ...over }, '2026-12-23', none).value;
   assert.equal('payments' in sent({ notes: 'Call first' }), false);
-  assert.deepEqual(sent({ ownPayments: true, payments: [] }).payments, []);
+  assert.equal(sent({ ownPayments: true, payments: [] }), undefined);
+  assert.deepEqual(sent({ ownPayments: true, payments: [], nothingToPay: true }).payments, []);
   const some = { ...none, payments: [{ id: 'a', label: 'DEPOSIT', dueDate: '2026-12-23', amount: 15, paidDate: null }] };
   assert.equal('payments' in m.checkDraft({ ...m.draftFromPurchase(some), ownPayments: true }, '2026-12-23', some).value, false);
 });
@@ -154,4 +155,15 @@ test('the form says what will happen to the payments', () => {
   assert.match(m.refusedText(new Error('Failed')), /may or may not have been saved/);
   assert.equal(m.refusedText({ status: 409, message: 'Mark it unpaid first.' }), 'Mark it unpaid first.');
   assert.match(m.refusedText({ status: 403, message: 'Forbidden' }), /Only owners and admins/);
+});
+
+test('payments of a received purchase: the full list with known ids, and empty only when the person said so', () => {
+  const p = purchase({ status: 'RECEIVED', payments: [{ id: 'a', label: 'DEPOSIT', dueDate: '2026-12-10', amount: 15, paidDate: '2026-12-10', fromTerms: true }] });
+  const d = m.draftFromPurchase(p), extra = { ...m.blankPayment(), amount: '1,250.50', dueDate: '2027-01-05' };
+  assert.deepEqual(m.checkPayments({ ...d, payments: [...d.payments, extra] }, p).value, [{ id: 'a', label: 'DEPOSIT', dueDate: '2026-12-10', amount: 15 }, { label: 'OTHER', dueDate: '2027-01-05', amount: 1250.5 }]);
+  assert.deepEqual(m.checkPayments(d, p).errors, ['Nothing has changed yet.']);
+  const none = purchase({ status: 'RECEIVED', payments: [] }), e = m.draftFromPurchase(none);
+  assert.deepEqual(m.checkPayments(e, none).errors, ['Add a payment, or tick that there is nothing to pay.']);
+  assert.deepEqual(m.checkPayments({ ...e, nothingToPay: true }, none).value, []);
+  assert.match(m.checkPayments({ ...e, payments: [m.blankPayment()] }, none).errors[0], /amount above 0/);
 });

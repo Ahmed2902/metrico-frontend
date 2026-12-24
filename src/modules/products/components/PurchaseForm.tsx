@@ -4,9 +4,10 @@ import { useId, useState } from "react";
 import { Button } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { formatStoreDate } from "@/shared/lib/store-time";
-import { createPurchase, editPurchase, type PaymentLabel, type PlanSupplier, type Purchase, type Supplier } from "../buying-plan.api";
-import { money, PAYMENT_LABEL, blankLine, blankPayment, checkDraft, chosenLine, isUnsure, itemName, laterItems, noDueDateReason, paymentsNote, refusedText, savedDiffers, totalReason, withOrderDate, withStatus, type Choice, type LineDraft, type PaymentDraft, type PurchaseDraft } from "../buying-plan.model";
+import { createPurchase, editPurchase, type PlanSupplier, type Purchase, type Supplier } from "../buying-plan.api";
+import { money, PAYMENT_LABEL, blankLine, blankPayment, checkDraft, chosenLine, isUnsure, itemName, laterItems, noDueDateReason, paymentsNote, refusedText, savedDiffers, totalReason, withOrderDate, withStatus, type Choice, type LineDraft, type PurchaseDraft } from "../buying-plan.model";
 import type { PanelHandle } from "./BuyingPlan";
+import { PaymentFields } from "./PaymentFields";
 import { Focused } from "./SupplierTerms";
 
 const day = (d: string) => formatStoreDate(d, "UTC");
@@ -33,7 +34,6 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
   const change = (next: PurchaseDraft) => { setD(next); if (unsure && !purchase) onKeep(next); else panel.dirty(); };
   const set = (patch: Partial<PurchaseDraft>) => change({ ...d, ...patch });
   const line = (key: string, patch: Partial<LineDraft>) => set({ lines: d.lines.map((l) => (l.key === key ? { ...l, ...patch } : l)) });
-  const payment = (key: string, patch: Partial<PaymentDraft>) => set({ payments: d.payments.map((p) => (p.key === key ? { ...p, ...patch } : p)) });
   async function save() {
     const r = checkDraft(d, now(), purchase);
     setErrors(r.errors ?? []); setTries((n) => n + 1);
@@ -84,19 +84,11 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
       </fieldset>
       <fieldset className="mx-status-box" data-testid="purchase-payments">
         <legend>Payments</legend>
-        {d.ownPayments ? d.payments.map((p, i) => (
-          <div key={p.key} className="mx-buy-line" data-testid="payment-line">
-            <Field label="Payment"><select aria-label={`Kind of payment ${i + 1}`} disabled={p.paidDate !== null} value={p.label} onChange={(e) => payment(p.key, { label: e.target.value as PaymentLabel })}>{(Object.keys(PAYMENT_LABEL) as PaymentLabel[]).map((k) => <option key={k} value={k}>{PAYMENT_LABEL[k]}</option>)}</select></Field>
-            <Field label={currency ? `Amount (${currency})` : "Amount"}><input aria-label={`Amount of payment ${i + 1}`} inputMode="decimal" disabled={p.paidDate !== null} value={p.amount} onChange={(e) => payment(p.key, { amount: e.target.value })} /></Field>
-            <Field label="Due date"><input type="date" aria-label={`Due date of payment ${i + 1}`} disabled={p.paidDate !== null} value={p.dueDate} onChange={(e) => payment(p.key, { dueDate: e.target.value })} /></Field>
-            {p.paidDate ? <span className="mx-note">Paid on {day(p.paidDate)}. Mark it as unpaid in the list first if you need to change it.</span> : <Button variant="ghost" aria-label={`Remove payment ${i + 1}`} onClick={() => set({ payments: d.payments.filter((x) => x.key !== p.key) })}>Remove</Button>}
-          </div>
-        )) : <p className="mx-note" data-testid="payments-note">{purchase ? (purchase.payments.length ? "The payments are not changed by hand." : "This purchase has no payments.") : paymentsNote(d, suppliers, group)}</p>}
-        {d.ownPayments && purchase && d.payments.length === 0 ? <p className="mx-note" data-testid="payments-none">When you save, this purchase will have nothing to pay.</p> : null}
+        {d.ownPayments ? <PaymentFields currency={currency} payments={d.payments} nothingToPay={d.nothingToPay} canBeNone={Boolean(purchase)} onChange={set} />
+          : <p className="mx-note" data-testid="payments-note">{purchase ? (purchase.payments.length ? "The payments are not changed by hand." : "This purchase has no payments.") : paymentsNote(d, suppliers, group)}</p>}
         {purchase ? <p className="mx-note" data-testid="payments-follow">Unpaid payments made from the supplier&apos;s terms follow the order date, the arrival date and the total. A payment you type or change stays as you set it.</p> : null}
         <div className="mx-row">
-          {d.ownPayments ? <Button onClick={() => set({ payments: [...d.payments, blankPayment()] })}>Add a payment</Button> : null}
-          <Button variant={d.ownPayments ? "ghost" : "secondary"} onClick={() => set({ ownPayments: !d.ownPayments, payments: d.payments.length || d.ownPayments ? d.payments : [blankPayment()] })}>{d.ownPayments ? (purchase ? "Leave the payments as they are" : "Do not enter my own payments") : purchase ? "Change the payments" : "Enter my own payments"}</Button>
+          <Button variant={d.ownPayments ? "ghost" : "secondary"} onClick={() => set({ ownPayments: !d.ownPayments, payments: purchase || d.payments.length || d.ownPayments ? d.payments : [blankPayment()] })}>{d.ownPayments ? (purchase ? "Leave the payments as they are" : "Do not enter my own payments") : purchase ? "Change the payments" : "Enter my own payments"}</Button>
         </div>
       </fieldset>
       <Field label="Notes (optional)"><textarea aria-label="Notes" rows={3} value={d.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
@@ -108,15 +100,15 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
 }
 
 /** What the server saved: the total and the payments it worked out. */
-function Saved({ purchase: p, older, onClose }: { purchase: Purchase; /** The first try was saved, without the later changes. */ older: boolean; onClose: () => void }) {
+export function Saved({ purchase: p, older = false, what = "Purchase", onClose }: { purchase: Purchase; /** The first try was saved, without the later changes. */ older?: boolean; what?: "Purchase" | "Payments"; onClose: () => void }) {
   return (
     <Focused role="status" data-testid="purchase-saved">
-      <p style={{ margin: 0 }}><strong>{older ? "The first try was already saved. What you changed after it is not in this purchase." : "Purchase saved."}</strong></p>
+      <p style={{ margin: 0 }}><strong>{older ? "The first try was already saved. What you changed after it is not in this purchase." : `${what} saved.`}</strong></p>
       {older ? <p style={{ margin: 0 }}>Press Done, then Edit on this purchase in the list, and make the change there.</p> : null}
       <p style={{ margin: 0 }}>Total: {p.total === null ? <><span className="mx-unknown" data-value-state="unknown">Unknown</span>. <span className="mx-note">{totalReason(p)}</span></> : <strong>{money(p.total, p.currency)}</strong>}</p>
       {p.payments.length ? (
         <ul className="mx-plain">{p.payments.map((x) => <li key={x.id}><strong>{PAYMENT_LABEL[x.label]}: {money(x.amount, p.currency)}</strong> <span className="mx-note">{x.dueDate ? `Due ${day(x.dueDate)}` : noDueDateReason(p)}</span></li>)}</ul>
-      ) : <p className="mx-note">This purchase has no payments. Open it with Edit to add them.</p>}
+      ) : <p className="mx-note">{what === "Payments" ? "There is nothing to pay for this purchase." : "This purchase has no payments. Open it with Edit to add them."}</p>}
       <div><Button variant="primary" onClick={onClose}>Done</Button></div>
     </Focused>
   );

@@ -12,7 +12,7 @@ export const PURCHASES_PER_PAGE = 10;
 export type PurchaseQuery = { status: PurchaseStatus | ""; page: number };
 const FILTERS = [{ id: "", label: "All", count: null }, ...(Object.keys(STATUS) as PurchaseStatus[]).map((id) => ({ id, label: STATUS[id].text, count: null }))];
 const day = (d: string) => formatStoreDate(d, "UTC");
-type Common = { storeId: string; demo: boolean; canEdit: boolean; today: string; now: () => string; onSaved: (p: Purchase) => void; onUnsure: () => void; onEdit: (p: Purchase) => void; /** A form is open, so nothing here may take the keyboard. */ formOpen: () => boolean };
+type Common = { storeId: string; demo: boolean; canEdit: boolean; today: string; now: () => string; onSaved: (p: Purchase) => void; onUnsure: () => void; onEdit: (p: Purchase) => void; onPayments: (p: Purchase) => void; /** A form is open, so nothing here may take the keyboard. */ formOpen: () => boolean };
 type CardProps = Common & { list: ReturnType<typeof useRead<PurchaseList>>; query: PurchaseQuery; onQuery: (q: PurchaseQuery) => void; onNew: () => void; /** A new purchase whose save got no clear answer. */ kept: { open: () => void; discard: () => void } | null };
 
 /** Purchases planned, ordered, received or cancelled, with what is still to pay. Nothing is ever deleted. */
@@ -48,7 +48,7 @@ export function PurchasesCard({ list, query: { status, page }, onQuery, onNew, k
   );
 }
 
-function PurchaseRow({ purchase: p, reading, storeId, demo, canEdit, today, now, onSaved, onUnsure, onEdit, formOpen }: Common & { purchase: Purchase; /** The list is being read again, so what is on screen may be old. */ reading: boolean }) {
+function PurchaseRow({ purchase: p, reading, storeId, demo, canEdit, today, now, onSaved, onUnsure, onEdit, onPayments, formOpen }: Common & { purchase: Purchase; /** The list is being read again, so what is on screen may be old. */ reading: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Empty until it is changed, so a page left open past midnight still says today.
@@ -83,7 +83,7 @@ function PurchaseRow({ purchase: p, reading, storeId, demo, canEdit, today, now,
       </dl>
       <p className="mx-note">{p.lines.map((l) => `${l.units.toLocaleString("en-US")} × ${l.title}`).join(", ")}</p>
       {p.notes ? <p className="mx-note">Notes: {p.notes}</p> : null}
-      {p.payments.length === 0 ? <p className="mx-note" data-testid="no-payments">No payments are listed.{canEdit && isOpen(p) ? " Open Edit to add them." : ""}</p> : (
+      {p.payments.length === 0 ? <p className="mx-note" data-testid="no-payments">No payments are listed.{!canEdit ? "" : isOpen(p) ? " Open Edit to add them." : p.status === "RECEIVED" ? " Enter what you still owe, or that there is nothing to pay." : ""}</p> : (
         <ul className="mx-plain mx-buy-pay" aria-label={`Payments to ${name}`}>
           {p.payments.map((x) => <PaymentRow key={x.id} payment={x} purchase={p} today={today} who={who} canEdit={canEdit} locked={locked} onPaid={(d) => dated(d, (on) => setPaymentPaid(storeId, p.id, x.id, on))} onUndo={() => void run(() => setPaymentPaid(storeId, p.id, x.id, null))} />)}
         </ul>
@@ -99,6 +99,7 @@ function PurchaseRow({ purchase: p, reading, storeId, demo, canEdit, today, now,
           <span className="mx-note">{next.note}</span>
         </div>
       ) : null}
+      {canEdit && p.status === "RECEIVED" ? <div className="mx-row mx-buy-actions"><Button disabled={locked} onClick={() => onPayments(p)} aria-label={`${p.payments.length ? "Change payments" : "Enter payments"}: ${who}`}>{p.payments.length ? "Change payments" : "Enter payments"}</Button></div> : null}
       {error ? <p role="alert" className="mx-buy-error">{error}</p> : null}
     </li>
   );
