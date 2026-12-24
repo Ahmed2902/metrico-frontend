@@ -587,8 +587,8 @@ test("editing a purchase without payments leaves them out, unless the person say
 
 test("a received purchase: only its payments can be entered or changed, and nothing to pay is said, never assumed", async ({ page }) => {
   const bare = purchase("bare", { status: "RECEIVED", receivedDate: "2026-12-15", orderDate: "2026-12-01", payments: [] });
-  const kept = { id: "k", label: "DEPOSIT", dueDate: "2026-12-01", amount: 1800, paidDate: "2026-12-02", fromTerms: true };
-  const part = purchase("part", { status: "RECEIVED", receivedDate: "2026-12-15", orderDate: "2026-12-01", payments: [kept] });
+  const kept = { id: "k", label: "DEPOSIT", dueDate: "2026-12-01", amount: 1800, paidDate: "2026-12-02", fromTerms: true }, rest = { id: "o", label: "BALANCE", dueDate: "2026-12-15", amount: 4200, paidDate: null, fromTerms: true };
+  const part = purchase("part", { status: "RECEIVED", receivedDate: "2026-12-15", orderDate: "2026-12-01", payments: [kept, rest] });
   const added = { id: "n", label: "OTHER", dueDate: "2027-01-05", amount: 1250.5, paidDate: null, fromTerms: false };
   const reason = "One received purchase has no payment plan.";
   let refuse = true;
@@ -596,7 +596,7 @@ test("a received purchase: only its payments can be entered or changed, and noth
     [`GET ${scope}/inventory/buying-plan`]: { json: plan({ totals: { ...(plan() as { totals: object }).totals, dueNext30Days: null, dueNext30DaysReason: reason } }) },
     [`GET ${scope}/inventory/purchases`]: { json: purchases([bare, part]) },
     [`PUT ${scope}/inventory/purchases/bare/payments`]: { json: bare },
-    [`PUT ${scope}/inventory/purchases/part/payments`]: () => (refuse ? { status: 409, json: { code: "PURCHASE_PAYMENT_PAID", message: "A paid payment cannot be changed or removed. Mark it unpaid first" } } : { json: { ...part, payments: [kept, added] } }),
+    [`PUT ${scope}/inventory/purchases/part/payments`]: () => (refuse ? { status: 409, json: { code: "PURCHASE_PAYMENT_PAID", message: "A paid payment cannot be changed or removed. Mark it unpaid first" } } : { json: { ...part, payments: [kept, { ...rest, amount: 2949.5 }, added] } }),
   });
   await expect(page.getByTestId("buying-totals")).toContainText(reason);
   await expect(page.getByTestId("buying-totals")).toContainText("Unknown");
@@ -604,6 +604,7 @@ test("a received purchase: only its payments can be entered or changed, and noth
   await expect(page.getByTestId("purchase-bare")).toContainText("Enter what you still owe, or that there is nothing to pay.");
   await page.getByTestId("purchase-bare").getByRole("button", { name: /^Enter payments/ }).click();
   await expect(form.getByLabel("Notes")).toHaveCount(0);
+  await expect(form.getByTestId("payments-add-up")).toHaveCount(0);
   await expect(form.getByLabel(/^Units of/)).toHaveCount(0);
   await save.click();
   await expect(form).toContainText("Add a payment, or tick that there is nothing to pay.");
@@ -621,16 +622,17 @@ test("a received purchase: only its payments can be entered or changed, and noth
   await page.getByRole("button", { name: "Done" }).click();
   await page.getByTestId("purchase-part").getByRole("button", { name: /^Change payments/ }).click();
   await expect(form.getByLabel("Amount of payment 1")).toBeDisabled();
+  await expect(form.getByTestId("payments-add-up")).toContainText("all payments add up to the total");
   await form.getByRole("button", { name: "Add a payment" }).click();
-  await form.getByLabel("Amount of payment 2").fill("1250.50");
-  await form.getByLabel("Due date of payment 2").fill("2027-01-05");
+  await form.getByLabel("Amount of payment 3").fill("1250.50");
+  await form.getByLabel("Due date of payment 3").fill("2027-01-05");
   await save.click();
   await expect(form).toContainText("A paid payment cannot be changed or removed.");
-  await expect(form.getByLabel("Amount of payment 2")).toHaveValue("1250.50");
+  await expect(form.getByLabel("Amount of payment 3")).toHaveValue("1250.50");
   refuse = false;
   await save.click();
   await expect(page.getByTestId("purchase-saved")).toContainText("Other payment: EGP 1,250.50");
-  const full = { payments: [{ id: "k", label: "DEPOSIT", dueDate: "2026-12-01", amount: 1800 }, { label: "OTHER", dueDate: "2027-01-05", amount: 1250.5 }] };
+  const full = { payments: [{ id: "k", label: "DEPOSIT", dueDate: "2026-12-01", amount: 1800 }, { id: "o", label: "BALANCE", dueDate: "2026-12-15", amount: 4200 }, { label: "OTHER", dueDate: "2027-01-05", amount: 1250.5 }] };
   expect(writes(calls).map((w) => [w.path, w.body])).toEqual([["/inventory/purchases/bare/payments", { payments: [] }], ["/inventory/purchases/part/payments", full], ["/inventory/purchases/part/payments", full]]);
 });
 

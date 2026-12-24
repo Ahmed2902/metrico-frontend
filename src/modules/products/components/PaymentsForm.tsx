@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/shared/design-system";
 import { FormErrors } from "@/modules/settings/components/form-kit";
 import { setPurchasePayments, type Purchase } from "../buying-plan.api";
-import { NO_SUPPLIER, checkPayments, count, draftFromPurchase, isUnsure, money, refusedText, totalReason } from "../buying-plan.model";
+import { NO_SUPPLIER, checkPayments, draftFromPurchase, isUnsure, money, refusedText, totalReason } from "../buying-plan.model";
 import type { PanelHandle } from "./BuyingPlan";
 import { PaymentFields } from "./PaymentFields";
 import { Saved } from "./PurchaseForm";
@@ -37,9 +37,11 @@ export function PaymentsForm({ storeId, purchase: p, panel, onSaved, onUnsure }:
         <div data-testid="payments-of">
           <p style={{ margin: 0 }}><strong>{p.supplierName ?? NO_SUPPLIER}</strong> · {p.lines.map((l) => `${l.units.toLocaleString("en-US")} × ${l.title}`).join(", ")}</p>
           <p style={{ margin: 0 }}>Total: {p.total === null ? <><span className="mx-unknown" data-value-state="unknown">Unknown</span>. <span className="mx-note">{totalReason(p)}</span></> : <strong>{money(p.total, p.currency)}</strong>}</p>
-          <p className="mx-note">This purchase is received, so its {count(p.lines.length, "item")} and dates can no longer change. You can still change what is owed.</p>
+          <p className="mx-note">This purchase is received, so its items and dates can no longer change. You can still change what is owed.</p>
         </div>
-        <fieldset className="mx-status-box"><legend>Payments</legend><PaymentFields currency={p.currency} {...d} canBeNone onChange={(v) => { setD(v); panel.dirty(); }} /></fieldset>
+        <fieldset className="mx-status-box"><legend>Payments</legend><PaymentFields currency={p.currency} {...d} canBeNone onChange={(v) => { setD(v); panel.dirty(); }} />
+          {p.total !== null && p.payments.some((x) => x.fromTerms && !x.paidDate) ? <p className="mx-note" data-testid="payments-add-up">When you save, unpaid payments made from the supplier&apos;s terms change so that all payments add up to the total. A payment you type or change stays as you set it.</p> : null}
+        </fieldset>
         {errors.length ? <Focused key={tries}><FormErrors errors={errors} /></Focused> : null}
         <div className="mx-row"><Button variant="primary" type="submit">{busy ? "Saving…" : "Save payments"}</Button></div>
       </fieldset>
