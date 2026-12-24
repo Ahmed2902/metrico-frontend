@@ -250,6 +250,7 @@ test("unread order lines are the reason for an unknown total and contribution, n
   await open(page, base([row(P1, "Linen Shirt"), bad], { totals }));
   const live = page.getByTestId("product-performance-live"), tile = (name: string) => live.locator(".mx-kpi", { has: page.getByText(name, { exact: true }) }).first();
   await expect(tile("Net revenue")).toContainText("At least USD 4,800");
+  await expect(tile("Net revenue")).toContainText("2 order lines could not be read, so this is only the known part.");
   await expect(tile("Contribution before ads")).toContainText("Unknown");
   await expect(tile("Contribution before ads")).toContainText("2 order lines could not be read");
   const unknown = page.getByTestId("margin-unknown").locator("tbody tr").filter({ hasText: "Canvas Tote" });
