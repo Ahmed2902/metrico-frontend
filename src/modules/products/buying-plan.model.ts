@@ -2,7 +2,7 @@ import { parseAmount } from "@/modules/settings/costs-live.model";
 import { guardMoney } from "@/shared/lib/money-access";
 import type { BalanceDue, BuyingPlan, Payment, PaymentInput, PaymentLabel, PlanItem, PlanSupplier, Purchase, PurchaseEdit, PurchaseStatus, Supplier, SupplierTerms } from "./buying-plan.api";
 
-/* Words, order and form checks for the buying plan. Pure functions. No amount is ever added up or multiplied here: totals come from the server. */
+/* Words, order and form checks for the buying plan. Pure functions. Totals and payments come from the server. The one thing worked out here is how far the saved payments are from the saved total. */
 
 export const COVER_CHOICES = [14, 30, 45, 60, 90];
 export const NO_SUPPLIER = "No supplier set";
@@ -108,6 +108,13 @@ export const draftFromPurchase = (p: Purchase): PurchaseDraft => ({
 
 const wholeUnits = (raw: string) => { const n = parseAmount(raw); return n !== null && Number.isInteger(n) && n > 0 ? n : null; };
 
+/** The saved payments against the saved total, in words. Nothing when the total is not known, no payment is listed, or they add up. Counted in cents, so no cent is lost. */
+export function gapText(p: Pick<Purchase, "total" | "payments" | "currency">): string | null {
+  if (p.total === null || p.payments.length === 0) return null;
+  const cents = (n: number) => Math.round(n * 100);
+  const gap = cents(p.total) - p.payments.reduce((sum, x) => sum + cents(x.amount), 0);
+  return gap === 0 ? null : gap > 0 ? `${money(gap / 100, p.currency)} of the total has no payment.` : `The payments are ${money(-gap / 100, p.currency)} more than the total.`;
+}
 /** The payments as typed. An empty list is only good when the person said there is nothing to pay. */
 function readPayments(d: Pick<PurchaseDraft, "payments" | "nothingToPay">, canBeNone: boolean, errors: string[]): PaymentInput[] {
   if (d.payments.length === 0 && !(canBeNone && d.nothingToPay)) errors.push(canBeNone ? "Add a payment, or tick that there is nothing to pay." : "Add a payment, or turn off your own payments.");

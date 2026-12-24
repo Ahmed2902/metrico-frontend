@@ -3,8 +3,8 @@
 import { Button } from "@/shared/design-system";
 import { Field } from "@/modules/settings/components/form-kit";
 import { formatStoreDate } from "@/shared/lib/store-time";
-import type { PaymentLabel } from "../buying-plan.api";
-import { PAYMENT_LABEL, blankPayment, type PaymentDraft } from "../buying-plan.model";
+import type { PaymentLabel, Purchase } from "../buying-plan.api";
+import { PAYMENT_LABEL, blankPayment, gapText, type PaymentDraft } from "../buying-plan.model";
 
 type Value = { payments: PaymentDraft[]; nothingToPay: boolean };
 
@@ -29,6 +29,17 @@ export function PaymentFields({ currency, payments, nothingToPay, canBeNone, onC
         </div>
       ) : null}
       <div className="mx-row"><Button onClick={() => list([...payments, blankPayment()])}>Add a payment</Button></div>
+    </>
+  );
+}
+
+/** What saving does to the balance made from the supplier's terms, and what the saved payments leave out of the total. */
+export function PaymentsRule({ purchase: p }: { purchase: Purchase }) {
+  const gap = gapText(p), follows = p.total !== null && p.payments.some((x) => x.label === "BALANCE" && x.fromTerms && !x.paidDate);
+  return (
+    <>
+      {gap ? <p data-testid="payments-gap" style={{ margin: 0 }}><strong>{gap}</strong></p> : null}
+      {follows ? <p className="mx-note" data-testid="payments-add-up">When you save, the unpaid balance changes so that all payments add up to the total. If you lower or remove the balance itself, the difference is left out.</p> : null}
     </>
   );
 }

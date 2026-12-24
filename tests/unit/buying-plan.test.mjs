@@ -167,3 +167,10 @@ test('payments of a received purchase: the full list with known ids, and empty o
   assert.deepEqual(m.checkPayments({ ...e, nothingToPay: true }, none).value, []);
   assert.match(m.checkPayments({ ...e, payments: [m.blankPayment()] }, none).errors[0], /amount above 0/);
 });
+
+test('payments that do not add up to a known total are said in words, to the cent', () => {
+  const gap = (total, ...amounts) => m.gapText({ total, currency: 'EGP', payments: amounts.map((amount) => ({ amount })) });
+  assert.equal(gap(1000, 300, 500), 'EGP 200 of the total has no payment.');
+  assert.equal(gap(1000, 300, 750.5), 'The payments are EGP 50.50 more than the total.');
+  for (const none of [gap(null, 5), gap(1000), gap(0.3, 0.1, 0.2), gap(16177, 4853.1, 11248.4, 75.5)]) assert.equal(none, null);
+});

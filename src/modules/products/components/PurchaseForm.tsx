@@ -5,9 +5,9 @@ import { Button } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { createPurchase, editPurchase, type PlanSupplier, type Purchase, type Supplier } from "../buying-plan.api";
-import { money, PAYMENT_LABEL, blankLine, blankPayment, checkDraft, chosenLine, isUnsure, itemName, laterItems, noDueDateReason, paymentsNote, refusedText, savedDiffers, totalReason, withOrderDate, withStatus, type Choice, type LineDraft, type PurchaseDraft } from "../buying-plan.model";
+import { money, PAYMENT_LABEL, blankLine, blankPayment, checkDraft, chosenLine, gapText, isUnsure, itemName, laterItems, noDueDateReason, paymentsNote, refusedText, savedDiffers, totalReason, withOrderDate, withStatus, type Choice, type LineDraft, type PurchaseDraft } from "../buying-plan.model";
 import type { PanelHandle } from "./BuyingPlan";
-import { PaymentFields } from "./PaymentFields";
+import { PaymentFields, PaymentsRule } from "./PaymentFields";
 import { Focused } from "./SupplierTerms";
 
 const day = (d: string) => formatStoreDate(d, "UTC");
@@ -86,6 +86,7 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
         <legend>Payments</legend>
         {d.ownPayments ? <PaymentFields currency={currency} payments={d.payments} nothingToPay={d.nothingToPay} canBeNone={Boolean(purchase)} onChange={set} />
           : <p className="mx-note" data-testid="payments-note">{purchase ? (purchase.payments.length ? "The payments are not changed by hand." : "This purchase has no payments.") : paymentsNote(d, suppliers, group)}</p>}
+        {purchase && d.ownPayments ? <PaymentsRule purchase={purchase} /> : null}
         {purchase ? <p className="mx-note" data-testid="payments-follow">Unpaid payments made from the supplier&apos;s terms follow the order date, the arrival date and the total. A payment you type or change stays as you set it.</p> : null}
         <div className="mx-row">
           <Button variant={d.ownPayments ? "ghost" : "secondary"} onClick={() => set({ ownPayments: !d.ownPayments, payments: purchase || d.payments.length || d.ownPayments ? d.payments : [blankPayment()] })}>{d.ownPayments ? (purchase ? "Leave the payments as they are" : "Do not enter my own payments") : purchase ? "Change the payments" : "Enter my own payments"}</Button>
@@ -109,6 +110,7 @@ export function Saved({ purchase: p, older = false, what = "Purchase", onClose }
       {p.payments.length ? (
         <ul className="mx-plain">{p.payments.map((x) => <li key={x.id}><strong>{PAYMENT_LABEL[x.label]}: {money(x.amount, p.currency)}</strong> <span className="mx-note">{x.dueDate ? `Due ${day(x.dueDate)}` : noDueDateReason(p)}</span></li>)}</ul>
       ) : <p className="mx-note">{what === "Payments" ? "There is nothing to pay for this purchase." : "This purchase has no payments. Open it with Edit to add them."}</p>}
+      {gapText(p) ? <p data-testid="saved-gap" style={{ margin: 0 }}>{gapText(p)}</p> : null}
       <div><Button variant="primary" onClick={onClose}>Done</Button></div>
     </Focused>
   );
