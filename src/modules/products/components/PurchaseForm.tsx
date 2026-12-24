@@ -3,10 +3,9 @@
 import { useId, useState } from "react";
 import { Button } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
-import { money } from "@/modules/settings/costs-live.model";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { createPurchase, editPurchase, type PaymentLabel, type PlanSupplier, type Purchase, type Supplier } from "../buying-plan.api";
-import { PAYMENT_LABEL, blankLine, blankPayment, checkDraft, chosenLine, isUnsure, itemName, laterItems, noDueDateReason, paymentsNote, refusedText, savedDiffers, totalReason, withOrderDate, withStatus, type Choice, type LineDraft, type PaymentDraft, type PurchaseDraft } from "../buying-plan.model";
+import { money, PAYMENT_LABEL, blankLine, blankPayment, checkDraft, chosenLine, isUnsure, itemName, laterItems, noDueDateReason, paymentsNote, refusedText, savedDiffers, totalReason, withOrderDate, withStatus, type Choice, type LineDraft, type PaymentDraft, type PurchaseDraft } from "../buying-plan.model";
 import type { PanelHandle } from "./BuyingPlan";
 import { Focused } from "./SupplierTerms";
 

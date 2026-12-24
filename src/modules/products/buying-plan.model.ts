@@ -1,4 +1,5 @@
-import { money, parseAmount } from "@/modules/settings/costs-live.model";
+import { parseAmount } from "@/modules/settings/costs-live.model";
+import { guardMoney } from "@/shared/lib/money-access";
 import type { BalanceDue, BuyingPlan, Payment, PaymentInput, PaymentLabel, PlanItem, PlanSupplier, Purchase, PurchaseEdit, PurchaseStatus, Supplier, SupplierTerms } from "./buying-plan.api";
 
 /* Words, order and form checks for the buying plan. Pure functions. No amount is ever added up or multiplied here: totals come from the server. */
@@ -10,6 +11,8 @@ const at = (d: string) => Date.parse(`${d}T00:00:00Z`);
 export const daysBetween = (from: string, to: string) => Math.round((at(to) - at(from)) / DAY);
 export const addDays = (date: string, n: number) => new Date(at(date) + n * DAY).toISOString().slice(0, 10);
 const isDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(at(d));
+/** Two decimals or none: 743.40, never 743.4. */
+export const money = guardMoney((n: number, currency: string) => `${currency} ${n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`);
 export const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 /** "in 6 days", "today", "3 days ago". */

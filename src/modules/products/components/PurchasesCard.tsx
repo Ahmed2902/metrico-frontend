@@ -3,10 +3,9 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { FilterChips } from "@/shared/design-system/kit";
-import { money } from "@/modules/settings/costs-live.model";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { setPaymentPaid, setPurchaseStatus, type Payment, type Purchase, type PurchaseList, type PurchaseStatus } from "../buying-plan.api";
-import { NO_SUPPLIER, PAYMENT_LABEL, STATUS, count, isOpen, isUnsure, noDueDateReason, pastDateError, paymentState, refusedText, totalReason, whenText } from "../buying-plan.model";
+import { money, NO_SUPPLIER, PAYMENT_LABEL, STATUS, count, isOpen, isUnsure, noDueDateReason, pastDateError, paymentState, refusedText, totalReason, whenText } from "../buying-plan.model";
 import type { useRead } from "./useRead";
 
 export const PURCHASES_PER_PAGE = 10;

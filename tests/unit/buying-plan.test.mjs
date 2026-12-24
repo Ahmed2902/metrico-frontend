@@ -5,7 +5,11 @@ import ts from 'typescript';
 
 const load = (p, deps = {}) => { const m = { exports: {} }; new Function('require', 'module', 'exports', ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)((id) => { if (id in deps) return deps[id]; throw new Error('unexpected import ' + id); }, m, m.exports); return m.exports; };
 const costs = load('src/modules/settings/costs-live.model.ts', { '@/shared/lib/store-time': load('src/shared/lib/store-time.ts'), '@/shared/lib/money-access': load('src/shared/lib/money-access.ts') });
-const m = load('src/modules/products/buying-plan.model.ts', { '@/modules/settings/costs-live.model': costs });
+const m = load('src/modules/products/buying-plan.model.ts', { '@/modules/settings/costs-live.model': costs, '@/shared/lib/money-access': load('src/shared/lib/money-access.ts') });
+
+test('an amount shows two decimals or none', () => {
+  assert.deepEqual([743.4, 1008, 0, 3902.85].map((n) => m.money(n, 'EGP')), ['EGP 743.40', 'EGP 1,008', 'EGP 0', 'EGP 3,902.85']);
+});
 
 const item = (over) => ({ variantId: 'v1', productId: 'p1', productTitle: 'Linen shirt', variantTitle: 'Small', sku: null, available: 4, incoming: 0, onOrder: 0, unitsPerDay: 2, stockOutDate: '2026-12-25', status: 'REORDER_NOW', orderBy: '2026-12-20', arrivesBy: '2027-01-03', suggestedUnits: 40, unitCost: 100, lineCost: 4000, reason: 'x', ...over });
 const terms = (over) => ({ supplierName: 'Nile', depositPercent: 30, balanceDue: 'ON_ARRIVAL', balanceDays: null, ...over });
