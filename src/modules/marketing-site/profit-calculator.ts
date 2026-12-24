@@ -67,8 +67,7 @@ export function calculate(input: CalculatorInput): CalculatorOutcome {
 
 /** Text from a number box. Empty or not a number is null, never 0. Arabic digits and separators are read too. */
 export function readNumber(text: string): number | null {
-  const plain = text.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/٫/g, ".").replace(/[٬,\s]/g, "");
-  if (plain === "") return null;
-  const value = Number(plain);
-  return Number.isFinite(value) && value >= 0 ? value : null;
+  const plain = text.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/٫/g, ".").replace(/[٬\s]/g, ",");
+  // A comma or space only separates thousands: "12,50" is not read as 1250.
+  return /^(\d*|\d{1,3}(,\d{3})+)(\.\d*)?$/.test(plain) && /\d/.test(plain) ? Number(plain.replace(/,/g, "")) : null;
 }
