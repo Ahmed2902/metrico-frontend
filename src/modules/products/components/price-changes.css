@@ -1,0 +1,35 @@
+.mx-price-changes { container: price / inline-size; min-inline-size: 0; outline: none; scroll-margin-block-start: var(--mx-space-5); }
+.mx-price-changes p { margin: 0; }
+.mx-price-changes h4 { margin: 0 0 var(--mx-space-2); font: 600 var(--mx-text-sm)/1.3 var(--mx-font); color: var(--mx-text); }
+.mx-price-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mx-space-4); }
+.mx-price-list { display: grid; grid-template-columns: minmax(0, 1fr); }
+.mx-price-list > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mx-space-3); padding-block: var(--mx-space-5); border-block-start: 1px solid var(--mx-border); overflow-wrap: anywhere; }
+.mx-price-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-space-3); }
+.mx-price-head > div { flex: 1 1 10rem; min-inline-size: 0; display: grid; gap: 2px; }
+.mx-price-head h3 { margin: 0; font: 600 var(--mx-text-base)/1.3 var(--mx-font); }
+.mx-price-head .mx-link-button { color: var(--mx-text); font: inherit; text-align: start; text-decoration: none; }
+.mx-price-head .mx-link-button:hover { color: var(--mx-accent); text-decoration: underline; }
+.mx-price-move { font-size: var(--mx-text-lg); font-variant-numeric: tabular-nums; }
+.mx-price-compare { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mx-space-4); }
+.mx-price-compare > div { min-inline-size: 0; }
+/* The app gives every table a wide minimum; three short columns fit a phone without it. */
+.mx-price-compare .mx-table { min-inline-size: 0; table-layout: fixed; margin-block-end: var(--mx-space-2); }
+.mx-price-compare .mx-table :is(th, td), .mx-price-compare .mx-table tbody th[scope="row"] { padding: var(--mx-space-2); }
+/* look.css keeps amounts on one line; here a long one wraps after the currency instead of being cut. */
+.mx-price-changes .mx-price-compare .mx-table td[data-align="end"] { white-space: normal; }
+.mx-price-compare .mx-table thead tr > :first-child { inline-size: 28%; }
+.mx-price-compare .mx-table thead :is(th, td) { white-space: normal; text-transform: none; letter-spacing: normal; vertical-align: bottom; background: var(--mx-surface-subtle); }
+.mx-price-compare .mx-table thead th > span { display: block; font-weight: 400; }
+.mx-price-side { display: grid; align-content: start; gap: var(--mx-space-4); }
+/* The earlier side is the pale one, as in the kit's other comparisons. */
+.mx-price-bars li[data-key="before"] .mx-comparebars-track > span { opacity: 0.3; }
+.mx-price-diff { display: grid; gap: var(--mx-space-2); margin: 0; }
+.mx-price-diff > div { display: flex; justify-content: space-between; gap: var(--mx-space-3); font-size: var(--mx-text-sm); }
+.mx-price-diff dt { color: var(--mx-text-secondary); }
+.mx-price-diff dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mx-price-also { padding: var(--mx-space-3); border-radius: var(--mx-radius); background: var(--mx-surface-subtle); }
+.mx-price-also ul { display: grid; gap: 4px; margin: 0; padding-inline-start: 1.2em; list-style: disc; }
+@container price (min-width: 640px) { .mx-price-compare { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--mx-space-5); } }
+@media (max-width: 720px) { .mx-price-changes :is(.mx-chip, .mx-button, .mx-link-button, .mx-card-link) { display: inline-flex; align-items: center; min-block-size: 44px; } }
+/* Inside a sentence the link has to look like one; the workspace gives links the text colour. */
+.mx-price-changes .mx-card-link { color: var(--mx-accent-hover); text-decoration: underline; }

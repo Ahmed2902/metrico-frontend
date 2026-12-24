@@ -124,6 +124,11 @@ test("the pen on a row sets that variant's cost in a side panel, sent as a varia
   await form.getByLabel("Cost per unit").fill("-1");
   await form.getByRole("button", { name: "Save cost" }).click();
   await expect(form.getByRole("alert")).toContainText("Enter a cost of 0 or more");
+  // A decimal comma is refused, never saved as 1250.
+  await form.getByLabel("Cost per unit").fill("12,50");
+  await form.getByRole("button", { name: "Save cost" }).click();
+  await expect(form.getByRole("alert")).toContainText("Use a point for decimals, like 12.50.");
+  expect(a.calls.filter((c) => c.method === "PUT")).toHaveLength(0);
   await form.getByLabel("Cost per unit").fill("55");
   await form.getByRole("button", { name: "Save cost" }).click();
   await expect(page.getByTestId("costs-message")).toContainText("Cost saved for Product 2");

@@ -25,7 +25,8 @@ test('an amount is a plain number: an empty box, text and a negative are not 0',
   assert.equal(m.parseAmount('12'), 12);
   assert.equal(m.parseAmount(' 12.50 '), 12.5);
   assert.equal(m.parseAmount('1,200'), 1200);
-  for (const bad of ['', '   ', 'abc', '-3', '1e3', '٣٠', '12.']) assert.equal(m.parseAmount(bad), null, bad);
+  assert.equal(m.parseAmount('1,234,567.50'), 1234567.5);
+  for (const bad of ['', '   ', 'abc', '-3', '1e3', '٣٠', '12.', '12,50', '1.250,50', '1,5', '12,3456']) assert.equal(m.parseAmount(bad), null, bad);
 });
 
 test('a date is the start of that day in the store timezone, not the browser', () => {

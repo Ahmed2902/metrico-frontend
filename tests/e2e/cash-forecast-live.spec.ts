@@ -148,7 +148,7 @@ test("a week known to be short warns even when later weeks are not known", async
   await expect(rows.nth(at0).locator('[data-value-state="unknown"]')).toHaveCount(0);
   for (const i of [at0 + 1, 12]) expect(await rows.nth(i).locator('[data-value-state="unknown"]').count()).toBeGreaterThan(0);
   await expect(missing.nth(0).getByRole("link")).toHaveAttribute("href", /\/app\/finance\?tab=costs/);
-  await expect(missing.nth(1).getByRole("link")).toHaveAttribute("href", /\/app\/business\?tab=products/);
+  await expect(missing.nth(1).getByRole("link")).toHaveAttribute("href", /\/app\/business\?tab=products&view=buying-plan/);
   await expect(missing.nth(2)).toContainText("Something else is missing.");
   await expect(missing.nth(2).getByRole("link")).toHaveCount(0);
   await noSideScroll(page);

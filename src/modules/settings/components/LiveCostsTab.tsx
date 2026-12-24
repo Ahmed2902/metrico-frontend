@@ -175,7 +175,7 @@ function ItemRow({ item, ctx, reload }: { item: CostItem; ctx: Ctx; reload: () =
   async function change() {
     const n = parseAmount(amount);
     const errs: string[] = [];
-    if (n === null) errs.push("Enter an amount of 0 or more.");
+    if (n === null) errs.push("Enter an amount of 0 or more. Use a point for decimals, like 12.50.");
     else if (item.basis === "PERCENT_OF_REVENUE" && n > 100) errs.push("A percentage cannot be more than 100.");
     setErrors(errs);
     if (errs.length || n === null) return;
@@ -318,7 +318,7 @@ function FixedRow({ cost, ctx, reload }: { cost: FixedCost; ctx: Ctx; reload: ()
   async function change() {
     const n = parseAmount(amount);
     const errs: string[] = [];
-    if (n === null) errs.push("Enter an amount of 0 or more.");
+    if (n === null) errs.push("Enter an amount of 0 or more. Use a point for decimals, like 12.50.");
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(from)) errs.push("Use a month such as 2026-03.");
     setErrors(errs);
     if (errs.length || n === null) return;
