@@ -257,3 +257,13 @@ test("unread order lines are the reason for an unknown total and contribution, n
   await expect(unknown).toContainText("2 order lines could not be read, so this is not known.");
   await expect(unknown.getByRole("link", { name: /cost/i })).toHaveCount(0);
 });
+
+test("one product sold in two currencies: the totals say so instead of blaming order lines or costs", async ({ page }) => {
+  const mixed = row(P2, "Canvas Tote", { netRevenue: null, netRevenueKnownSubtotal: 0, revenueStatus: "INCOMPLETE", netCogs: null, netCogsKnownSubtotal: 0, cogsStatus: "INCOMPLETE", mixedCurrencies: true });
+  const totals = { netRevenue: null, netRevenueKnownSubtotal: null, unknownRevenueLines: 0, netCogs: null, netCogsKnownSubtotal: null, unknownCostLines: 0, currency: null, mixedCurrencies: true };
+  await open(page, base([row(P1, "Linen Shirt"), mixed], { totals }));
+  const tiles = page.getByTestId("product-performance-live").getByRole("region", { name: "Totals" });
+  await expect(tiles.getByText(/Products are in more than one currency/)).toHaveCount(3);
+  await expect(tiles).not.toContainText("order lines");
+  await expect(page.getByTestId("performance-notes")).toContainText("1 product has orders in more than one currency");
+});

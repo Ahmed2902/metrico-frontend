@@ -1,6 +1,6 @@
 import { guardMoney } from "@/shared/lib/money-access";
 import type { ProductPerformance, ProductPerformanceRow } from "./product-performance.api";
-import { reasonText } from "./unknown-reason";
+import { knownPartText, reasonText } from "./unknown-reason";
 
 /* Words and numbers for the Products > Performance tab. Pure functions. Unknown is never 0, a partial sum is "At least", and amounts in more than one
    currency are not added together. */
@@ -86,10 +86,15 @@ export function totalsFor(p: Pick<ProductPerformance, "totals">, rows: Performan
   const of = (total: number | null, known: number | null) => amountOf(total, known ?? 0, total === null ? "INCOMPLETE" : "KNOWN");
   const revenue = of(t.netRevenue, t.netRevenueKnownSubtotal), cogs = of(t.netCogs, t.netCogsKnownSubtotal);
   const contribution: Amount = revenue.kind === "known" && cogs.kind === "known" ? { kind: "known", value: Math.round((revenue.value - cogs.value) * 100) / 100 } : { kind: "unknown" };
-  return { ...added, revenue, cogs, contribution, otherCurrencies: added.otherCurrencies || (t.mixedCurrencies && added.mixed === 0), unknownRevenueLines: t.unknownRevenueLines };
+  return { ...added, revenue, cogs, contribution, otherCurrencies: added.otherCurrencies || t.mixedCurrencies, unknownRevenueLines: t.unknownRevenueLines };
 }
+const MORE_CURRENCIES = "Products are in more than one currency";
+/** What the net revenue total leaves out, when it does. */
+export const revenueHint = (t: Totals): string | null => (t.revenue.kind === "known" ? null : t.otherCurrencies ? MORE_CURRENCIES : !t.unknownRevenueLines ? null : t.revenue.kind === "partial" ? knownPartText(t.unknownRevenueLines) : reasonText("UNREADABLE_LINES", t.unknownRevenueLines));
+/** What the cost total leaves out, when it does. */
+export const cogsHint = (t: Totals, products: number): string | undefined => (t.otherCurrencies ? MORE_CURRENCIES : t.unknownCogs > 0 ? `${t.unknownCogs} of ${products} products have units with no cost` : undefined);
 /** What the contribution total waits for. */
-export const contributionHint = (t: Totals): string => (t.contribution.kind === "known" ? "Ad spend is on the Ad spend tab" : t.otherCurrencies ? "Products are in more than one currency" : t.revenue.kind !== "known" ? reasonText("UNREADABLE_LINES", t.unknownRevenueLines)! : "Unknown until every product has a cost");
+export const contributionHint = (t: Totals): string => (t.contribution.kind === "known" ? "Ad spend is on the Ad spend tab" : t.otherCurrencies ? MORE_CURRENCIES : t.revenue.kind !== "known" ? reasonText("UNREADABLE_LINES", t.unknownRevenueLines)! : "Unknown until every product has a cost");
 
 /** Plain sentences about what the numbers do not cover. */
 export function qualityNotes(p: ProductPerformance, totals: Totals): string[] {

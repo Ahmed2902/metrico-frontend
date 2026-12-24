@@ -35,7 +35,7 @@ export const E2E_SPECS = [
   'tests/e2e/merchant-tracking-pages.spec.ts', 'tests/e2e/native-meta.spec.ts', 'tests/e2e/restored-ui.spec.ts',
   'tests/e2e/commerce-navigation-dedup.spec.ts', 
   
-  'tests/e2e/cost-per-order.spec.ts', 'tests/e2e/top-creatives-live.spec.ts', 'tests/e2e/dynamic-ad-channels.spec.ts', 'tests/e2e/advertising-multi-currency.spec.ts', 'tests/e2e/server-shapes.spec.ts', 'tests/e2e/ad-funds-live.spec.ts', 'tests/e2e/cash-forecast-live.spec.ts', 'tests/e2e/urgent-alerts-live.spec.ts', 'tests/e2e/refusal-risk-live.spec.ts', 'tests/e2e/price-changes-live.spec.ts', 'tests/e2e/order-detail-live.spec.ts', 'tests/e2e/products-board-live.spec.ts', 'tests/e2e/buying-plan-live.spec.ts', 'tests/e2e/profit-calculator.spec.ts', 'tests/e2e/arabic-landing.spec.ts', 'tests/e2e/search-pages.spec.ts', 'tests/e2e/plain-errors.spec.ts',
+  'tests/e2e/cost-per-order.spec.ts', 'tests/e2e/top-creatives-live.spec.ts', 'tests/e2e/dynamic-ad-channels.spec.ts', 'tests/e2e/advertising-multi-currency.spec.ts', 'tests/e2e/server-shapes.spec.ts', 'tests/e2e/ad-funds-live.spec.ts', 'tests/e2e/cash-forecast-live.spec.ts', 'tests/e2e/urgent-alerts-live.spec.ts', 'tests/e2e/refusal-risk-live.spec.ts', 'tests/e2e/price-changes-live.spec.ts', 'tests/e2e/order-detail-live.spec.ts', 'tests/e2e/products-board-live.spec.ts', 'tests/e2e/products-performance-live.spec.ts', 'tests/e2e/buying-plan-live.spec.ts', 'tests/e2e/profit-calculator.spec.ts', 'tests/e2e/arabic-landing.spec.ts', 'tests/e2e/search-pages.spec.ts', 'tests/e2e/plain-errors.spec.ts',
 ];
 /** The job-level environment CI gives every step. Test values: these builds are never deployed. */
 export const CI_ENV = Object.freeze({

@@ -110,6 +110,15 @@ test('the server\'s totals are used as they are, and an older server\'s are adde
   assert.match(m.contributionHint(mixed), /more than one currency/);
 });
 
+test('one product sold in two currencies: every total says currencies, never unread lines, and the product is still counted as left out', () => {
+  const t = { netRevenue: null, netRevenueKnownSubtotal: null, unknownRevenueLines: 0, netCogs: null, netCogsKnownSubtotal: null, unknownCostLines: 0, currency: null, mixedCurrencies: true };
+  const totals = m.totalsFor({ totals: t }, [m.rowOf(row({ mixedCurrencies: true, netRevenue: null, netCogs: null }), 0), m.rowOf(row(), 1)], 'EGP');
+  for (const hint of [m.contributionHint(totals), m.revenueHint(totals), m.cogsHint(totals, 2)]) assert.equal(hint, 'Products are in more than one currency');
+  const notes = m.qualityNotes({ unallocatedRefunds: 0, truncated: false }, totals);
+  assert.ok(notes.some((n) => /^1 product has orders in more than one currency/.test(n)), notes.join(' | '));
+  assert.ok(!notes.some((n) => /order lines/.test(n)));
+});
+
 test('contribution waits for unread sales first, then for a missing cost', () => {
   const why = (over) => m.contributionReason(m.rowOf(row(over), 0));
   const noSales = { netRevenue: null, netRevenueKnownSubtotal: 0, revenueStatus: 'INCOMPLETE' }, noCost = { netCogs: null, netCogsKnownSubtotal: 0, cogsStatus: 'INCOMPLETE' };
