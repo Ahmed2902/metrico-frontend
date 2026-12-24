@@ -21,6 +21,8 @@ export type BuyingPlan = {
   currency: string; today: string; coverDays: number;
   totals: { suggestedCost: number | null; knownCost: number; unitsWithoutCost: number; openPurchases: number; dueNext30Days: number | null; dueNext30DaysReason: string | null };
   suppliers: PlanSupplier[]; notPlanned: NotPlanned[];
+  /** A very large store plans only its best sellers. */
+  truncated: { shown: number; total: number } | null;
 };
 
 export type PurchaseStatus = "PLANNED" | "ORDERED" | "RECEIVED" | "CANCELLED";

@@ -551,3 +551,14 @@ test("on a phone nothing scrolls sideways and every control is easy to press", a
   expect(await small()).toEqual([]);
   expect(await page.locator(".mx-drawer-body").evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
 });
+
+test("units that are only on a planned purchase are not offered again, and a shortened plan says so", async ({ page }) => {
+  const reason = "10 units are planned but not ordered. Place the planned order.";
+  await open(page, { [`GET ${scope}/inventory/buying-plan`]: { json: plan({ truncated: { shown: 2000, total: 5400 }, suppliers: [{ supplierName: "Nile Linen Co", terms: TERMS, orderBy: "2026-12-20", suggestedCost: 0, knownCost: 0, unitsWithoutCost: 0, items: [item({ suggestedUnits: 0, onOrder: 10, lineCost: 0, reason })] }] }) } });
+  const nile = group(page, "Nile Linen Co");
+  await expect(nile).toContainText("Order now");
+  await expect(nile).toContainText(reason);
+  await expect(nile.getByTestId("plan-all-planned")).toBeVisible();
+  await expect(nile.getByRole("button", { name: /Create purchase/ })).toHaveCount(0);
+  await expect(page.getByTestId("plan-truncated")).toHaveText("This plan covers your 2,000 best sellers of 5,400 products and variants.");
+});

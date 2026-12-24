@@ -102,6 +102,7 @@ function BuyingPlanSection({ storeId, role, demo = false, timeZone }: { storeId:
           <div className="mx-stack" aria-busy={plan.busy}>
             <Totals plan={p} />
             <p className="mx-note" role="status">{plan.busy ? "Updating the plan…" : `Enough stock to last ${p.coverDays} days after it arrives. Stock already coming is counted once: the larger of what Shopify expects and your open purchases.`}</p>
+            {p.truncated ? <p className="mx-note" data-testid="plan-truncated">This plan covers your {p.truncated.shown.toLocaleString("en-US")} best sellers of {p.truncated.total.toLocaleString("en-US")} products and variants.</p> : null}
             {p.suppliers.length === 0 ? <EmptyState title={p.notPlanned.length ? "No product can be planned yet" : "Nothing to plan yet"} description={p.notPlanned.length ? "The reason for each one is below." : "Sync your products from Shopify first. The plan appears once they have some sales."} /> : null}
             {p.suppliers.map((g) => (
               <SupplierBlock key={g.supplierName ?? ""} group={g} currency={p.currency} today={today} canEdit={canEdit} locked={demo} stale={plan.busy}
@@ -158,17 +159,19 @@ function SupplierBlock({ group: g, currency, today, canEdit, locked, stale, onCr
   const { act, calm } = splitItems(g.items);
   const name = g.supplierName ?? NO_SUPPLIER;
   const late = g.orderBy !== null && g.orderBy < today;
+  // All of it is on a planned purchase already: another one would order it twice.
+  const planned = act.length > 0 && act.every((i) => i.suggestedUnits === 0);
   return (
     <section className="mx-buy-group" aria-label={name} data-testid="plan-supplier" data-supplier={g.supplierName ?? ""}>
       <header>
         <div>
           <h3 className="mx-buy-h">{name}</h3>
           <p>{act.length === 0 ? "Nothing to order now." : g.orderBy === null ? "No order date yet." : <>Order by <strong>{day(g.orderBy)}</strong> <span className={late ? "mx-buy-late" : undefined}>({late ? `the date has passed, ${whenText(g.orderBy, today)}` : whenText(g.orderBy, today)})</span></>}</p>
-          {act.length === 0 ? null : <p data-testid="plan-supplier-cost">Cost: {g.suggestedCost === null ? <><Unknown />. <span className="mx-note">{knownCostText(g, g.items, currency)}</span> <AddCosts /></> : <strong>{money(g.suggestedCost, currency)}</strong>}</p>}
+          {act.length === 0 || planned ? null : <p data-testid="plan-supplier-cost">Cost: {g.suggestedCost === null ? <><Unknown />. <span className="mx-note">{knownCostText(g, g.items, currency)}</span> <AddCosts /></> : <strong>{money(g.suggestedCost, currency)}</strong>}</p>}
           {g.supplierName === null ? <p className="mx-note">Payment terms belong to a supplier.{setSupplier ? " Set who you buy these products from below." : " An owner or admin can set the supplier of these products."}</p>
             : <p className="mx-note">{g.terms ? termsSentence(g.terms) : "No payment terms set."}{g.terms || !canEdit ? null : <> <button type="button" className="mx-link-button" disabled={locked} onClick={onTerms} aria-label={`Set payment terms for ${name}`}>Set payment terms</button></>}</p>}
         </div>
-        {canEdit ? <Button variant="primary" disabled={locked || stale} onClick={onCreate} aria-label={`Create purchase: ${name}`}>Create purchase</Button> : null}
+        {planned ? <p className="mx-note" data-testid="plan-all-planned">Nothing more to buy. See the reason for each item.</p> : canEdit ? <Button variant="primary" disabled={locked || stale} onClick={onCreate} aria-label={`Create purchase: ${name}`}>Create purchase</Button> : null}
       </header>
       {act.length ? <ItemTable caption={`To order: ${name}`} items={act} currency={currency} today={today} /> : null}
       {calm.length ? <><h4 className="mx-buy-calm-h">Enough stock for now</h4><ItemTable caption={`Enough stock: ${name}`} items={calm} currency={currency} today={today} calm /></> : null}
