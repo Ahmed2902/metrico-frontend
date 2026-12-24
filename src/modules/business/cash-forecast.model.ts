@@ -46,7 +46,7 @@ export const firstMissing = (f: Pick<CashForecast, "balance" | "missing">): Miss
 /** The box on this tab that fills in each missing item we know. */
 export const FIELD_ID: Record<string, string> = { balance: "cash-balance-amount", cod_payout_delay: "cash-codPayoutDelayDays", card_payout_delay: "cash-cardPayoutDelayDays", low_cash_level: "cash-lowCashLevel" };
 /** Purchases are kept on the Products page. The server sends no path for these, so we know it here. */
-const PAGE: Record<string, string> = { purchases: "/app/business?tab=products&view=buying-plan", payment_date: "/app/business?tab=products&view=buying-plan" };
+const PAGE: Record<string, string> = { purchase_total: "/app/business?tab=products&view=buying-plan", purchases: "/app/business?tab=products&view=buying-plan", payment_date: "/app/business?tab=products&view=buying-plan" };
 /** Where a missing item is filled in: a box on this tab, another page of the app, or nowhere we can link to. */
 export function fixTarget({ key, fixPath }: Pick<MissingItem, "key" | "fixPath">): null | { field: string } | { href: string } {
   if (Object.hasOwn(FIELD_ID, key)) return { field: FIELD_ID[key]! };
