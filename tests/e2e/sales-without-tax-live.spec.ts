@@ -23,6 +23,8 @@ test("Money takes VAT out on its own line, and says what was collected", async (
   await expect(row).toContainText("4,520");
   await expect(page.getByTestId("vat-collected")).toContainText("5,100");
   await expect(page.getByTestId("vat-collected")).toContainText("not taken off again");
+  // A larger figure than the line that is taken off, so it never carries the same name.
+  await expect(page.getByTestId("vat-collected")).not.toContainText("VAT collected from customers");
   await expect(page.getByTestId("money-table").getByRole("columnheader", { name: "VAT" })).toBeVisible();
 });
 
