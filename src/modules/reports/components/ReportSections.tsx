@@ -13,6 +13,7 @@ import type { Missing, ReportContent } from "../report-snapshots.api";
 import { ReviewSections, hasReview } from "./ReviewSections";
 import { Result, Statement, ToFix } from "@/modules/profit-and-loss/Statement";
 import type { ProfitAndLoss } from "@/modules/profit-and-loss/profit-and-loss.api";
+import { ordersText } from "@/modules/profit-and-loss/profit-and-loss.model";
 import "@/modules/profit-and-loss/profit-and-loss.css";
 import { KvTable, ScoreBar, Tile, Tiles } from "./report-layout";
 import { SEVERITY_TEXT, sectionLabel, sectionStatus } from "../report-snapshots.model";
@@ -58,6 +59,7 @@ function Pnl({ data, links }: { data: ProfitAndLoss; links: boolean }) {
       <ToFix p={data} links={links} />
       <div className="mx-table-wrap mx-pl-wrap"><Statement p={data} links={links} /></div>
       {data.revenue?.assumed && data.revenue.note ? <p className="mx-note" style={{ margin: 0 }}>{data.revenue.note}</p> : null}
+      {data.orders ? <p className="mx-note" style={{ margin: 0 }}>{ordersText(data.orders)}</p> : null}
     </div>
   );
 }

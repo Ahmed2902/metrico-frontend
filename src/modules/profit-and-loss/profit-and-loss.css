@@ -31,6 +31,44 @@ html body .mx-pl .mx-pl-table tr[data-kind="TOTAL"] { background: var(--mx-surfa
 .mx-pl-table tr[data-line="netProfit"] :is(th, td) { padding-block: 16px; font-size: var(--mx-text-lg); }
 .mx-pl-detail tfoot :is(th, td) { font-weight: 700; border-block-start: 1px solid var(--mx-border-strong); border-block-end: 0; background: transparent; color: var(--mx-text); font-size: var(--mx-text-base); text-transform: none; letter-spacing: 0; }
 
+.mx-pl-views { align-self: flex-start; }
+.mx-pl-choices { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px; }
+.mx-pl .mx-segmented { flex-wrap: wrap; }
+/* Months side by side: the names stay, the months scroll under them. */
+.mx-pl-grid-wrap, .mx-pl-orders-wrap { overflow-x: auto; }
+.mx-pl-grid :is(th, td), .mx-pl-orders :is(th, td) { vertical-align: top; }
+.mx-pl-grid td, .mx-pl-grid thead th, .mx-pl-orders td { white-space: nowrap; }
+html body .mx-pl :is(.mx-pl-grid, .mx-pl-orders) tr > th:first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--mx-surface); text-align: start; }
+html body .mx-pl .mx-pl-grid tr > th:first-child { min-inline-size: 150px; max-inline-size: 220px; white-space: normal; }
+html body .mx-pl .mx-pl-orders tr > th:first-child { min-inline-size: 170px; white-space: normal; }
+.mx-pl .mx-card-body > .mx-note, .mx-pl-pages { margin-block-start: 10px; }
+.mx-pl-grid :is(thead, tbody) th .mx-note { display: block; font-weight: 400; }
+.mx-pl-grid [data-kind="TOTAL"] > :is(th, td), .mx-pl-grid [data-col="total"] { font-weight: 700; }
+html body .mx-pl .mx-pl-grid :is(.mx-pl-section, .mx-pl-category) > th { position: static; color: var(--mx-text-muted); font: 600 var(--mx-text-sm)/1.3 var(--mx-font); }
+.mx-pl-grid :is(.mx-pl-section, .mx-pl-category) > th > span { position: sticky; inset-inline-start: 12px; }
+.mx-pl-grid .mx-link-button { min-block-size: 0; }
+.mx-pl-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px 16px; margin: 0; }
+.mx-pl-totals dt { color: var(--mx-text-muted); font-size: var(--mx-text-sm); }
+.mx-pl-totals dd { margin: 0; font-weight: 600; font-size: var(--mx-text-lg); overflow-wrap: anywhere; }
+.mx-pl-orders th .mx-note { display: block; font-weight: 400; max-inline-size: 26ch; white-space: normal; }
+.mx-pl-orders [data-col="profit"] { font-weight: 700; }
+.mx-pl-pages { justify-content: center; gap: 12px; }
+
+/* A phone: each order is a small block, each figure beside its name. */
+@media (max-width: 720px) {
+  .mx-pl .mx-segmented button { min-block-size: 44px; }
+  /* The names take a third; two months show beside them and the rest scroll. */
+  html body .mx-pl .mx-pl-grid { inline-size: max-content; min-inline-size: 100%; }
+  html body .mx-pl .mx-pl-grid tr > th:first-child { inline-size: 112px; min-inline-size: 112px; max-inline-size: 112px; padding-inline: 8px; }
+  html body .mx-pl .mx-pl-grid :is(thead th, td):not(:first-child) { min-inline-size: 84px; padding-inline: 8px; }
+  html body .mx-pl .mx-pl-orders-wrap .mx-pl-orders, .mx-pl-orders tbody { display: block; inline-size: 100%; min-inline-size: 0; }
+  .mx-pl-orders thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  html body .mx-pl .mx-pl-orders tr[data-order] { display: block; block-size: auto; padding: 10px 12px; border-block-end: 1px solid var(--mx-border-strong); }
+  html body .mx-pl .mx-pl-orders tr[data-order] > th:first-child { position: static; display: block; block-size: auto; padding: 0 0 6px; border: 0; background: transparent; }
+  html body .mx-pl .mx-pl-orders tr[data-order] > td { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; block-size: auto; min-block-size: 0; padding: 2px 0; border: 0; white-space: normal; text-align: end; }
+  .mx-pl-orders td::before { content: attr(data-label); color: var(--mx-text-muted); text-align: start; }
+}
+
 /* A phone: each line is a small block, its amount beside the name and the month before under it. */
 @media (max-width: 720px) {
   .mx-pl-controls > .mx-row { inline-size: 100%; }

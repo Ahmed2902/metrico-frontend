@@ -11,9 +11,11 @@ import { MonthPicker } from "@/modules/expenses/components/MonthPicker";
 import { isMonth, monthName } from "@/modules/expenses/expenses.model";
 import { isRateLimited, saveFile } from "@/modules/exports/exports.api";
 import { RATE_LIMIT_TEXT } from "@/modules/exports/exports.model";
-import { exportProfitAndLoss, getLineDetail, getProfitAndLoss, type PnlLine } from "./profit-and-loss.api";
-import { amount, byText, decimalsOf, ordersText, rangeText, rowLabel } from "./profit-and-loss.model";
+import { exportProfitAndLoss, getLineDetail, getPnlMonths, getProfitAndLoss, type PnlLine } from "./profit-and-loss.api";
+import { amount, byText, decimalsOf, FROM_ORDERS, ordersText, rangeText, rowLabel } from "./profit-and-loss.model";
 import { Result, Statement, ToFix } from "./Statement";
+import { OverTime } from "./OverTime";
+import { MonthOrders } from "./MonthOrders";
 import "@/modules/expenses/components/expenses.css";
 import "./profit-and-loss.css";
 
@@ -50,9 +52,19 @@ function Csv({ storeId, month }: { storeId: string; month: string }) {
   return <>{error ? <span role="alert" className="mx-note">{error}</span> : null}<Button disabled={busy} onClick={() => void run()}>{busy ? "Exporting…" : "Export CSV"}</Button></>;
 }
 
-/* Finance > Profit and loss: one month from gross sales to net profit, beside the month before. */
+const VIEWS = [["statement", "Statement"], ["months", "Over time"], ["orders", "Orders"]] as const;
+type View = (typeof VIEWS)[number][0];
+/** The address holds the view and the month, so a view can be linked and reloaded. */
+function remember(key: "view" | "month", value: string | null) {
+  const q = new URLSearchParams(window.location.search);
+  if (value === null) q.delete(key); else q.set(key, value);
+  try { window.history.replaceState(null, "", `${window.location.pathname}?${q}`); } catch { /* the address keeps the last value it took */ }
+}
+
+/* Finance > Profit and loss: one month from gross sales to net profit, beside the month before; the months side by side; and the orders of a month. */
 export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeId: string; storeName: string | null | undefined; demo: boolean; role: string | null | undefined }) {
-  const asked = useSearchParams().get("month");
+  const params = useSearchParams(), asked = params.get("month"), askedView = params.get("view");
+  const [wanted, setView] = useState<View>(VIEWS.some(([id]) => id === askedView) ? (askedView as View) : "statement");
   const [month, setMonth] = useState<string | null>(isMonth(asked) ? asked : null);
   const [line, setLine] = useState<PnlLine | null>(null);
   const [limits, setLimits] = useState<{ first: string | null; last: string | null }>({ first: null, last: null });
@@ -60,13 +72,22 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
   const close = useCallback(() => setLine(null), []);
   const p = read.data, shown = month ?? p?.month ?? null;
   const choose = (m: string | null) => {
-    const next = m === limits.last ? null : m, q = new URLSearchParams(window.location.search);
+    const next = m === limits.last ? null : m;
     setMonth(next);
-    if (next === null) q.delete("month"); else q.set("month", next);
-    try { window.history.replaceState(null, "", `${window.location.pathname}?${q}`); } catch { /* the address keeps the last month it took */ }
+    remember("month", next);
   };
+  // A server without the two other views answers 404 for them; then only the statement is here.
+  const probe = useRead(async () => (limits.last ? getPnlMonths(storeId, limits.last, demo) : null), `${storeId}:${limits.last ?? ""}`, 0);
+  const has = probe.status !== 404 && Boolean(probe.data || probe.error), settled = probe.status === 404 || has;
+  const view: View = has ? wanted : "statement";
+  const look = (v: View) => { setView(v); setLine(null); remember("view", v === "statement" ? null : v); };
   return (
     <div className="mx-stack mx-exp mx-pl" data-testid="profit-and-loss" aria-busy={read.loading}>
+      {has ? <div className="mx-segmented mx-pl-views" role="group" aria-label="View">{VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => look(id)}>{label}</button>)}</div> : null}
+      {view === "months" && limits.last ? <OverTime storeId={storeId} demo={demo} current={limits.last} openMonth={(m) => { choose(m); look("statement"); }} />
+        : view === "orders" && limits.last && shown ? <MonthOrders storeId={storeId} demo={demo} month={shown} first={limits.first} current={limits.last} canExport={can(role, "exportData")} choose={choose} />
+        // Opened on another view: wait to know whether it is there before showing the statement in its place.
+        : wanted !== "statement" && !settled && !read.error ? <Card title="Profit and loss"><LoadingState lines={8} /></Card> : (<>
       <div className="mx-exp-top mx-pl-controls">
         {shown ? <MonthPicker month={shown} current={limits.last} first={limits.first} last={limits.last} choose={choose} /> : <span />}
         {p ? <div className="mx-row">{can(role, "exportData") && !demo ? <Csv storeId={storeId} month={p.month} /> : null}<Button onClick={() => window.print()}>Print</Button></div> : null}
@@ -81,6 +102,7 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
           <Card title={p.complete ? monthName(p.month) : `${monthName(p.month)}, so far`} money>
             <div className="mx-table-wrap mx-pl-wrap"><Statement p={p} open={setLine} /></div>
           </Card>
+          {has ? <div><Button variant="ghost" onClick={() => look("orders")}>See the orders of {monthName(p.month)}</Button></div> : null}
           <div className="mx-pl-notes" data-testid="pnl-notes">
             {p.complete ? null : <p className="mx-note">This month is not over. It counts {rangeText(p.range)}, and today is only part of a day. It stands beside the same days of the month before.</p>}
             {p.complete ? null : <p className="mx-note">Expenses here count the days up to today. The Expenses page shows the cost of the whole month, so the two are the same once the month is over.</p>}
@@ -90,8 +112,9 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
           </div>
         </>
       )}
+      </>)}
       <Drawer open={line !== null} onClose={close} title={line?.label ?? ""}>
-        {line && p ? <div className="mx-exp"><Detail key={line.key} storeId={storeId} line={line} month={p.month} demo={demo} near={p.range.to} /></div> : null}
+        {line && p ? <div className="mx-exp"><Detail key={line.key} storeId={storeId} line={line} month={p.month} demo={demo} near={p.range.to} />{has && FROM_ORDERS.has(line.key) ? <Button variant="ghost" onClick={() => look("orders")}>See these orders</Button> : null}</div> : null}
       </Drawer>
     </div>
   );

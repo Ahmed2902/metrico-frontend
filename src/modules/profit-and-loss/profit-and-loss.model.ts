@@ -97,6 +97,12 @@ export const ordersText = ({ counted, cancelled, otherCurrency }: ProfitAndLoss[
   const out = [cancelled > 0 ? n(cancelled, "cancelled") : "", otherCurrency > 0 ? n(otherCurrency, "in another currency") : ""].filter(Boolean);
   return `${n(counted, counted === 1 ? "order" : "orders")} counted.${out.length ? ` Left out: ${out.join(" and ")}.` : ""}`;
 };
+/** "Feb 2026", for a column. */
+export const shortMonth = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+export const shareText = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
+export const ORDER_AMOUNT_LABEL = { grossSales: "Gross sales", discounts: "Discounts", refunds: "Refunds", taxInPrices: "VAT in prices", netSales: "Net sales", productCosts: "Product costs", shippingCharged: "Shipping paid", shippingCost: "Shipping cost", paymentFees: "Payment fees", otherOrderCosts: "Other costs", profit: "Profit of the order" } as const;
+/** Lines that are added up order by order, so the orders behind them can be listed. */
+export const FROM_ORDERS = new Set(["grossSales", "discounts", "refunds", "taxInPrices", "netSales", "productCosts", "shippingCharged", "shippingCost", "paymentFees", "otherOrderCosts"]);
 /** What a detail is split by. Unknown splits get a plain heading. */
 const BY: Record<string, string> = { day: "Day", source: "Where it comes from", category: "Category", expense: "Expense", cost: "What it is", kind: "Kind of fee" };
 export const byText = (by: string) => (Object.hasOwn(BY, by.toLowerCase()) ? BY[by.toLowerCase()]! : "Part");
