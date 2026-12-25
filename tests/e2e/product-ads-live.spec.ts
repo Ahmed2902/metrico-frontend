@@ -101,3 +101,13 @@ test("a failed load shows the server's message with a retry", async ({ page }) =
   await page.getByLabel("Ad spend by product").getByRole("button", { name: "Try again" }).click();
   await expect(page.getByLabel("Ad spend by product").getByRole("row", { name: /Linen shirt/ })).toBeVisible();
 });
+
+test("an unknown contribution says why: unread order lines or a rebuild, not always a missing cost", async ({ page }) => {
+  const why = (id: string, title: string, code: string) => { const i = item(id, title, { before: null, after: null }); return { ...i, current: { ...i.current, commerce: { ...i.current.commerce, netProductRevenue: null, unknownReasons: { contributionBeforeAds: code }, unknownRevenueLines: 1 }, intelligence: { ...i.current.intelligence, unknownReasons: { contributionAfterAds: code } } } }; };
+  await openProducts(page, () => ({ json: list(reconciliation(), [why("p1", "Linen shirt", "UNREADABLE_LINES"), why("p2", "Wool scarf", "RECALCULATING"), why("p3", "Silk scarf", "MISSING_COST")]) }));
+  const rows = page.getByTestId("product-ads-live").getByRole("table").locator("tbody tr");
+  await expect(rows.filter({ hasText: "Linen shirt" }).getByText("Order lines not readable")).toHaveCount(2);
+  await expect(rows.filter({ hasText: "Wool scarf" }).getByText("Being recalculated")).toHaveCount(2);
+  await expect(rows.filter({ hasText: "Wool scarf" })).not.toContainText("Add costs");
+  await expect(rows.filter({ hasText: "Silk scarf" })).toContainText("Add costs");
+});

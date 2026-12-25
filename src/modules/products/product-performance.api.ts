@@ -1,4 +1,5 @@
 import { api } from "@/shared/lib/api";
+import type { WithReasons } from "./unknown-reason";
 
 /* Product performance from the store's own cost model (backend 04.5, GET /v1/stores/:storeId/costs/returns/products): net revenue and cost of goods
    per product, units sold, refunded and restocked, and the return-loss totals. It is the same cost and refund pipeline the Money statement uses, so the
@@ -20,12 +21,15 @@ export type ProductPerformanceRow = {
   mixedCurrencies: boolean;
   /** The currency of this product's amounts: null when they are in more than one. Absent on a server that does not send it. */
   currency?: string | null;
-};
+} & WithReasons;
+/** Totals over every product. Amounts are null when products are in more than one currency. Absent on an older server. */
+export type PerformanceTotals = { netRevenue: number | null; netRevenueKnownSubtotal: number | null; unknownRevenueLines: number; netCogs: number | null; netCogsKnownSubtotal: number | null; unknownCostLines: number; currency: string | null; mixedCurrencies: boolean };
 export type ProductPerformance = {
   range: { from: string; to: string; timezone: string };
   basis: string;
   orders: number;
   products: ProductPerformanceRow[];
+  totals?: PerformanceTotals;
   returnLoss: { orders: number; recognisedTotal: number | null; pendingTotal: number | null; ordersIncomplete: number; ordersNotInspected: number; converted: false; currency?: string | null };
   unallocatedRefunds: number;
   truncated: boolean;

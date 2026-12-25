@@ -188,3 +188,37 @@ test("an old view link still opens the page and scrolls to its section", async (
   // It is the last section, so on a tall screen the page ends before it reaches the top: being on screen is what matters.
   await expect(page.locator("#products-ads")).toBeInViewport({ ratio: 0.5, timeout: 8000 });
 });
+
+test("each unknown sales figure says its reason, only a missing cost asks for a cost, and the total is the server's", async ({ page }) => {
+  const none = { netProductRevenue: null, productRevenue: null, cogs: null, contributionBeforeAds: null, marginPct: null };
+  const all = (code: string) => Object.fromEntries(Object.keys(none).map((k) => [k, code]));
+  const items = [
+    item("ok", "Linen shirt", ["SELLING"]),
+    item("cost", "Silk scarf", ["SELLING"], { current: metrics({ cogs: null, contributionBeforeAds: null, marginPct: null, unknownReasons: { cogs: "MISSING_COST", contributionBeforeAds: "MISSING_COST", marginPct: "MISSING_COST" }, unknownRevenueLines: 0 }) }),
+    item("lines", "Canvas tote", ["SELLING"], { current: metrics({ ...none, unknownReasons: all("UNREADABLE_LINES"), unknownRevenueLines: 3 }), breakEvenRoas: { value: null, reason: "UNREADABLE_LINES" } }),
+    item("again", "Wool scarf", ["SELLING"], { current: metrics({ cogs: null, contributionBeforeAds: null, marginPct: null, recalculating: true, unknownReasons: { cogs: "RECALCULATING", contributionBeforeAds: "RECALCULATING", marginPct: "RECALCULATING" }, unknownRevenueLines: 0 }), breakEvenRoas: { value: null, reason: "RECALCULATING" } }),
+  ];
+  // It sold nothing, so it says nothing about having a cost.
+  items.push(item("idle", "Rain coat", ["NO_SALES"], { current: metrics({ soldUnits: 0, netProductRevenue: 0, cogs: null, contributionBeforeAds: null, marginPct: null, unknownReasons: {} }) }));
+  let totals: Record<string, unknown> = { netProductRevenue: null, reason: "UNREADABLE_LINES", unknownRevenueLines: 3, recalculating: true };
+  const { explorer } = await open(page, { [`GET ${scope}/analytics/products/leaderboard`]: () => ({ json: { ...listFor(null), totals, items } }) });
+  const row = (name: string) => explorer.locator("tbody tr").filter({ hasText: name });
+  await expect(row("Silk scarf").getByRole("link", { name: "Add cost" })).toHaveCount(1);
+  await expect(row("Canvas tote")).toContainText("3 order lines not readable");
+  await expect(row("Canvas tote").getByRole("link", { name: "Add cost" })).toHaveCount(0);
+  // Cost, profit, margin and break-even.
+  await expect(row("Wool scarf").getByText("Being recalculated")).toHaveCount(4);
+  await expect(row("Wool scarf").getByRole("link", { name: "Add cost" })).toHaveCount(0);
+  await expect(explorer).not.toContainText(/UNREADABLE|RECALCULATING|MISSING_COST|NaN|USD 0\b/);
+  const net = page.getByTestId("products-net-sales"), top = page.getByTestId("products-top");
+  await expect(net).toContainText("Unknown");
+  await expect(net).toContainText("3 order lines could not be read, so this is not known.");
+  // Only the shirt and the silk scarf can be judged: the other two are not "without a cost".
+  await expect(net).toContainText("1 of 2 products have a cost");
+  await expect(top.getByRole("listitem").filter({ hasText: "Canvas tote" })).toContainText("Unknown");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  // The whole filter, not the sum of the rows on screen.
+  totals = { netProductRevenue: 98_765, reason: null, unknownRevenueLines: 0, recalculating: false };
+  await page.reload();
+  await expect(net).toContainText("USD 98,765");
+});

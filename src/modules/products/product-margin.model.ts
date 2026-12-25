@@ -1,5 +1,6 @@
-import { amountText, money, type Amount, type PerformanceRow } from "./product-performance.model";
+import { amountText, contributionReason, money, type Amount, type PerformanceRow } from "./product-performance.model";
 import type { LeaderboardItem } from "./demo-products.api";
+import { fixedByCost, reasonText } from "./unknown-reason";
 
 /* Profit and margin per product. Pure functions. A margin needs a known contribution and a known, positive net revenue: otherwise it is Unknown, never 0, and the
    product is grouped with the other Unknown ones instead of being mixed into the sorted list. */
@@ -71,10 +72,11 @@ const SET_COST_HREF = "/app/settings?tab=costs";
 export function breakdownOf(r: PerformanceRow, adSpend: number | null, currency: string): BreakdownLine[] {
   const cur = r.currency ?? currency;
   const revenue = r.revenue, cogs = r.cogs, contribution = r.contribution;
+  const why = contributionReason(r), cogsWhy = r.why?.cogs ?? "MISSING_COST";
   const lines: BreakdownLine[] = [
-    { key: "revenue", label: "Net revenue", sign: "+", state: stateOf(revenue), value: revenue.kind === "unknown" ? null : revenue.value, text: amountText(revenue, cur), note: r.mixedCurrencies ? "Orders in more than one currency are not added." : revenue.kind === "known" ? "After discounts and refunds, before tax and customer-paid shipping." : "Some order lines have no amount.", fixHref: null },
-    { key: "cogs", label: "Product cost", sign: "−", state: stateOf(cogs), value: cogs.kind === "unknown" ? null : cogs.value, text: amountText(cogs, cur), note: cogs.kind === "known" ? null : "Some units sold have no cost. Add the product cost.", fixHref: cogs.kind === "known" ? null : SET_COST_HREF },
-    { key: "contribution", label: "Contribution before ads", sign: "=", state: stateOf(contribution), value: contribution.kind === "unknown" ? null : contribution.value, text: amountText(contribution, cur), note: contribution.kind === "known" ? null : "Unknown until revenue and every unit's cost are known.", fixHref: contribution.kind === "known" ? null : SET_COST_HREF },
+    { key: "revenue", label: "Net revenue", sign: "+", state: stateOf(revenue), value: revenue.kind === "unknown" ? null : revenue.value, text: amountText(revenue, cur), note: r.mixedCurrencies ? "Orders in more than one currency are not added." : revenue.kind === "known" ? "After discounts and refunds, before tax and customer-paid shipping." : reasonText(r.why?.revenue ?? "UNREADABLE_LINES", r.unknownRevenueLines), fixHref: null },
+    { key: "cogs", label: "Product cost", sign: "−", state: stateOf(cogs), value: cogs.kind === "unknown" ? null : cogs.value, text: amountText(cogs, cur), note: cogs.kind === "known" ? null : cogsWhy === "MISSING_COST" ? "Some units sold have no cost. Add the product cost." : reasonText(cogsWhy, r.unknownRevenueLines), fixHref: cogs.kind !== "known" && fixedByCost(cogsWhy) ? SET_COST_HREF : null },
+    { key: "contribution", label: "Contribution before ads", sign: "=", state: stateOf(contribution), value: contribution.kind === "unknown" ? null : contribution.value, text: amountText(contribution, cur), note: contribution.kind === "known" ? null : why === "RECALCULATING" ? reasonText(why) : "Unknown until revenue and every unit's cost are known.", fixHref: fixedByCost(why) ? SET_COST_HREF : null },
   ];
   const known = contribution.kind === "known" && adSpend !== null;
   lines.push({ key: "adSpend", label: "Ad spend mapped to it", sign: "−", state: adSpend === null ? "UNKNOWN" : "KNOWN", value: adSpend, text: adSpend === null ? "Unknown" : money(adSpend, cur), note: adSpend === null ? "Not known for this product: ads with no single-product mapping are never spread across products." : null, fixHref: null });
@@ -104,5 +106,6 @@ export function rowFromLeaderboard(item: LeaderboardItem, currency: string): Per
     unitsSold: c.soldUnits, unitsRefunded: c.refundedUnits, netUnits: c.netUnits,
     revenue: amount(c.netProductRevenue), cogs: amount(c.cogs), contribution: amount(c.contributionBeforeAds),
     mixedCurrencies: false, currency, returnRate: c.soldUnits > 0 ? c.refundedUnits / c.soldUnits : null, marginPct: c.marginPct,
+    why: { revenue: c.unknownReasons?.netProductRevenue, cogs: c.unknownReasons?.cogs, contribution: c.unknownReasons?.contributionBeforeAds, margin: c.unknownReasons?.marginPct }, unknownRevenueLines: c.unknownRevenueLines,
   };
 }
