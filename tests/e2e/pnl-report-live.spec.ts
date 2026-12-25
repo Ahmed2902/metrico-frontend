@@ -29,6 +29,7 @@ test("a saved profit and loss reads like the page: Unknown totals first, the lin
   await expect(s.getByTestId("pnl-missing")).toContainText("3 sold units have no product cost.");
   await expect(s.locator('[data-line="productCosts"]')).toContainText("At least 33,400");
   await expect(s.locator('[data-line="netSales"]')).toContainText("86,000");
+  await expect(s).toContainText("412 orders counted. Left out: 9 cancelled.");
   // Read only: a saved report has no detail to open.
   await expect(s.locator("button.mx-link-button")).toHaveCount(0);
   await expect(s.getByRole("link", { name: "Add product costs" }).first()).toHaveAttribute("href", "/app/finance?tab=costs");
@@ -62,7 +63,9 @@ test("its schedule is monthly only", async ({ page }) => {
 test("with the switch off it cannot be chosen, and a role without money sees none of its figures", async ({ page }) => {
   await open(page, {}, { flag: false, role: "VIEWER" });
   await expect(page.getByLabel("New report type").locator("option[value='PROFIT_AND_LOSS']")).toHaveCount(0);
-  await page.getByRole("button", { name: "Profit and loss", exact: true }).click();
+  // Opened by its address: the first test covers the click.
+  await page.goto(`/app/reports?reportId=${ID}`);
+  await expect(page.getByTestId("report-panel")).toBeVisible();
   await expect(page.getByTestId("pnl-section")).toHaveCount(0);
   await expect(page.getByRole("dialog")).not.toContainText("86,000");
 });
@@ -82,7 +85,7 @@ test("a public link shows the statement with no path into the app, and fits a ph
 test("inside the app on a phone the saved statement fits too", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await open(page);
-  await page.getByRole("button", { name: "Profit and loss", exact: true }).click();
+  await page.goto(`/app/reports?reportId=${ID}`);
   const wrap = page.getByTestId("pnl-section").locator(".mx-pl-wrap");
   await expect(wrap).toContainText("86,000");
   expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
