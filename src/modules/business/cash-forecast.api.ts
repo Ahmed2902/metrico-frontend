@@ -5,11 +5,12 @@ import { api } from "@/shared/lib/api";
 export type CashSettings = { codPayoutDelayDays: number | null; cardPayoutDelayDays: number | null; lowCashLevel: number | null };
 export type CashState = "OK" | "BELOW_LEVEL" | "BELOW_ZERO" | "UNKNOWN";
 export type StockPayment = { purchaseId: string | null; supplierName: string | null; label: string; dueDate: string; amount: number; suggested: boolean };
+export type ExpensePayment = { expenseId: string; name: string; kind: "EXPENSE" | "CASH_ONLY"; dueDate: string; amount: number | null; status: "LATE" | "DUE_SOON" | "UPCOMING" | "PAID" | "SKIPPED" };
 export type CashWeek = {
   from: string; to: string; opening: number | null; closing: number | null;
   in: { cod: number | null; card: number | null; total: number | null };
-  out: { adSpend: number | null; stock: number | null; shippingAndFees: number | null; refunds: number | null; fixedCosts: number | null; oneOffs: number | null; total: number | null };
-  net: number | null; stockPayments: StockPayment[];
+  out: { adSpend: number | null; stock: number | null; shippingAndFees: number | null; refunds: number | null; fixedCosts: number | null; oneOffs: number | null; /** Loan repayments and money the owner takes out. Only on a store with Expenses. */ cashOnly?: number | null; total: number | null };
+  net: number | null; stockPayments: StockPayment[]; /** Payments from the Expenses tab. Only on a store with Expenses. */ expensePayments?: ExpensePayment[];
 };
 export type MissingItem = { key: string; text: string; fixPath: string | null };
 export type CashForecast = {

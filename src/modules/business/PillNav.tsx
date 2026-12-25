@@ -14,7 +14,7 @@ export function PillNav({ base, tabs, active, label }: { base: string; tabs: rea
     const next = new URLSearchParams(params.toString());
     if (id === tabs[0]!.id) next.delete("tab"); else next.set("tab", id);
     // Panels keep their own state in the URL; it does not carry over to another tab.
-    for (const k of ["productId", "productSource", "orderId", "shipmentId", "sessionId", "suggested", "adSpend"]) next.delete(k);
+    for (const k of ["productId", "productSource", "orderId", "shipmentId", "sessionId", "suggested", "adSpend", "month"]) next.delete(k);
     return next.size ? `${base}?${next}` : base;
   };
   return (

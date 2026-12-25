@@ -60,9 +60,9 @@ test("month health shows the three groups, the label and change, strongest and m
   await expect(page.getByTestId("health-main-risk")).toContainText("Margin");
 });
 
-test("Finance Entries lists the fixed costs and one-off expenses beside the money statement", async ({ page }) => {
+test("Finance Expenses lists the fixed costs and one-off expenses of a store without the new screen", async ({ page }) => {
   const costs = `${scope}/costs`;
-  await open(page, "/app/finance", {
+  await open(page, "/app/finance?tab=entries", {
     [`GET ${costs}/fixed`]: { json: { costs: [{ costKey: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Rent", category: "OPERATIONS", amount: 9000, currencyCode: "USD", startMonth: "2026-01", endMonth: null }] } },
     [`GET ${costs}/one-offs`]: { json: { expenses: [{ id: "oo1", name: "Photo shoot", category: "MARKETING", amount: 1200, currencyCode: "USD", incurredOn: "2026-12-02", voidedAt: null }] } },
   });

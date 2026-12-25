@@ -17,7 +17,7 @@ const emptyStatement = statement({
 });
 const emptyMoney = money({ orders: { total: 0, cancelled: 0, otherCurrency: 0, counted: 0 }, buckets: [], total: emptyStatement });
 
-for (const path of ["/app/business", "/app/finance?tab=entries", "/app/business?tab=delivery"]) {
+for (const path of ["/app/business", "/app/finance", "/app/finance?tab=entries", "/app/business?tab=delivery"]) {
   test(`a store with nothing imported yet shows Unknown, never a made-up number (${path})`, async ({ page }) => {
     await setupApproved(page, {
       "GET /v1/stores": { json: { stores: [{ ...testStore, role: "OWNER", currencyCode: "USD" }] } },
