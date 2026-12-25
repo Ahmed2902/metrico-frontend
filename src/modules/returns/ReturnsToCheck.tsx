@@ -17,7 +17,7 @@ import "./returns.css";
 const LIMIT = 25;
 const blank = (): CostDraft => ({ component: "RETURN_SHIPPING", amount: "", reference: "" });
 
-function CostForm({ storeId, order, onSaved, onCancel }: { storeId: string; order: OpenReturn; onSaved: (text: string) => void; onCancel: () => void }) {
+function CostForm({ storeId, order, locked, track, onSaved, onCancel }: { storeId: string; order: OpenReturn; locked: boolean; track: Track; onSaved: (text: string) => void; onCancel: () => void }) {
   const [draft, setDraft] = useState(blank), save = useSave();
   // One id for this form: sent twice, the server still counts the cost once.
   const id = useRef<string>(crypto.randomUUID());
@@ -25,7 +25,7 @@ function CostForm({ storeId, order, onSaved, onCancel }: { storeId: string; orde
   async function submit() {
     const built = buildCost(draft, id.current);
     if ("errors" in built) { save.setErrors(built.errors); return; }
-    await save.run(() => addReturnCost(storeId, order.orderId, built.value), () => onSaved(`${exactAmount(built.value.amount, order.currency)} for "${COST_KINDS.find((k) => k.id === built.value.component)!.label}" is added.`));
+    await save.run(() => track(() => addReturnCost(storeId, order.orderId, built.value)), () => onSaved(`${exactAmount(built.value.amount, order.currency)} for "${COST_KINDS.find((k) => k.id === built.value.component)!.label}" is added.`));
   }
   return (
     <form className="mx-exp-inline" aria-label={`Cost of the return of ${order.name}`} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
@@ -36,16 +36,18 @@ function CostForm({ storeId, order, onSaved, onCancel }: { storeId: string; orde
       </div>
       <p className="mx-note">It lowers the profit of today, the day you confirm it. The cost of the product itself is not part of this.</p>
       <FormErrors errors={save.errors} />
-      <div className="mx-row"><Button type="submit" variant="primary" disabled={save.busy}>{save.busy ? "Saving…" : "Add this cost"}</Button><Button variant="ghost" onClick={onCancel}>Cancel</Button></div>
+      <div className="mx-row"><Button type="submit" variant="primary" disabled={save.busy || locked}>{save.busy ? "Saving…" : "Add this cost"}</Button><Button variant="ghost" onClick={onCancel}>Cancel</Button></div>
     </form>
   );
 }
 
+/** Runs a save. While one runs the list of open orders is moving, so no page of it is asked for, and the other way round. */
+type Track = <T>(work: () => Promise<T>) => Promise<T>;
 type Done = { answer?: ReturnCondition; costs: string[] };
-function ReturnRow({ storeId, order, done, canEdit, onDone }: { storeId: string; order: OpenReturn; done: Done | undefined; canEdit: boolean; onDone: (d: Done) => void }) {
+function ReturnRow({ storeId, order, done, canEdit, locked, track, onDone }: { storeId: string; order: OpenReturn; /** More orders are being read. */ locked: boolean; track: Track; done: Done | undefined; canEdit: boolean; onDone: (d: Done) => void }) {
   const [adding, setAdding] = useState(false), save = useSave(), after = done?.answer ? afterText(done.answer, order) : null;
   const costs = done?.costs ?? [], label = `ret-${order.orderId}`;
-  const answer = (id: ReturnCondition) => save.run(() => putReturnInspection(storeId, order.orderId, { condition: id }), () => onDone({ answer: id, costs }));
+  const answer = (id: ReturnCondition) => save.run(() => track(() => putReturnInspection(storeId, order.orderId, { condition: id })), () => onDone({ answer: id, costs }));
   return (
     <li data-order={order.orderId} data-done={done ? "" : undefined}>
       <div className="mx-ret-top">
@@ -58,7 +60,7 @@ function ReturnRow({ storeId, order, done, canEdit, onDone }: { storeId: string;
           <div className="mx-ret-acts">
             <span className="mx-note" id={`${label}-q`}>What happened to {order.returnedUnits === 1 ? "the item" : "the items"}?</span>
             <div className="mx-row" role="group" aria-labelledby={`${label} ${label}-q`}>
-              {ANSWERS.map((a) => <Button key={a.id} variant={done?.answer === a.id ? "primary" : "secondary"} aria-pressed={done?.answer === a.id} disabled={save.busy} onClick={() => void answer(a.id)}>{a.label}</Button>)}
+              {ANSWERS.map((a) => <Button key={a.id} variant={done?.answer === a.id ? "primary" : "secondary"} aria-pressed={done?.answer === a.id} disabled={save.busy || locked} onClick={() => void answer(a.id)}>{a.label}</Button>)}
             </div>
           </div>
         ) : null}
@@ -68,7 +70,7 @@ function ReturnRow({ storeId, order, done, canEdit, onDone }: { storeId: string;
         {costs.map((c, n) => <p key={n}>{c}</p>)}
       </div>
       <FormErrors errors={save.errors} />
-      {!canEdit ? null : adding ? <CostForm storeId={storeId} order={order} onCancel={() => setAdding(false)} onSaved={(text) => { setAdding(false); onDone({ ...done, costs: [...costs, text] }); }} />
+      {!canEdit ? null : adding ? <CostForm storeId={storeId} order={order} locked={locked} track={track} onCancel={() => setAdding(false)} onSaved={(text) => { setAdding(false); onDone({ ...done, costs: [...costs, text] }); }} />
         : <button type="button" className="mx-link-button" onClick={() => setAdding(true)} aria-label={`${costs.length ? "Add another cost" : "Add what the return cost you"}, ${order.name}`}>{costs.length ? "Add another cost" : "Add what the return cost you (optional)"}</button>}
     </li>
   );
@@ -82,6 +84,8 @@ export function ReturnsToCheck({ storeId, role }: { storeId: string; role: strin
   const first = useRead(() => getOpenReturns(storeId, { ...range, limit: LIMIT }), `${storeId}:${month ?? "all"}`, 0);
   const [list, setList] = useState<{ orders: OpenReturn[]; hasMore: boolean }>({ orders: [], hasMore: false });
   const [done, setDone] = useState<Record<string, Done>>({});
+  const [saving, setSaving] = useState(0);
+  const track: Track = async (work) => { setSaving((n) => n + 1); try { return await work(); } finally { setSaving((n) => n - 1); } };
   const more = useSave(), canEdit = can(role, "editCosts");
   useEffect(() => { if (first.data) { setList({ orders: first.data.orders, hasMore: first.data.hasMore }); setDone({}); } }, [first.data]);
   const open = list.orders.filter((o) => !done[o.orderId]).length, answered = list.orders.length - open;
@@ -99,9 +103,9 @@ export function ReturnsToCheck({ storeId, role }: { storeId: string; role: strin
         <EmptyState title="No return needs an answer" description={month ? `Every returned order of ${monthName(month)} has an answer.` : "When a customer returns something, the order shows here."} />
       ) : (
         <Card title={left === 0 ? "Every return has an answer" : `${left.toLocaleString("en-US")} returned ${left === 1 ? "order needs" : "orders need"} an answer`}>
-          <ul className="mx-ret-list">{list.orders.map((o) => <ReturnRow key={o.orderId} storeId={storeId} order={o} canEdit={canEdit} done={done[o.orderId]} onDone={(d) => setDone((all) => ({ ...all, [o.orderId]: d }))} />)}</ul>
+          <ul className="mx-ret-list">{list.orders.map((o) => <ReturnRow key={o.orderId} storeId={storeId} order={o} canEdit={canEdit} locked={more.busy} track={track} done={done[o.orderId]} onDone={(d) => setDone((all) => ({ ...all, [o.orderId]: d }))} />)}</ul>
           <FormErrors errors={more.errors} />
-          {list.hasMore ? <div className="mx-ret-more"><Button disabled={more.busy} onClick={() => void showMore()}>{more.busy ? "Loading…" : "Show more"}</Button></div> : null}
+          {list.hasMore ? <div className="mx-ret-more"><Button disabled={more.busy || saving > 0} onClick={() => void showMore()}>{more.busy ? "Loading…" : "Show more"}</Button></div> : null}
         </Card>
       )}
       <p className="mx-note">Your answer changes the numbers in Metrico only. It does not change your stock in Shopify.</p>
