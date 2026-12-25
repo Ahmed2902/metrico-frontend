@@ -120,7 +120,7 @@ export function ReturnsToCheck({ storeId, role }: { storeId: string; role: strin
   const track: Track = async (work) => { setSaving((n) => n + 1); try { return await work(); } finally { setSaving((n) => n - 1); } };
   const more = useSave(), canEdit = can(role, "editCosts");
   useEffect(() => { if (first.data) { setList({ orders: first.data.orders, hasMore: first.data.hasMore }); setDone({}); } }, [first.data]);
-  const open = list.orders.filter((o) => !done[o.orderId]).length, answered = list.orders.length - open;
+  const open = list.orders.filter((o) => !done[o.orderId]).length;
   const showMore = () => more.run(() => getOpenReturns(storeId, { ...range, limit: LIMIT, page: nextPage(open, LIMIT) }), (r) => setList((l) => ({ orders: addOrders(l.orders, r.orders), hasMore: r.hasMore })));
   // With the setting on the list also holds orders it counts, which need no answer.
   const bySetting = first.data?.counts?.bySetting ?? 0;
