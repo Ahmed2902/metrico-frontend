@@ -30,7 +30,7 @@ test('a partial total shows the known part as known so far and says what is miss
   const h = m.headline(t, fmt);
   assert.equal(h.kind, 'partial');
   assert.equal(h.text, 'EGP 61.25 known so far');
-  assert.match(h.caption, /cod fees, return loss/);
+  assert.match(h.caption, /COD fees, return loss/);
 });
 
 test('nothing delivered says so, and shows no figure', () => {

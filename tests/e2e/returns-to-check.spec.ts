@@ -201,6 +201,8 @@ test("the setting says what it does before it is switched on, and leaves its ord
   await row(page, "o1").getByRole("button", { name: "Lost" }).click();
   await expect(row(page, "o1").getByRole("status")).toContainText("Saved as lost.");
   await expect(page.getByRole("heading", { name: "1 returned order needs an answer" })).toBeVisible();
+  // Once answered it is no longer counted by the setting.
+  await expect(page.getByTestId("by-setting-count")).toHaveCount(0);
   await card.getByRole("button", { name: "Switch it off" }).click();
   await expect(card).toContainText("Off.");
   expect(s.puts).toEqual([{ backInStockUnlessLost: true }, { backInStockUnlessLost: false }]);

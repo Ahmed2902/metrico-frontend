@@ -13,7 +13,13 @@ export type Headline =
   | { kind: "partial"; text: string; caption: string }
   | { kind: "none"; text: string; caption: null };
 
-const missingText = (missing: CostComponentKey[]) => missing.map((k) => COMPONENT_LABEL[k].toLowerCase()).join(", ");
+const missingText = (missing: CostComponentKey[]) => missing.map((k) => COMPONENT_LABEL[k].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join(", ");
+
+/** When several rows of a table lack the same costs, that list is said once under the table and not in every row. Null when the rows differ. */
+export function sharedGap(rows: { partial: boolean; missing: string | null }[]): string | null {
+  const gaps = rows.filter((r) => r.partial && r.missing).map((r) => r.missing);
+  return gaps.length > 1 && new Set(gaps).size === 1 ? gaps[0]! : null;
+}
 
 /** The one figure: the value when everything is known, the known part when something is missing, and a plain sentence when nothing was delivered. */
 export function headline(t: CostTotals, fmt: (n: number) => string): Headline {
