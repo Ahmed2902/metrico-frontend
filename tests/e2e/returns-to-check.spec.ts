@@ -86,6 +86,23 @@ test("show more never skips an order after some were answered", async ({ page })
   await expect(page.getByRole("heading", { name: "37 returned orders need an answer" })).toBeVisible();
 });
 
+test("no more orders are asked for while an answer is being saved, and no answer while they are read", async ({ page }) => {
+  const s = server(Array.from({ length: 40 }, (_, i) => order(i + 1))), save = s.routes[`PUT ${at}/orders/o1/inspection`] as (r: Request) => unknown, list = s.routes[`GET ${at}/open`] as (r: Request) => unknown;
+  let saved = () => {}, read = () => {};
+  const saving = new Promise<void>((done) => { saved = done; }), reading = new Promise<void>((done) => { read = done; });
+  await open(page, s, { routes: { [`PUT ${at}/orders/o1/inspection`]: async (r: Request) => { await saving; return save(r); }, [`GET ${at}/open`]: async (r: Request) => { if (new URL(r.url()).searchParams.get("page")) await reading; return list(r); } } });
+  const more = page.getByRole("button", { name: /Show more|Loading/ });
+  await row(page, "o1").getByRole("button", { name: "Lost" }).click();
+  await expect(more).toBeDisabled();
+  saved();
+  await expect(more).toBeEnabled();
+  await more.click();
+  await expect(row(page, "o2").getByRole("button", { name: "Lost" })).toBeDisabled();
+  read();
+  await expect(row(page, "o2").getByRole("button", { name: "Lost" })).toBeEnabled();
+  await expect(page.locator("[data-order]")).toHaveCount(26);
+});
+
 test("a link for one month shows that month, with a way to all of them", async ({ page }) => {
   const s = server([]);
   await open(page, s, { path: `${URL_}&month=2026-02` });
