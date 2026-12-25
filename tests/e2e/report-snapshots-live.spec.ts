@@ -361,3 +361,11 @@ test("the public review page shows the why lines too", async ({ page }) => {
   await publicPage(page, () => ({ json: publicReport({ report: { ...publicReport().report, title: "Weekly review", type: "WEEKLY_REVIEW" }, content: { review: okReview } }) }));
   await expect(page.getByTestId("public-report").getByTestId("review-why")).toContainText("Ad spend fell");
 });
+
+test("the report panel covers the screen, not a box inside the page", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: snapshot(R1) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "OWNER", `/app/reports?reportId=${R1}`);
+  await expect(page.getByTestId("report-panel")).toBeVisible();
+  const size = page.viewportSize()!;
+  await expect.poll(async () => { const b = (await page.getByRole("dialog").boundingBox())!; return { top: Math.round(b.y), bottom: Math.round(b.y + b.height), right: Math.round(b.x + b.width), inside: b.x >= 0 }; })
+    .toEqual({ top: 0, bottom: size.height, right: size.width, inside: true });
+});

@@ -8,7 +8,7 @@ import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { guardMoney } from "@/shared/lib/money-access";
 import { LineIcon, type LineIconName } from "@/shared/design-system/kit";
 import type { CostPerOrderResponse } from "../cost-per-order.api";
-import { changeLine, componentRows, groupRows, headline, moneyText } from "../cost-per-order.model";
+import { changeLine, componentRows, groupRows, sharedGap, headline, moneyText } from "../cost-per-order.model";
 
 /* Cost per delivered order: the same costs the Money statement adds up, divided by the orders that were delivered, so parcels that came back make the delivered ones
    dearer. The card shows what the server worked out and never works anything out itself. A value that is not fully known shows the known part as "known so far", with what is
@@ -81,6 +81,7 @@ function GroupTable({ title, rows, testId }: { title: string; rows: ReturnType<t
   if (rows.length === 0) return null;
   const top = Math.max(0, ...rows.map((r) => r.value ?? 0));
   const icon = title === "By region" ? "pin" as const : "bag" as const;
+  const shared = sharedGap(rows);
   return (
     <div className="mx-table-wrap">
       <table className="mx-table" data-testid={testId}>
@@ -91,11 +92,12 @@ function GroupTable({ title, rows, testId }: { title: string; rows: ReturnType<t
             <tr key={r.key} data-group={r.key}>
               <th scope="row"><span aria-hidden="true" className="mx-rowicon"><LineIcon name={icon} size={15} /></span> {r.label}{r.fewOrders ? <> <Badge tone="neutral">Few orders</Badge></> : null}</th>
               <td data-align="end">{r.delivered}</td>
-              <td data-align="end">{r.none ? <span className="mx-unknown" data-value-state="unknown">{r.figure}</span> : <Bar value={r.value} max={top} color="var(--mx-chart-1)">{r.figure}</Bar>}{r.partial && r.missing ? <span className="mx-note" style={{ display: "block", textTransform: "none" }}>Not counted yet: {r.missing}</span> : null}</td>
+              <td data-align="end">{r.none ? <span className="mx-unknown" data-value-state="unknown">{r.figure}</span> : <Bar value={r.value} max={top} color="var(--mx-chart-1)">{r.figure}</Bar>}{r.partial && r.missing && !shared ? <span className="mx-note" style={{ display: "block", textTransform: "none" }}>Not counted yet: {r.missing}</span> : null}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {shared ? <p className="mx-note" style={{ margin: "8px 14px" }} data-testid={`${testId}-gap`}>Not counted yet in the figures marked &ldquo;known so far&rdquo;: {shared}.</p> : null}
     </div>
   );
 }

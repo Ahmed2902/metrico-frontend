@@ -161,3 +161,59 @@ for (const known of [true, false]) test(`Money ${known ? "says nothing while eve
   await note.getByRole("link", { name: "Check these returns" }).click();
   await expect(row(page, "o1")).toBeVisible();
 });
+
+/* The setting: what is said before it is switched on, what it leaves to answer, and the orders it counts. */
+const setting = (on: boolean) => ({ backInStockUnlessLost: on, updatedAt: on ? "2026-12-25T10:00:00Z" : null });
+function withSetting() {
+  let on = false;
+  const puts: unknown[] = [];
+  const base = server([order(1), order(2)]);
+  const list = () => (on ? [{ ...order(2), state: "COURIER_FEE_NOT_KNOWN" }, { ...order(1), state: "BY_SETTING" }] : [{ ...order(1), state: "NOT_CHECKED" }, { ...order(2), state: "NOT_CHECKED" }]);
+  Object.assign(base.routes, {
+    [`GET ${at}/open`]: () => ({ json: { total: 2, page: 1, limit: 25, hasMore: false, counts: on ? { unknown: 1, bySetting: 1 } : { unknown: 2, bySetting: 0 }, orders: list() } }),
+    [`GET ${at}/setting`]: () => ({ json: setting(on) }),
+    [`PUT ${at}/setting`]: (r: Request) => { puts.push(r.postDataJSON()); on = (r.postDataJSON() as { backInStockUnlessLost: boolean }).backInStockUnlessLost; return { json: setting(on) }; },
+  });
+  return { ...base, puts };
+}
+
+test("the setting says what it does before it is switched on, and leaves its orders to be marked as lost", async ({ page }) => {
+  const s = withSetting();
+  await open(page, s);
+  const card = page.getByTestId("return-setting");
+  await expect(card).toContainText("Off. Every return waits for your answer.");
+  await expect(page.getByRole("heading", { name: "2 returned orders need an answer" })).toBeVisible();
+  await card.getByRole("button", { name: "Switch it on…" }).click();
+  const before = page.getByRole("group", { name: "Before you switch this on" });
+  await expect(before.getByRole("listitem")).toHaveCount(4);
+  await expect(before).toContainText("every month, past ones too");
+  await expect(before).toContainText("does not bring back product cost");
+  await before.getByRole("button", { name: "Cancel" }).click();
+  expect(s.puts).toEqual([]);
+  await card.getByRole("button", { name: "Switch it on…" }).click();
+  await page.getByRole("button", { name: "Switch it on", exact: true }).click();
+  await expect(card).toContainText("On. A return you have not answered counts as back in stock");
+  await expect(page.getByRole("heading", { name: "1 returned order needs an answer" })).toBeVisible();
+  await expect(page.getByTestId("by-setting-count")).toHaveText("1 order counts as back in stock by your setting.");
+  await expect(row(page, "o1").getByTestId("row-state")).toContainText("by your setting. Not checked by anyone.");
+  await expect(row(page, "o2").getByTestId("row-state")).toContainText("so it waits for your answer");
+  // An order the setting counts can still be marked as lost, and does not change how many need an answer.
+  await row(page, "o1").getByRole("button", { name: "Lost" }).click();
+  await expect(row(page, "o1").getByRole("status")).toContainText("Saved as lost.");
+  await expect(page.getByRole("heading", { name: "1 returned order needs an answer" })).toBeVisible();
+  // Once answered it is no longer counted by the setting.
+  await expect(page.getByTestId("by-setting-count")).toHaveCount(0);
+  await card.getByRole("button", { name: "Switch it off" }).click();
+  await expect(card).toContainText("Off.");
+  expect(s.puts).toEqual([{ backInStockUnlessLost: true }, { backInStockUnlessLost: false }]);
+});
+
+test("an analyst sees the setting and cannot change it; a server without it shows nothing", async ({ page }) => {
+  await open(page, withSetting(), { role: "ANALYST" });
+  await expect(page.getByTestId("return-setting")).toContainText("Only owners and admins can change this.");
+  await expect(page.getByTestId("return-setting").getByRole("button")).toHaveCount(0);
+  await page.unroute("**/*");
+  await open(page, server([order(1)]));
+  await expect(row(page, "o1")).toBeVisible();
+  await expect(page.getByTestId("return-setting")).toHaveCount(0);
+});
