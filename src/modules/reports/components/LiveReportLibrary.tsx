@@ -1,11 +1,14 @@
 "use client";
 
+import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
+import { PROFIT_AND_LOSS_FLAG } from "@/modules/shell/route-map";
+import { addMonths, isMonth, lastDay, monthOf } from "@/modules/expenses/expenses.model";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Badge, Button, Card, Drawer, EmptyState, LoadingState } from "@/shared/design-system";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { alreadyExistsId, blockedMissing, createReport, errorCode, getReadiness, listReports, type Missing, type Readiness, type ReportItem } from "../report-snapshots.api";
-import { COMPLETENESS, REASONS_BY_CODE, SEVERITY_TEXT, SOURCE_STATE, TYPE_HELP, TYPE_LABEL, defaultPeriod, periodText, readinessNote, sectionLabel, sourceLabel, typeLabel, validatePeriod, versionText } from "../report-snapshots.model";
+import { COMPLETENESS, MONTH_REPORT, REASONS_BY_CODE, SEVERITY_TEXT, SOURCE_STATE, TYPE_HELP, TYPE_LABEL, defaultPeriod, periodText, readinessNote, sectionLabel, sourceLabel, typeLabel, validatePeriod, versionText } from "../report-snapshots.model";
 import { ReportDetailPanel } from "./ReportDetailPanel";
 
 /* Stored reports: each is the finished numbers of one period and never changes. Making one first shows what it would hold and what is missing, so nothing
@@ -84,15 +87,19 @@ function CreateReport({ storeId, canManage, timeZone, onOpen }: { storeId: strin
   const today = storeToday(timeZone);
   const initial = defaultPeriod(today);
   const [type, setType] = useState("WEEKLY_BUSINESS_REVIEW");
-  const [from, setFrom] = useState(initial.from);
-  const [to, setTo] = useState(initial.to);
+  const [days, setDays] = useState(initial);
+  const lastMonth = addMonths(monthOf(today), -1);
+  const [month, setMonth] = useState(lastMonth);
+  const byMonth = type === MONTH_REPORT, withPnl = useStoreFlag(PROFIT_AND_LOSS_FLAG);
+  const { from, to } = byMonth ? (isMonth(month) ? { from: `${month}-01`, to: lastDay(month) } : { from: "", to: "" }) : days;
+  const setFrom = (v: string) => setDays((d) => ({ ...d, from: v })), setTo = (v: string) => setDays((d) => ({ ...d, to: v }));
   const [ready, setReady] = useState<Readiness | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [exists, setExists] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<Missing[]>([]);
 
-  const invalid = validatePeriod(from, to, today);
+  const invalid = byMonth && (!isMonth(month) || month > lastMonth) ? "Choose a month that is over." : validatePeriod(from, to, today);
   useEffect(() => {
     if (invalid) { setReady(null); return; }
     let cancelled = false;
@@ -120,10 +127,12 @@ function CreateReport({ storeId, canManage, timeZone, onOpen }: { storeId: strin
       <div className="mx-stack" data-testid="report-create">
         <div className="mx-row">
           <label className="mx-filter-field"><span>Report</span>
-            <select aria-label="New report type" value={type} onChange={(e) => setType(e.target.value)}>{Object.entries(TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <select aria-label="New report type" value={type} onChange={(e) => setType(e.target.value)}>{Object.entries(TYPE_LABEL).filter(([k]) => k !== MONTH_REPORT || withPnl).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           </label>
+          {byMonth ? <label className="mx-filter-field"><span>Month (a finished one)</span><input type="month" aria-label="Report month" value={month} max={lastMonth} onChange={(e) => setMonth(e.target.value)} /></label> : <>
           <label className="mx-filter-field"><span>From</span><input type="date" aria-label="Report from" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></label>
           <label className="mx-filter-field"><span>To (a finished day)</span><input type="date" aria-label="Report to" value={to} min={from} max={defaultPeriod(today).to} onChange={(e) => setTo(e.target.value)} /></label>
+          </>}
         </div>
         <p className="mx-note" style={{ margin: 0 }}>{TYPE_HELP[type]} Store time, {timeZone}.</p>
         {invalid ? <p role="alert" style={{ margin: 0 }} data-testid="report-period-error">{invalid}</p> : null}

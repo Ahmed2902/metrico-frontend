@@ -2,10 +2,10 @@ import type { Completeness, LinkStatus, Missing, ReportItem, Source, SourceState
 
 /* Words and checks for report snapshots and their links. Pure functions. A section that was not made is "Not included: <reason>", never 0. */
 
-export const TYPE_LABEL: Record<string, string> = { MONEY_SUMMARY: "Money summary", DELIVERY_SUMMARY: "Delivery summary", DAILY_BRIEF: "Daily brief", WEEKLY_REVIEW: "Weekly review", MONTHLY_REVIEW: "Monthly review", WEEKLY_BUSINESS_REVIEW: "Weekly business review" };
-export const TYPE_HELP: Record<string, string> = { WEEKLY_REVIEW: "The week (Sunday to Saturday) against the one before, products to watch, goals and decisions.", MONTHLY_REVIEW: "The month against the one before, with goals and decisions.", DAILY_BRIEF: "Yesterday at a glance, with what to watch.", MONEY_SUMMARY: "Revenue and orders for a period.", DELIVERY_SUMMARY: "Fulfilment and, with a courier, delivery outcomes.", WEEKLY_BUSINESS_REVIEW: "Money, delivery and data quality in one report." };
+export const TYPE_LABEL: Record<string, string> = { MONEY_SUMMARY: "Money summary", DELIVERY_SUMMARY: "Delivery summary", DAILY_BRIEF: "Daily brief", WEEKLY_REVIEW: "Weekly review", MONTHLY_REVIEW: "Monthly review", WEEKLY_BUSINESS_REVIEW: "Weekly business review", PROFIT_AND_LOSS: "Profit and loss" };
+export const TYPE_HELP: Record<string, string> = { WEEKLY_REVIEW: "The week (Sunday to Saturday) against the one before, products to watch, goals and decisions.", MONTHLY_REVIEW: "The month against the one before, with goals and decisions.", DAILY_BRIEF: "Yesterday at a glance, with what to watch.", MONEY_SUMMARY: "Revenue and orders for a period.", DELIVERY_SUMMARY: "Fulfilment and, with a courier, delivery outcomes.", WEEKLY_BUSINESS_REVIEW: "Money, delivery and data quality in one report.", PROFIT_AND_LOSS: "One finished month from gross sales to net profit, kept as it was on the day it was made." };
 export const typeLabel = (t: string) => TYPE_LABEL[t] ?? t.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-export const SECTION_LABEL: Record<string, string> = { commerce: "Money", fulfilment: "Fulfilment", courierOutcomes: "Courier outcomes", dataQuality: "Data quality" };
+export const SECTION_LABEL: Record<string, string> = { commerce: "Money", fulfilment: "Fulfilment", courierOutcomes: "Courier outcomes", dataQuality: "Data quality", profitAndLoss: "Profit and loss" };
 export const sectionLabel = (s: string) => SECTION_LABEL[s] ?? s;
 export const SECTION_ORDER = ["commerce", "fulfilment", "courierOutcomes", "dataQuality"] as const;
 
@@ -27,6 +27,9 @@ export function sectionStatus(content: Record<string, unknown>, missing: Pick<Mi
 
 export const periodText = (p: { from: string; to: string }) => (p.from === p.to ? p.from : `${p.from} to ${p.to}`);
 export const versionText = (r: Pick<ReportItem, "version" | "correctionReason">) => (r.version === 1 ? "Version 1" : `Version ${r.version}${r.correctionReason ? `, corrected: ${r.correctionReason}` : ""}`);
+
+/** A profit and loss is one whole month that is over. */
+export const MONTH_REPORT = "PROFIT_AND_LOSS";
 
 /** Completed days only: the latest day a report can end on is yesterday. Defaults to the last full week. */
 export function defaultPeriod(today: string): { from: string; to: string } {

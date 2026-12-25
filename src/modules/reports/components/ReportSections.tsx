@@ -11,6 +11,9 @@ import type { DataQuality } from "../data-quality.api";
 import { AREA_LABEL, SEVERITY, countText, moneyText, scoreText } from "../data-quality.model";
 import type { Missing, ReportContent } from "../report-snapshots.api";
 import { ReviewSections, hasReview } from "./ReviewSections";
+import { Result, Statement, ToFix } from "@/modules/profit-and-loss/Statement";
+import type { ProfitAndLoss } from "@/modules/profit-and-loss/profit-and-loss.api";
+import "@/modules/profit-and-loss/profit-and-loss.css";
 import { KvTable, ScoreBar, Tile, Tiles } from "./report-layout";
 import { SEVERITY_TEXT, sectionLabel, sectionStatus } from "../report-snapshots.model";
 
@@ -24,7 +27,7 @@ const Suppressed = ({ n }: { n: unknown }) => (typeof n === "number" && n > 0 ? 
 
 /* The sections of a stored report, as numbers in words. Used by the report panel and by the public page, so a shared report reads the same. A section that
    is not in the snapshot is "Not included: <reason>"; a missing number is Unknown. Nothing here is recomputed: it is what was stored. */
-export function ReportSections({ content, missing }: { content: ReportContent; missing: Pick<Missing, "section" | "reason" | "severity">[] }) {
+export function ReportSections({ content, missing, links = true }: { content: ReportContent; missing: Pick<Missing, "section" | "reason" | "severity">[]; /** Off on a public link: no paths into the app. */ links?: boolean }) {
   if (hasReview(content)) return <ReviewSections review={content.review} />;
   const status = sectionStatus(content as Record<string, unknown>, missing);
   return (
@@ -36,12 +39,25 @@ export function ReportSections({ content, missing }: { content: ReportContent; m
             : !s.present ? <p style={{ margin: 0 }} data-testid={`not-included-${s.name}`}><Badge tone="warning">Not included</Badge> {s.reason ?? "This section is not in the report."} <span className="mx-note">It is not shown as 0.</span></p>
             : s.name === "commerce" ? <MoneyGate title="Money" what="Revenue, orders and the revenue by state for the period."><Commerce data={content.commerce as BusinessPerformance} /></MoneyGate>
             : s.name === "fulfilment" ? <Fulfilment data={content.fulfilment as DeliveryOverview["shopify"]} />
+            : s.name === "profitAndLoss" ? <MoneyGate title="Profit and loss" what="Sales, costs and net profit of the month."><Pnl data={content.profitAndLoss as ProfitAndLoss} links={links} /></MoneyGate>
             : s.name === "courierOutcomes" ? <Courier data={content.courierOutcomes as DeliveryOverview["courier"]} />
             : s.name === "dataQuality" ? <Quality data={content.dataQuality as DataQuality} />
             : <p className="mx-note" style={{ margin: 0 }}>This section has no view in this version of the app.</p>}
           {s.present && missing.some((m) => m.section === s.name && m.severity === "DISCLOSED") ? <p className="mx-note" style={{ margin: 0 }}><Badge tone="info">{SEVERITY_TEXT.DISCLOSED}</Badge> {missing.find((m) => m.section === s.name && m.severity === "DISCLOSED")!.reason}</p> : null}
         </section>
       ))}
+    </div>
+  );
+}
+
+function Pnl({ data, links }: { data: ProfitAndLoss; links: boolean }) {
+  if (!Array.isArray(data?.lines)) return <p className="mx-note" style={{ margin: 0 }}>This section has no view in this version of the app.</p>;
+  return (
+    <div className="mx-stack mx-pl" data-testid="pnl-section">
+      <Result p={data} />
+      <ToFix p={data} links={links} />
+      <div className="mx-table-wrap mx-pl-wrap"><Statement p={data} links={links} /></div>
+      {data.revenue?.assumed && data.revenue.note ? <p className="mx-note" style={{ margin: 0 }}>{data.revenue.note}</p> : null}
     </div>
   );
 }

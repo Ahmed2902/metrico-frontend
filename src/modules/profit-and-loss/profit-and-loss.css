@@ -35,18 +35,19 @@ html body .mx-pl .mx-pl-table tr[data-kind="TOTAL"] { background: var(--mx-surfa
 @media (max-width: 720px) {
   .mx-pl-controls > .mx-row { inline-size: 100%; }
   .mx-pl-controls > .mx-row > .mx-button { flex: 1; }
-  .mx-pl-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-  html body .stride-workspace .mx-pl-wrap .mx-pl-table { display: block; inline-size: 100%; min-inline-size: 0; }
+  html body .mx-pl .mx-pl-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  html body .mx-pl .mx-pl-table th { white-space: normal; }
+  html body :is(.stride-workspace, .mx-public) .mx-pl-wrap .mx-pl-table { display: block; inline-size: 100%; min-inline-size: 0; }
   .mx-pl-table tbody { display: block; }
-  html body .stride-workspace .mx-pl-table tr[data-line] { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); gap: 0 12px; block-size: auto; padding: 8px 14px 10px; border-block-end: 1px solid var(--mx-border); }
-  html body .stride-workspace .mx-pl-table tr[data-line] > * { block-size: auto; min-block-size: 0; min-inline-size: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
-  html body .stride-workspace .mx-pl-table tr[data-line] > td[data-col="now"] { min-block-size: 28px; align-content: center; align-self: start; }
+  html body :is(.stride-workspace, .mx-public) .mx-pl-table tr[data-line] { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); gap: 0 12px; block-size: auto; padding: 8px 14px 10px; border-block-end: 1px solid var(--mx-border); }
+  html body :is(.stride-workspace, .mx-public) .mx-pl-table tr[data-line] > * { block-size: auto; min-block-size: 0; min-inline-size: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+  html body :is(.stride-workspace, .mx-public) .mx-pl-table tr[data-line] > td[data-col="now"] { min-block-size: 28px; align-content: center; align-self: start; }
   .mx-pl-name { align-items: center; min-block-size: 28px; }
   /* The whole 44px still answers a finger; it does not push the rows apart. */
   .mx-pl .mx-pl-name .mx-link-button { margin-block: -12px; padding-block: 12px; }
   .mx-pl-table tr:is(.mx-pl-section, .mx-pl-category), .mx-pl-table :is(.mx-pl-section, .mx-pl-category) > th { display: block; }
-  html body .stride-workspace .mx-pl-table tr[data-line] > td:is([data-col="before"], [data-col="change"]) { font-size: var(--mx-text-sm); font-weight: 400; }
-  html body .stride-workspace .mx-pl-table tr[data-line] > td[data-col="before"] { padding-inline-start: 22px; text-align: start; white-space: normal; }
+  html body :is(.stride-workspace, .mx-public) .mx-pl-table tr[data-line] > td:is([data-col="before"], [data-col="change"]) { font-size: var(--mx-text-sm); font-weight: 400; }
+  html body :is(.stride-workspace, .mx-public) .mx-pl-table tr[data-line] > td[data-col="before"] { padding-inline-start: 22px; text-align: start; white-space: normal; }
   .mx-pl-table td[data-col="before"]::before { content: attr(data-month) ": "; }
   .mx-pl-percent { min-inline-size: 0; }
   /* Amounts too long to stand beside each other go under each other. */

@@ -55,7 +55,7 @@ function Loaded({ data }: { data: PublicReport }) {
           <ul className="mx-plain">{flagged.map((m, i) => <li key={`${m.section}-${i}`}><Badge tone={m.severity === "WITHHELD" ? "warning" : "info"}>{SEVERITY_TEXT[m.severity]}</Badge> <strong>{sectionLabel(m.section)}</strong>: {m.reason}</li>)}</ul>
         </Callout>
       ) : null}
-      <ReportSections content={data.content} missing={data.missing} />
+      <ReportSections content={data.content} missing={data.missing} links={false} />
       <section aria-label="Where the numbers came from" data-testid="public-sources" className="mx-rep-section">
         <h2 className="mx-section-title" style={{ margin: 0 }}>Where the numbers came from</h2>
         <SourceChips sources={data.sources} />
