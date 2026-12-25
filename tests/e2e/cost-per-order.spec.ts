@@ -55,7 +55,7 @@ test("a partial cost shows the known part as known so far, names what is missing
   await openDelivery(page, { json: response({ total: partial() }) });
   await expect(page.getByTestId("cpo-figure")).toHaveText("USD 61.25 known so far");
   await expect(page.getByTestId("cpo-figure")).toHaveAttribute("data-state", "PARTIAL");
-  await expect(page.getByTestId("cpo-missing")).toContainText("Not counted yet: cod fees, return loss.");
+  await expect(page.getByTestId("cpo-missing")).toContainText("Not counted yet: COD fees, return loss.");
   const cod = page.getByTestId("cpo-components").locator('tr[data-component="codFee"]');
   await expect(cod).toContainText("Unknown");
   await expect(cod).toContainText("At least USD 100.00");
@@ -87,9 +87,17 @@ test("a group with few delivered orders is tagged, and a partial group stays par
   const regions = page.getByTestId("cpo-regions");
   await expect(regions.getByRole("row", { name: /Alexandria/ })).toContainText("Few orders");
   await expect(regions.getByRole("row", { name: /Upper Egypt/ })).toContainText("USD 61.25 known so far");
-  await expect(regions.getByRole("row", { name: /Upper Egypt/ })).toContainText("Not counted yet: cod fees, return loss");
+  await expect(regions.getByRole("row", { name: /Upper Egypt/ })).toContainText("Not counted yet: COD fees, return loss");
   await expect(regions.getByRole("row", { name: /Giza/ })).toContainText("No delivered orders yet");
   await expect(regions.getByRole("row", { name: /Giza/ })).not.toContainText("USD 0");
+});
+
+test("when every partial row lacks the same costs, it is said once under the table", async ({ page }) => {
+  await openDelivery(page, { json: response({ byRegion: [group("EG-C", "Cairo", partial({ key: "EG-C", label: "Cairo" })), group("EG-UE", "Upper Egypt", partial({ key: "EG-UE", label: "Upper Egypt" }))] }) });
+  const regions = page.getByTestId("cpo-regions");
+  await expect(regions.getByRole("row", { name: /Upper Egypt/ })).toContainText("USD 61.25 known so far");
+  await expect(regions).not.toContainText("Not counted yet:");
+  await expect(page.getByTestId("cpo-regions-gap")).toHaveText('Not counted yet in the figures marked “known so far”: COD fees, return loss.');
 });
 
 test("a change that cannot be worked out says so instead of showing 0 or a made-up change", async ({ page }) => {
@@ -159,7 +167,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
       await expect(figure).toHaveAttribute("data-state", "PARTIAL");
       await expect(figure).toContainText("known so far");
       await expect(c.getByText("Assumed", { exact: true })).toHaveCount(0);
-      await expect(page.getByTestId("cpo-missing")).toContainText("cod fees, return loss");
+      await expect(page.getByTestId("cpo-missing")).toContainText("COD fees, return loss");
       await expect(c.locator('tr[data-component="returnLoss"]')).toContainText("Unknown");
       await expect(c.locator('tr[data-component="codFee"]')).toContainText("Unknown");
     }

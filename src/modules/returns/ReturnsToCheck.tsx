@@ -123,7 +123,8 @@ export function ReturnsToCheck({ storeId, role }: { storeId: string; role: strin
   const open = list.orders.filter((o) => !done[o.orderId]).length;
   const showMore = () => more.run(() => getOpenReturns(storeId, { ...range, limit: LIMIT, page: nextPage(open, LIMIT) }), (r) => setList((l) => ({ orders: addOrders(l.orders, r.orders), hasMore: r.hasMore })));
   // With the setting on the list also holds orders it counts, which need no answer.
-  const bySetting = first.data?.counts?.bySetting ?? 0;
+  // An order it counted stops being counted by the setting once someone answers it.
+  const bySetting = Math.max(0, (first.data?.counts?.bySetting ?? 0) - list.orders.filter((o) => done[o.orderId]?.answer && o.state === "BY_SETTING").length);
   const answeredUnknown = list.orders.filter((o) => done[o.orderId] && o.state !== "BY_SETTING").length;
   const left = first.data ? Math.max(0, (first.data.counts?.unknown ?? first.data.total) - answeredUnknown) : 0;
   return (
