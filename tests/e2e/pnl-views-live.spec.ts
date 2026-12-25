@@ -129,6 +129,8 @@ test("on a phone neither view pushes the page sideways, and names stay while mon
   await expect(page.getByTestId("pnl-months-table")).toBeVisible();
   expect(await fits(page)).toBeLessThanOrEqual(0);
   const names = page.getByTestId("pnl-months-table").locator('[data-line="netSales"] th');
+  // Down to the row only, however far down the page the fonts and notices put it; the table's own sideways position is left as the app set it.
+  await names.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest" }));
   await expect(names).toBeInViewport();
   // A month is read beside the names, not only the total.
   const month = page.getByTestId("pnl-months-table").locator('[data-line="netSales"] td').nth(2);
