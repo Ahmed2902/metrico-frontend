@@ -198,13 +198,16 @@ test("each unknown sales figure says its reason, only a missing cost asks for a 
     item("lines", "Canvas tote", ["SELLING"], { current: metrics({ ...none, unknownReasons: all("UNREADABLE_LINES"), unknownRevenueLines: 3 }), breakEvenRoas: { value: null, reason: "UNREADABLE_LINES" } }),
     item("again", "Wool scarf", ["SELLING"], { current: metrics({ cogs: null, contributionBeforeAds: null, marginPct: null, recalculating: true, unknownReasons: { cogs: "RECALCULATING", contributionBeforeAds: "RECALCULATING", marginPct: "RECALCULATING" }, unknownRevenueLines: 0 }), breakEvenRoas: { value: null, reason: "RECALCULATING" } }),
   ];
+  // It sold nothing, so it says nothing about having a cost.
+  items.push(item("idle", "Rain coat", ["NO_SALES"], { current: metrics({ soldUnits: 0, netProductRevenue: 0, cogs: null, contributionBeforeAds: null, marginPct: null, unknownReasons: {} }) }));
   let totals: Record<string, unknown> = { netProductRevenue: null, reason: "UNREADABLE_LINES", unknownRevenueLines: 3, recalculating: true };
   const { explorer } = await open(page, { [`GET ${scope}/analytics/products/leaderboard`]: () => ({ json: { ...listFor(null), totals, items } }) });
   const row = (name: string) => explorer.locator("tbody tr").filter({ hasText: name });
   await expect(row("Silk scarf").getByRole("link", { name: "Add cost" })).toHaveCount(1);
   await expect(row("Canvas tote")).toContainText("3 order lines not readable");
   await expect(row("Canvas tote").getByRole("link", { name: "Add cost" })).toHaveCount(0);
-  await expect(row("Wool scarf")).toContainText("Being recalculated");
+  // Cost, profit, margin and break-even.
+  await expect(row("Wool scarf").getByText("Being recalculated")).toHaveCount(4);
   await expect(row("Wool scarf").getByRole("link", { name: "Add cost" })).toHaveCount(0);
   await expect(explorer).not.toContainText(/UNREADABLE|RECALCULATING|MISSING_COST|NaN|USD 0\b/);
   const net = page.getByTestId("products-net-sales"), top = page.getByTestId("products-top");

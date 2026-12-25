@@ -122,7 +122,9 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
         {o.lineItems.length === 0 ? <EmptyState title="No items" /> : (
           <ul className="mx-order-lines" aria-label="Order items">
             {o.lineItems.map((l) => {
-              const a = allocationText(l.discountAllocations, cur), v = variantLine(l);
+              const all = allocationText(l.discountAllocations, cur), v = variantLine(l);
+              // One discount that only repeats the amount beside it adds nothing.
+              const a = all.length === 1 && all[0] === money(lineDiscount(l), cur) ? [] : all;
               const lc = costFor(costs, l);
               const cost = lc?.cogs.status === "KNOWN" && lc.cogs.total !== null ? lc.cogs.total : null;
               const m = lineMargin(l, lc);
@@ -133,7 +135,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
                   <div className="mx-line-total">{money$ ? money(lineNet(l), cur) : null}</div>
                   <div className="mx-line-sub">
                     <span title={`Ordered ${l.quantity}, now ${l.currentQuantity}${l.refundableQuantity === null ? "" : `, refundable ${l.refundableQuantity}`}`}>{qty(l.quantity)}{money$ ? <> × {money(l.originalUnitPrice, cur)}</> : null}{l.currentQuantity !== l.quantity ? ` (now ${qty(l.currentQuantity)})` : ""}</span>
-                    {money$ ? <span>Discount: {lineDiscount(l) === null ? unknown(null) : money(lineDiscount(l), cur)}{a.length ? ` (${a.join(" · ")})` : ""}</span> : null}
+                    {money$ ? <span>Discount: {lineDiscount(l) === null ? unknown(null) : money(lineDiscount(l), cur)}{a.length ? ` (Shopify lists ${a.join(" · ")})` : ""}</span> : null}
                   </div>
                   {money$ ? (
                     <ul className="mx-line-chips" aria-label="Cost and margin">

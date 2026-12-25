@@ -76,6 +76,10 @@ test('discount codes and allocations read in whatever shape they arrive', () => 
   assert.deepEqual(model.discountCodeList(null), []);
   assert.deepEqual(model.allocationText([{ code: 'SPRING10', allocatedAmount: { amount: '60.00' } }, { title: 'Auto', amount: 5 }], 'EGP'), ['SPRING10: EGP 60', 'Auto: EGP 5']);
   assert.deepEqual(model.allocationText(undefined, 'EGP'), []);
+  // What Shopify really stores: the shop amount one level deeper, and no name.
+  const stored = (amount) => ({ allocatedAmountSet: { shopMoney: { amount, currencyCode: 'EGP' }, presentmentMoney: { amount: '1.00', currencyCode: 'USD' } } });
+  assert.deepEqual(model.allocationText([stored('35.00'), stored('12.5')], 'EGP'), ['EGP 35', 'EGP 12.50']);
+  assert.deepEqual(model.allocationText([{ ...stored('35.00'), discountApplication: { code: 'ALL10' } }], 'EGP'), ['ALL10: EGP 35']);
 });
 
 test('refunded units add up across refunds, and fee and outcome words are readable', () => {

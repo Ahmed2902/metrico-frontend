@@ -7,8 +7,7 @@ import { CompareBars, FilterChips, MetricCard, TabbedCard, type Metric } from "@
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
 import { getDiscounts, getProductList, type DiscountSummary, type ProductAdvice, type ProductFilterKey, type ProductList, type ProductListItem, type ProductSortKey } from "../products-list.api";
-import { breakEvenWhy } from "../unknown-reason";
-import { UnknownFigure } from "./UnknownFigure";
+import { UnknownBreakEven, UnknownFigure } from "./UnknownFigure";
 
 const CHIPS: { id: ProductFilterKey | "NEXT_STEP"; label: string }[] = [{ id: "ALL", label: "All" }, { id: "SELLING", label: "Selling" }, { id: "STALLED", label: "Stalled" }, { id: "LOW_STOCK", label: "Low or out of stock" }, { id: "HIGH_RETURN_RATE", label: "High return rate" }, { id: "NEXT_STEP", label: "Has a next step" }];
 const SORTS: { id: ProductSortKey; label: string }[] = [{ id: "REVENUE", label: "Revenue" }, { id: "CONTRIBUTION", label: "Profit" }, { id: "MARGIN_HIGH", label: "Highest margin" }, { id: "MARGIN_LOW", label: "Lowest margin" }];
@@ -67,7 +66,7 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
     { key: "x", header: "Next step", render: (i) => (i.advice ? <span data-testid={`next-step-${i.product.id}`} data-advice={i.advice}>{ADVICE_TEXT[i.advice]}</span> : <span className="mx-note">—</span>) },
     ...([
       { key: "r", header: "Return rate", align: "end" as const, render: (i: ProductListItem) => (i.returnRate.value === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : unknown("Nothing sold")) : <span data-testid={`return-rate-${i.product.id}`}>{pct1(i.returnRate.value)}</span>) },
-      { key: "b", header: "B/E ROAS", align: "end" as const, render: (i: ProductListItem) => (i.breakEvenRoas.value === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : unknown(breakEvenWhy(i.breakEvenRoas.reason))) : <span data-testid={`break-even-${i.product.id}`}>{i.breakEvenRoas.value.toFixed(2)}x</span>) },
+      { key: "b", header: "B/E ROAS", align: "end" as const, render: (i: ProductListItem) => (i.breakEvenRoas.value === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : <UnknownBreakEven reason={i.breakEvenRoas.reason} />) : <span data-testid={`break-even-${i.product.id}`}>{i.breakEvenRoas.value.toFixed(2)}x</span>) },
       { key: "st", header: "Stock now", align: "end" as const, render: (i: ProductListItem) => (i.stock.available === null ? unknown(i.stock.reason ?? undefined) : <span>{n0(i.stock.available)}{i.stock.daysOfCover !== null ? <span className="mx-note"> · {n0(i.stock.daysOfCover)} days</span> : null}</span>) },
     ]),
   ];

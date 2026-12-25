@@ -63,10 +63,14 @@ export function allocationText(v: unknown, currency: string): string[] {
   if (!Array.isArray(v)) return [];
   return v.map((a) => {
     if (!a || typeof a !== "object") return "";
-    const o = a as { code?: unknown; title?: unknown; allocatedAmount?: unknown; amount?: unknown };
-    const name = String(o.code ?? o.title ?? "Discount");
+    // Shopify's own shape keeps the code and the shop amount one level deeper.
+    const x = a as { discountApplication?: { code?: unknown; title?: unknown } | null; allocatedAmountSet?: { shopMoney?: { amount?: unknown } } | null };
+    const o = { code: x.discountApplication?.code, title: x.discountApplication?.title, allocatedAmount: x.allocatedAmountSet?.shopMoney, ...(a as { code?: unknown; title?: unknown; allocatedAmount?: unknown; amount?: unknown }) };
+    const name = o.code ?? o.title;
     const amt = typeof o.allocatedAmount === "object" && o.allocatedAmount ? (o.allocatedAmount as { amount?: unknown }).amount : (o.allocatedAmount ?? o.amount);
-    return `${name}${amt !== undefined && amt !== null ? `: ${money(amt as string | number, currency)}` : ""}`;
+    const value = amt !== undefined && amt !== null ? money(amt as string | number, currency) : "";
+    // Shopify gives no name for a discount on real orders: the amount alone is enough.
+    return name ? `${String(name)}${value ? `: ${value}` : ""}` : value;
   }).filter(Boolean);
 }
 

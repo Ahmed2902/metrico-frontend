@@ -84,8 +84,8 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
   const allKnown = items.length > 0 && items.every((i) => i.current.netProductRevenue !== null);
   // The server's total covers every product. An older server sends none, so the rows are added, and only when all of them are known.
   const net = data.totals ? data.totals.netProductRevenue : allKnown ? known : null;
-  // A product whose cost is being recalculated, or whose lines could not be read, says nothing about having a cost.
-  const judged = items.filter((i) => i.current.cogs !== null || !reasonText(i.current.unknownReasons?.cogs) || fixedByCost(i.current.unknownReasons?.cogs));
+  // A product that sold nothing, is being recalculated or could not be read says nothing about having a cost.
+  const judged = items.filter((i) => i.current.cogs !== null || i.current.soldUnits > 0).filter((i) => i.current.cogs !== null || !reasonText(i.current.unknownReasons?.cogs) || fixedByCost(i.current.unknownReasons?.cogs));
   const withCost = judged.filter((i) => i.current.cogs !== null).length;
   return (
     <div className="mx-prod-top" data-testid="products-summary-live">
