@@ -57,6 +57,17 @@ test("every week shows its parts and its stock payments, and the first low week 
   await noSideScroll(page);
 });
 
+test("payments from Expenses are in their week, late ones marked, and loans have their own column", async ({ page }) => {
+  const f = forecast();
+  const due = { expenseId: "e1", name: "Shop rent", kind: "EXPENSE", dueDate: "2026-12-20", amount: 9000, status: "LATE" };
+  const weeks = f.weeks.map((w, i) => ({ ...w, out: { ...w.out, cashOnly: i === 1 ? 3000 : 0 }, expensePayments: i === 0 ? [due] : i === 1 ? [{ ...due, expenseId: "e2", name: "Bank loan", kind: "CASH_ONLY", dueDate: "2026-12-29", amount: null, status: "UPCOMING" }] : [] }));
+  await open(page, { [FORECAST]: { json: { ...f, weeks } } });
+  await expect(weekly(page).nth(0)).toContainText("Expense: Shop rent, due Dec 20EGP 9,000Late");
+  await expect(weekly(page).nth(1)).toContainText("Loan or owner: Bank loan, due Dec 29Unknown");
+  await expect(page.getByTestId("cash-weeks").getByText("Loans and owner", { exact: true }).locator("visible=true").first()).toBeVisible();
+  await noSideScroll(page);
+});
+
 test("the two choices ask the server again, stay in the address and are read out", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => { if (r.url().includes("/cash-forecast")) asked.push(new URL(r.url()).search); });
@@ -349,7 +360,7 @@ test("the sidebar and the search lead to it", async ({ page }) => {
   await link.click();
   await expect(page.getByTestId("cash-summary")).toBeVisible();
   await page.goto("/app/finance");
-  await expect(page.getByTestId("finance-entries")).toBeVisible();
+  await expect(page.getByTestId("finance-money")).toBeVisible();
   await page.keyboard.press("Control+k");
   const search = page.getByRole("dialog");
   await search.locator("input").fill("cash forecast");

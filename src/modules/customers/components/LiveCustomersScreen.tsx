@@ -75,7 +75,7 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
   const stack = revenueNew.state === "KNOWN" && revenueRet.state === "KNOWN" && revenueNew.amount !== null && revenueRet.amount !== null;
 
   const groupColumns = (title: string, kind: "channel" | "product"): Column<BreakdownGroup>[] => [
-    { key: "l", header: title, render: (g) => (kind === "product" ? <ProductCell productId={g.key} title={g.label} /> : ["Meta", "TikTok", "Google"].includes(g.label) ? <ChannelChip channel={g.label.toLowerCase()}>{g.label}</ChannelChip> : g.label) },
+    { key: "l", header: title, render: (g) => (kind === "product" ? <ProductCell productId={g.key} title={g.key === null ? "First product not known" : g.label} sub={g.key === null ? "Some order lines could not be read" : undefined} /> : ["Meta", "TikTok", "Google"].includes(g.label) ? <ChannelChip channel={g.label.toLowerCase()}>{g.label}</ChannelChip> : g.label) },
     { key: "c", header: "New customers", align: "end", render: (g) => g.customers },
     { key: "r", header: "Repeat rate", align: "end", render: (g) => (g.repeatRate === null ? "Unknown" : percent(g.repeatRate)) },
     { key: "v", header: "Revenue per customer", align: "end", render: (g) => describePer(g.revenuePerCustomer, cur) },
@@ -205,11 +205,11 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
           </Card>
 
           <Card title="By first-order channel" padded={false}>
-            <DataTable caption="New customers by first-order channel" rows={d.breakdowns.channel.groups} rowKey={(g) => g.key} columns={groupColumns("Channel", "channel")} empty={<EmptyState title="No customers to group yet" />} />
+            <DataTable caption="New customers by first-order channel" rows={d.breakdowns.channel.groups} rowKey={(g) => g.key ?? "not-known"} columns={groupColumns("Channel", "channel")} empty={<EmptyState title="No customers to group yet" />} />
             <p className="mx-note mx-cohort-note">Orders without a recorded first visit source are “Not attributed”.{d.breakdowns.channel.otherGroups ? ` ${d.breakdowns.channel.otherGroups} smaller channels are not listed.` : ""}</p>
           </Card>
           <Card title="By first product" padded={false}>
-            <DataTable caption="New customers by first product" rows={d.breakdowns.firstProduct.groups} rowKey={(g) => g.key} columns={groupColumns("First product", "product")} empty={<EmptyState title="No customers to group yet" />} />
+            <DataTable caption="New customers by first product" rows={d.breakdowns.firstProduct.groups} rowKey={(g) => g.key ?? "not-known"} columns={groupColumns("First product", "product")} empty={<EmptyState title="No customers to group yet" />} />
             <p className="mx-note mx-cohort-note">The first product is the largest line of the customer’s first order.{d.breakdowns.firstProduct.otherGroups ? ` ${d.breakdowns.firstProduct.otherGroups} smaller products are not listed.` : ""}</p>
           </Card>
         </>

@@ -7,7 +7,7 @@ import { ads, delivery, feed, money } from "./helpers/home-live-fixture";
 /* A store that sells in USD sees USD on the money screens, never the EGP the sample data is written in. */
 const scope = "/v1/stores/store_test_1";
 
-for (const path of ["/app/finance?tab=entries", "/app/business?tab=delivery", "/app/finance?tab=economics"]) {
+for (const path of ["/app/finance?tab=money", "/app/business?tab=delivery", "/app/finance?tab=economics"]) {
   test(`real data uses the store's own currency (${path})`, async ({ page }) => {
     await setupApproved(page, {
       "GET /v1/stores": { json: { stores: [{ ...testStore, role: "OWNER", currencyCode: "USD" }] } },
@@ -19,7 +19,7 @@ for (const path of ["/app/finance?tab=entries", "/app/business?tab=delivery", "/
     await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
     await page.waitForTimeout(2500);
     const text = await page.locator("main").innerText();
-    if (path.includes("entries")) expect(text).toMatch(/USD \d/);
+    if (path.includes("money")) expect(text).toMatch(/USD \d/);
     const egp = text.split("\n").filter((l) => l.includes("EGP") && !/^Amounts in EGP/.test(l));
     expect(egp, egp.join(" // ")).toEqual([]);
   });

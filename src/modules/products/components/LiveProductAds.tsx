@@ -5,7 +5,7 @@ import { Badge, Button, Card, DataTable, EmptyState, KpiTile, ProductCell, Stack
 import { getUnifiedProductAds } from "@/modules/analytics/analytics.api";
 import type { UnifiedProductAdsItem, UnifiedProductAdsList } from "@/modules/analytics/unified-analytics.types";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
-import { describeContribution, describeMethods, describeReconciliation, money } from "../product-ads.model";
+import { contributionTag, describeContribution, describeMethods, describeReconciliation, money } from "../product-ads.model";
 
 /* Paid spend by product, from the store's own data. Spend is Mapped (the ad has one product behind it) or Unmapped (never
    spread across products). Unknown is never 0. Contribution before ads uses the same per-line figures as the Money statement
@@ -38,8 +38,8 @@ export function LiveProductAds({ storeId, currency }: { storeId: string; currenc
     { key: "p", header: "Product", render: (i) => { const m = describeMethods(i.mapping.mappedSpendByMethod?.current, cur); return <ProductCell productId={i.product.id} title={i.product.title} sub={m || (i.mapping.exactMappedAdCount ? undefined : "No ad is mapped to this product")} />; } },
     { key: "s", header: "Mapped ad spend", align: "end", render: (i) => (i.current.advertising.spend === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(i.current.advertising.spend, cur)) },
     { key: "a", header: "Mapped ads", align: "end", render: (i) => i.mapping.exactMappedAdCount },
-    { key: "b", header: "Contribution before ads", align: "end", render: (i) => <Contribution value={i.current.commerce.contributionBeforeAds} kind="before" currency={cur} /> },
-    { key: "c", header: "Contribution after ads", align: "end", render: (i) => <Contribution value={i.current.intelligence.contributionAfterAds} kind="after" currency={cur} /> },
+    { key: "b", header: "Contribution before ads", align: "end", render: (i) => <Contribution value={i.current.commerce.contributionBeforeAds} kind="before" currency={cur} reason={i.current.commerce.unknownReasons?.contributionBeforeAds} lines={i.current.commerce.unknownRevenueLines} /> },
+    { key: "c", header: "Contribution after ads", align: "end", render: (i) => <Contribution value={i.current.intelligence.contributionAfterAds} kind="after" currency={cur} reason={i.current.intelligence.unknownReasons?.contributionAfterAds} lines={i.current.commerce.unknownRevenueLines} /> },
   ];
 
   return (
@@ -75,7 +75,7 @@ export function LiveProductAds({ storeId, currency }: { storeId: string; currenc
   );
 }
 
-function Contribution({ value, kind, currency }: { value: number | null; kind: "before" | "after"; currency: string }) {
-  const d = describeContribution(value, currency, kind);
-  return d.known ? <span>{d.text}</span> : <span title={d.hint ?? undefined}><span className="mx-unknown" data-value-state="unknown">Unknown</span> <Badge tone="neutral">{kind === "before" ? "Add costs" : "Needs costs and spend"}</Badge></span>;
+function Contribution({ value, kind, currency, reason, lines }: { value: number | null; kind: "before" | "after"; currency: string; reason?: string; lines?: number }) {
+  const d = describeContribution(value, currency, kind, reason, lines), tag = contributionTag(kind, reason);
+  return d.known ? <span>{d.text}</span> : <span title={d.hint ?? undefined}><span className="mx-unknown" data-value-state="unknown">{d.text}</span>{tag ? <> <Badge tone="neutral">{tag}</Badge></> : null}</span>;
 }

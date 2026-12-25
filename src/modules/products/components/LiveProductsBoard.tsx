@@ -7,15 +7,16 @@ import { CompareBars, FilterChips, MetricCard, TabbedCard, type Metric } from "@
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
 import { getDiscounts, getProductList, type DiscountSummary, type ProductAdvice, type ProductFilterKey, type ProductList, type ProductListItem, type ProductSortKey } from "../products-list.api";
+import { UnknownBreakEven, UnknownFigure } from "./UnknownFigure";
 
 const CHIPS: { id: ProductFilterKey | "NEXT_STEP"; label: string }[] = [{ id: "ALL", label: "All" }, { id: "SELLING", label: "Selling" }, { id: "STALLED", label: "Stalled" }, { id: "LOW_STOCK", label: "Low or out of stock" }, { id: "HIGH_RETURN_RATE", label: "High return rate" }, { id: "NEXT_STEP", label: "Has a next step" }];
 const SORTS: { id: ProductSortKey; label: string }[] = [{ id: "REVENUE", label: "Revenue" }, { id: "CONTRIBUTION", label: "Profit" }, { id: "MARGIN_HIGH", label: "Highest margin" }, { id: "MARGIN_LOW", label: "Lowest margin" }];
 const n0 = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
-const BREAK_EVEN_WHY: Record<string, string> = { COST_OR_REVENUE_UNKNOWN: "Needs a cost for every unit sold", NO_POSITIVE_CONTRIBUTION: "This product does not cover its costs", NOT_AVAILABLE: "Not available yet" };
 
 const isNoSales = (tags: ProductListItem["tags"]) => tags.includes("NO_SALES");
-const NO_SALES_WHY = "No sales in this period";
+const NO_SALES_WHY = "No sales in this period", NEEDS_COST = "Needs a cost for every unit sold";
+const whyOf = ({ current: c }: ProductListItem, field: string) => ({ reason: c.unknownReasons?.[field], lines: c.unknownRevenueLines });
 /** The server's advice for a product, in plain words. */
 export const ADVICE_TEXT: Record<ProductAdvice, string> = { RESTOCK: "Restock: out of stock", RESTOCK_SOON: "Restock soon", CHECK_RETURNS: "Check why returns are high", REVIEW_STALLED: "Sales slowed: review price or ads" };
 
@@ -56,16 +57,16 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
   const columns: Column<ProductListItem>[] = [
     { key: "t", header: "Product", render: (i) => <button type="button" className="mx-link-button" aria-label={`Open ${i.product.title}`} onClick={() => onOpen(i.product.id)}><ProductCell productId={i.product.id} title={i.product.title} src={i.product.imageUrl ?? null} /></button> },
     { key: "u", header: "Units", align: "end", render: (i) => n0(i.current.soldUnits) },
-    { key: "n", header: "Net revenue", align: "end", render: (i) => (i.current.netProductRevenue === null ? unknown() : money(i.current.netProductRevenue)) },
-    { key: "c", header: "COGS", align: "end", render: (i) => (i.current.cogs === null ? unknown("Needs a cost for every unit sold") : money(i.current.cogs)) },
-    { key: "rf", header: "Returns", align: "end", render: (i) => (i.current.refunds === null ? unknown() : i.current.refunds === 0 ? <span className="mx-note">—</span> : money(i.current.refunds)) },
-    { key: "k", header: "Profit", align: "end", render: (i) => (i.current.contributionBeforeAds === null ? <span>{unknown("Needs a cost for every unit sold")} <Link className="mx-card-link" href="/app/settings?tab=costs">Add cost</Link></span> : money(i.current.contributionBeforeAds)) },
-    { key: "m", header: "Margin", align: "end", render: (i) => (i.current.marginPct === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : unknown()) : pct1(i.current.marginPct)) },
+    { key: "n", header: "Net revenue", align: "end", render: (i) => (i.current.netProductRevenue === null ? <UnknownFigure {...whyOf(i, "netProductRevenue")} /> : money(i.current.netProductRevenue)) },
+    { key: "c", header: "COGS", align: "end", render: (i) => (i.current.cogs === null ? <UnknownFigure {...whyOf(i, "cogs")} note={false} fallback={NEEDS_COST} /> : money(i.current.cogs)) },
+    { key: "rf", header: "Returns", align: "end", render: (i) => (i.current.refunds === null ? <UnknownFigure {...whyOf(i, "refunds")} note={false} /> : i.current.refunds === 0 ? <span className="mx-note">—</span> : money(i.current.refunds)) },
+    { key: "k", header: "Profit", align: "end", render: (i) => (i.current.contributionBeforeAds === null ? <UnknownFigure {...whyOf(i, "contributionBeforeAds")} note={i.current.netProductRevenue !== null} fallback={NEEDS_COST} addCost /> : money(i.current.contributionBeforeAds)) },
+    { key: "m", header: "Margin", align: "end", render: (i) => (i.current.marginPct === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : <UnknownFigure {...whyOf(i, "marginPct")} note={false} />) : pct1(i.current.marginPct)) },
     { key: "s", header: "Status", render: (i) => { const s = statusOf(i.tags); return <span className="mx-status" data-status={s.tone}><StatusDot tone={s.tone} /> {s.text}</span>; } },
     { key: "x", header: "Next step", render: (i) => (i.advice ? <span data-testid={`next-step-${i.product.id}`} data-advice={i.advice}>{ADVICE_TEXT[i.advice]}</span> : <span className="mx-note">—</span>) },
     ...([
       { key: "r", header: "Return rate", align: "end" as const, render: (i: ProductListItem) => (i.returnRate.value === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : unknown("Nothing sold")) : <span data-testid={`return-rate-${i.product.id}`}>{pct1(i.returnRate.value)}</span>) },
-      { key: "b", header: "B/E ROAS", align: "end" as const, render: (i: ProductListItem) => (i.breakEvenRoas.value === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : unknown(BREAK_EVEN_WHY[i.breakEvenRoas.reason ?? ""] ?? undefined)) : <span data-testid={`break-even-${i.product.id}`}>{i.breakEvenRoas.value.toFixed(2)}x</span>) },
+      { key: "b", header: "B/E ROAS", align: "end" as const, render: (i: ProductListItem) => (i.breakEvenRoas.value === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : <UnknownBreakEven reason={i.breakEvenRoas.reason} />) : <span data-testid={`break-even-${i.product.id}`}>{i.breakEvenRoas.value.toFixed(2)}x</span>) },
       { key: "st", header: "Stock now", align: "end" as const, render: (i: ProductListItem) => (i.stock.available === null ? unknown(i.stock.reason ?? undefined) : <span>{n0(i.stock.available)}{i.stock.daysOfCover !== null ? <span className="mx-note"> · {n0(i.stock.daysOfCover)} days</span> : null}</span>) },
     ]),
   ];

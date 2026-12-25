@@ -217,7 +217,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
           param="more"
           tabs={[
             { id: "products", label: "Top products", content: live ? <LivePart part={liveHome?.topProducts} title="Could not load the top products">{(list) => list.length ? (
-              <RankedList ariaLabel="Top products by net revenue" topN={4} format={fmt} items={list.map((p) => ({ key: String(p.rank), name: p.title, label: p.title, metric: plainMetric(p.revenue) }))} />
+              <RankedList ariaLabel="Top products by net revenue" topN={4} format={fmt} items={list.map((p) => ({ key: String(p.rank), name: p.title, label: p.title, metric: plainMetric(p.revenue), detail: p.why }))} />
             ) : <p className="mx-note" style={{ margin: 0 }}>No product sales in these dates.</p>}</LivePart> : products ? (
               <RankedList
                 ariaLabel="Top products by net revenue"

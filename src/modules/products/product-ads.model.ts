@@ -1,5 +1,6 @@
 import { guardMoney } from "@/shared/lib/money-access";
 import type { MappingMethodSpend, SpendReconciliation } from "@/modules/analytics/unified-analytics.types";
+import { reasonText } from "./unknown-reason";
 
 /* Showing Product × Ads honestly: every unit of ad spend is Mapped (one product behind the ad) or Unmapped (never spread
    across products). When the numbers do not reconcile or are not known, they read Unknown, never 0. Pure functions. */
@@ -44,10 +45,15 @@ export function describeReconciliation(r: SpendReconciliation | undefined, curre
 }
 
 /** A product's contribution figure: null is Unknown, and says what to do when the cost is the reason. */
-export function describeContribution(value: number | null, currency: string, kind: "before" | "after"): { text: string; known: boolean; hint: string | null } {
+export function describeContribution(value: number | null, currency: string, kind: "before" | "after", reason?: string | null, lines?: number | null): { text: string; known: boolean; hint: string | null } {
   if (value !== null) return { text: money(value, currency), known: true, hint: null };
+  if (reason === "RECALCULATING") return { text: "Being recalculated", known: false, hint: reasonText(reason) };
+  if (reason === "UNREADABLE_LINES") return { text: "Unknown", known: false, hint: reasonText(reason, lines) };
   return { text: "Unknown", known: false, hint: kind === "before" ? "Needs a cost for every unit sold. Add costs in Settings → Costs." : "Needs contribution before ads and spend for every mapped ad." };
 }
+
+/** The short tag beside an unknown contribution. None while it is being recalculated: the figure itself says so. */
+export const contributionTag = (kind: "before" | "after", reason?: string | null): string | null => (reason === "RECALCULATING" ? null : reason === "UNREADABLE_LINES" ? "Order lines not readable" : kind === "before" ? "Add costs" : "Needs costs and spend");
 
 /** "Confirmed by you: EGP 400 (2 ads), Catalog: EGP 150 (1 ad)". Empty when there is nothing mapped. */
 export function describeMethods(methods: MappingMethodSpend[] | undefined, currency: string): string {

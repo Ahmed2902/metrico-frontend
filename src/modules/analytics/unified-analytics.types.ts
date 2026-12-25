@@ -283,6 +283,9 @@ export type UnifiedProductAdsItem = {
       contributionBeforeAds: number | null;
       netUnits: number | null;
       costCoverage: number | null;
+      /** The reason of each null field. Absent on an older server. */
+      unknownReasons?: Record<string, string>;
+      unknownRevenueLines?: number;
       [key: string]: unknown;
     };
     advertising: UnifiedProductAdvertising;
@@ -299,6 +302,7 @@ export type UnifiedProductAdsItem = {
     };
     intelligence: {
       contributionAfterAds: number | null;
+      unknownReasons?: Record<string, string>;
       inventoryPressure: string;
       inefficientPaidDemand: boolean | null;
       profitableDemand: boolean | null;
