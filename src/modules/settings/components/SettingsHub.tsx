@@ -16,6 +16,7 @@ import type { SettingsDetail } from "@/modules/demo-data/types";
 import { useCurrentInView } from "@/shared/hooks/useCurrentInView";
 import { useSession } from "@/modules/session/SessionProvider";
 import { storeToday } from "@/shared/lib/store-time";
+import { SalesWithoutVatSwitch } from "./SalesWithoutVatSwitch";
 import { SettingsScreen } from "./SettingsScreen";
 import { BrainTab } from "./BrainTab";
 import { LiveBrainTab } from "./LiveBrainTab";
@@ -96,6 +97,7 @@ export function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
     return (
       <div className="mx-stack" data-testid="settings-costs">
         <div className="mx-row"><ScenarioSwitch live /></div>
+        <SalesWithoutVatSwitch key={`vat-${store.id}`} storeId={store.id} role={store.role} />
         <LiveCostsTab key={store.id} storeId={store.id} role={store.role} currency={store.currencyCode ?? "EGP"} timeZone={store.ianaTimezone ?? "UTC"} />
       </div>
     );
