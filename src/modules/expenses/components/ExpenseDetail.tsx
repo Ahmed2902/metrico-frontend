@@ -5,7 +5,7 @@ import { Button, EmptyState, LoadingState } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { changeExpense, checkEnd, checkRemoval, editExpense, endExpense, getExpense, listPayments, removeExpense, type EndCheck, type Expense, type Removal } from "../expenses.api";
-import { AMOUNT_ERROR, addMonths, byDayOfMonth, date, endDateFor, hintTexts, isDate, lastDay, lastPaymentText, monthName, monthOf, readAmount, repeatText } from "../expenses.model";
+import { AMOUNT_ERROR, addMonths, byDayOfMonth, date, endDateFor, hintTexts, isDate, lastDay, lastPaymentText, monthName, monthOf, nextLabel, readAmount, repeatText } from "../expenses.model";
 import { NameSelect, ReadError, readAll, useRead, useSave, type Ctx } from "./expense-kit";
 import { PaymentRow } from "./PaymentRow";
 import { VAT_HINT } from "./ExpenseForm";
@@ -147,7 +147,7 @@ export function ExpenseDetail({ id, ctx, message, onGone }: { id: string; ctx: C
   if (!e) return read.error ? <EmptyState title="Could not load this expense" description={read.error} action={<Button onClick={read.reload}>Try again</Button>} /> : <LoadingState lines={4} />;
   const facts: [string, ReactNode][] = [
     ["Amount", exactAmount(e.amount, e.currencyCode)], ["When", repeatText(e, ctx.today)],
-    ...(e.nextPayment ? [["Next payment", date(e.nextPayment.date, ctx.today)] as [string, ReactNode]] : []),
+    ...(e.nextPayment ? [[nextLabel(e.nextPayment), date(e.nextPayment.date, ctx.today)] as [string, ReactNode]] : []),
     ...(e.nextChange ? [["Changes", `${exactAmount(e.nextChange.amount, e.currencyCode)} from ${date(e.nextChange.fromDate, ctx.today)}`] as [string, ReactNode]] : []),
     ["Group", e.kind === "CASH_ONLY" ? "Not in profit" : e.groupName ?? "No group"], ["Department", e.departmentName ?? "No department"], ["Paid to", e.paidTo ?? "Not set"],
     ["Marked as paid", e.trackPayments ? "By you, one by one" : "Taken as paid on its day"], ...(e.notes ? [["Note", e.notes] as [string, ReactNode]] : []),

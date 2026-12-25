@@ -51,6 +51,7 @@ html body .mx-cash .mx-table tbody:has(.mx-cash-payrow) tr:first-child > * { bor
 .mx-cash .mx-table tbody[data-low], .mx-cash-blocks li[data-low] { background: color-mix(in srgb, var(--mx-warning-bg) 55%, transparent); }
 html body .mx-cash .mx-table .mx-cash-payrow td { padding-block: 0 10px; }
 .mx-cash-payments { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--mx-text-secondary); font-size: var(--mx-text-sm); }
+.mx-cash-payrow .mx-cash-payments + .mx-cash-payments { margin-block-start: 4px; }
 .mx-cash-payments li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
 @container (max-width: 939px) {
   .mx-cash-weeks > .mx-table-wrap { display: none; }

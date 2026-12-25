@@ -42,7 +42,7 @@ export function PaymentRow({ p, ctx, onOpen }: { p: Payment; ctx: Ctx; /** Opens
         <div className="mx-exp-acts">
           {byHand ? <Button variant="ghost" disabled={save.busy} aria-label={`Undo paid: ${what}`} onClick={() => void save.run(() => markPaid(ctx.storeId, p, { paidDate: null }), done(`${what}: no longer marked as paid.`))}>Undo paid</Button> : p.status === "SKIPPED" ? null : <>
             <Button aria-expanded={open === "paid"} aria-label={`${p.status === "PAID" ? "Enter what was paid" : "Mark as paid"}: ${what}`} onClick={() => show("paid")}>{p.status === "PAID" ? "Enter what was paid" : "Mark as paid"}</Button>
-            <Button variant="ghost" aria-expanded={open === "change"} aria-label={`Change this payment: ${what}`} onClick={() => show("change")}>Change this payment</Button>
+            <Button variant="ghost" aria-expanded={open === "change"} aria-label={`Change this payment: ${what}`} onClick={() => show("change")}>Change</Button>
           </>}
           {(p.changed || p.status === "SKIPPED") && !byHand ? <Button variant="ghost" disabled={save.busy} aria-label={`Back to the plan: ${what}`} onClick={() => void save.run(() => setPayment(ctx.storeId, p, { reset: true }), done(`${what}: back to the plan.`))}>{p.status === "SKIPPED" ? "Do not skip" : "Back to the plan"}</Button> : null}
         </div>

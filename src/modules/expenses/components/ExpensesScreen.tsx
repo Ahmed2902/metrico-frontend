@@ -8,7 +8,7 @@ import { Drawer } from "@/shared/design-system/Interactive";
 import { can } from "@/modules/team/roles";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { getExpenseMonth, listDepartments, listExpenses, listGroups, listPayments, type Expense, type ExpenseList, type ExpenseMonth, type NamedPart, type Sum } from "../expenses.api";
-import { addMonths, date, groupExpenses, isMonth, lastDay, lastPaymentText, missingRate, monthName, monthOf, repeatText, sections, sumText, type GroupBy } from "../expenses.model";
+import { addMonths, date, groupExpenses, isMonth, lastDay, lastPaymentText, missingRate, monthName, monthOf, nextLabel, repeatText, sections, sumText, type GroupBy } from "../expenses.model";
 import { ReadError, readAll, useRead, type Ctx } from "./expense-kit";
 import { ExpenseDetail } from "./ExpenseDetail";
 import { ExpenseForm } from "./ExpenseForm";
@@ -35,7 +35,7 @@ function Figure({ id, label, sum, currency, children }: { id: string; label: str
   const left = missingRate(sum);
   return <div data-testid={id}><dt>{label}</dt><dd>{sumText(sum, currency)}</dd><dd className="mx-note">{children}{left ? ` ${left}` : ""}</dd></div>;
 }
-const paidWords = (p: { paid: number | null; stillToPay: number | null }, currency: string) => (p.paid === null || p.stillToPay === null ? "What is paid is not fully known." : p.stillToPay === 0 ? "All paid." : `${exactAmount(p.paid, currency)} paid, ${exactAmount(p.stillToPay, currency)} still to pay.`);
+const paidWords = (p: { paid: number | null; stillToPay: number | null }, currency: string) => (p.paid === null || p.stillToPay === null ? "" : p.stillToPay === 0 ? "All paid." : `${exactAmount(p.paid, currency)} paid, ${exactAmount(p.stillToPay, currency)} still to pay.`);
 
 function MonthFigures({ m, name }: { m: ExpenseMonth; name: string }) {
   const cash = m.cashOnly.total !== 0;
@@ -45,7 +45,7 @@ function MonthFigures({ m, name }: { m: ExpenseMonth; name: string }) {
         <dl className="mx-tiles">
           <Figure id="to-pay-total" label={`To pay in ${name}`} sum={m.expenses} currency={m.currency}>{m.expenses.total === 0 ? "No payment is planned." : paidWords(m.expenses, m.currency)}</Figure>
           {m.cost ? <Figure id="cost-total" label={`Cost of ${name}`} sum={m.cost} currency={m.currency}>What your profit counts for this month.</Figure> : null}
-          {cash ? <Figure id="cash-only-total" label="Loans and owner withdrawals" sum={m.cashOnly} currency={m.currency}>{paidWords(m.cashOnly, m.currency)} Not in profit.</Figure> : null}
+          {cash ? <Figure id="cash-only-total" label="Loans and owner withdrawals" sum={m.cashOnly} currency={m.currency}>Not in profit. {paidWords(m.cashOnly, m.currency)}</Figure> : null}
         </dl>
         {m.cost ? <p className="mx-note">The two can differ: a year of rent paid in one month is all in &quot;To pay&quot;, and only one month of it is in &quot;Cost&quot;.</p> : null}
       </div>
@@ -78,7 +78,7 @@ function ToPay({ month, ctx, open }: { month: string; ctx: Ctx; open: (id: strin
 }
 
 function ExpenseRow({ e, ctx, open }: { e: Expense; ctx: Ctx; open: () => void }) {
-  const next = e.state === "ENDED" && e.lastPayment ? lastPaymentText(e.lastPayment, ctx.today) : [e.nextPayment ? `Next payment: ${date(e.nextPayment.date, ctx.today)}.` : "", e.lastPayment ? lastPaymentText(e.lastPayment, ctx.today) : ""].filter(Boolean).join(" ");
+  const next = e.state === "ENDED" && e.lastPayment ? lastPaymentText(e.lastPayment, ctx.today) : [e.nextPayment ? `${nextLabel(e.nextPayment)}: ${date(e.nextPayment.date, ctx.today)}.` : "", e.lastPayment ? lastPaymentText(e.lastPayment, ctx.today) : ""].filter(Boolean).join(" ");
   return (
     <li data-expense={e.id}>
       <div className="mx-exp-line">
@@ -107,7 +107,7 @@ function AllExpenses({ ctx, month, figures, open, names }: { ctx: Ctx; month: st
           const part = g.cashOnly ? figures?.cashOnly : inMonth(g.id);
           return (
             <section key={g.key} aria-label={g.name} data-group={g.key}>
-              <h3><span>{g.name}</span>{part && figures ? <span className="mx-note" data-testid="group-total">{sumText(part, figures.currency)} to pay in {name}</span> : null}</h3>
+              <h3><span>{g.name}</span>{part && figures ? <span className="mx-note" data-testid="group-total">{name}: {sumText(part, figures.currency)}</span> : null}</h3>
               {g.cashOnly ? <p className="mx-note">Loan repayments and money the owner takes out. They lower your cash forecast, never your profit.</p> : null}
               <ul className="mx-exp-list">{g.items.map((e) => <ExpenseRow key={e.id} e={e} ctx={ctx} open={() => open(e.id, e.name)} />)}</ul>
             </section>

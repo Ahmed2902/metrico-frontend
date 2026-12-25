@@ -3,7 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 import { financeBody } from "./helpers/finance-live-fixture";
 
-/* Finance > Entries in the new look: the flow of money, money in and out by period, and how complete the costs are. */
+/* Finance > Money in and out in the new look: the flow of money, money in and out by period, and how complete the costs are. */
 const scope = "/v1/stores/store_test_1";
 const live = async (page: Page, kind: "known" | "partial" | "loss") => {
   await setupApproved(page, { [`GET ${scope}/business-performance/money`]: (r: { url: () => string }) => ({ json: financeBody(kind, new URL(r.url()).searchParams.get("groupBy") ?? "day") }) } as never);

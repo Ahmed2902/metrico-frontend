@@ -47,6 +47,8 @@ export function coversText(c: Payment["covers"], today: string): string {
   return `for ${date(c.from, today)} to ${date(c.to, today)}`;
 }
 export const lastPaymentText = (l: LastPayment | null, today: string) => (l ? `Last payment: ${date(l.date, today)}${l.lastCoveredMonth ? `, for ${monthName(monthOf(l.lastCoveredMonth), today)}` : ""}.` : "No payment is left.");
+/** An unpaid payment whose day has passed is not a "next" one. */
+export const nextLabel = (p: Pick<Payment, "status">) => (p.status === "LATE" ? "Late payment" : "Next payment");
 /** What a payment of `first` is for, so the two choices cannot be mixed up. */
 export const coversChoice = (first: string, before: boolean, today: string) => `The payment on ${date(first, today)} is for ${monthName(addMonths(monthOf(first), before ? -1 : 0), today)}.`;
 

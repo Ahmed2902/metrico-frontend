@@ -23,6 +23,7 @@
 .mx-exp-what .mx-link-button { justify-self: start; color: var(--mx-text); font-weight: 600; text-align: start; text-decoration: none; }
 .mx-exp-what .mx-link-button:hover { color: var(--mx-accent); text-decoration: underline; }
 .mx-exp-amount { display: grid; justify-items: end; min-inline-size: 0; text-align: end; color: var(--mx-text); font-variant-numeric: tabular-nums; }
+html body .mx-exp .mx-card-link { color: var(--mx-accent); text-decoration: underline; }
 .mx-exp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .mx-exp-choices { display: flex; flex-wrap: wrap; gap: 10px; }
 
@@ -49,6 +50,8 @@
 .mx-exp :is(input, select, textarea):focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
 @media (max-width: 720px) {
   .mx-exp-top > .mx-button { inline-size: 100%; }
+  .mx-exp-what { flex-basis: 100%; }
+  .mx-exp-amount { flex: 1; justify-items: start; text-align: start; }
   .mx-exp-month { flex-wrap: wrap; justify-content: space-between; inline-size: 100%; }
   .mx-exp :is(.mx-button, .mx-segmented button, .mx-field input, .mx-field select, .mx-exp-check) { min-block-size: 44px; }
   .mx-exp :is(.mx-link-button, .mx-card-link) { display: inline-flex; align-items: center; min-block-size: 44px; }

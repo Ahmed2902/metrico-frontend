@@ -139,9 +139,10 @@ test("all expenses are in the merchant's groups with the month's figure, or by d
   await open(page);
   const all = page.getByTestId("all-expenses");
   await expect(all.locator("section[data-group]")).toHaveCount(4);
-  await expect(all.locator('[data-group="g-rent"] [data-testid="group-total"]')).toHaveText("EGP 9,000 to pay in January");
-  await expect(all.locator('[data-group="g-soft"] [data-testid="group-total"]')).toHaveText("Unknown to pay in January");
+  await expect(all.locator('[data-group="g-rent"] [data-testid="group-total"]')).toHaveText("January: EGP 9,000");
+  await expect(all.locator('[data-group="g-soft"] [data-testid="group-total"]')).toHaveText("January: Unknown");
   await expect(all.locator('[data-group="cash-only"]')).toContainText("never your profit");
+  await expect(all.locator('[data-expense="e-rent"]')).toContainText("Late payment: Dec 28, 2026.");
   await expect(all.locator('[data-expense="e-pay"]')).toContainText("Every month on day 1, for the month before");
   await expect(all.locator('[data-expense="e-pay"]')).toContainText("EGP 6,000 from Jan 1");
   await all.getByRole("button", { name: "By department" }).click();
@@ -211,7 +212,7 @@ test("an older cost can get a payment day, and the older one-off expenses are st
   await expect(old).toContainText("Storage unit");
   await expect(page.getByTestId("older-once")).toContainText("Photo shoot");
   await old.getByRole("button", { name: "Add a payment day to Storage unit" }).click();
-  await old.getByLabel("Payment day", { exact: false }).first().fill("5");
+  await old.getByRole("textbox", { name: /^Payment day/ }).fill("5");
   await old.getByLabel("Group").selectOption({ label: "Rent" });
   await old.getByRole("button", { name: "Save payment day" }).click();
   await expect(said(page)).toContainText("Next payment: Feb 5.");
