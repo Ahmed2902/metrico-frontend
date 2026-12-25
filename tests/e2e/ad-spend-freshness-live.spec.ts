@@ -71,7 +71,7 @@ for (const known of ["2026-12-03", null]) test(`Home says it beside net profit a
 
 test("Ads keeps a removed channel that spent in the period, with its note, so the rows make up the total", async ({ page }) => {
   const base = channel("TIKTOK", { spend: spend(60) }) as Record<string, unknown> & { dataQuality: Record<string, unknown> };
-  await setupApproved(page, { [`GET ${scope}/ads/overview`]: { json: overview({ channels: [channel("META"), { ...base, connected: false, dataQuality: { ...base.dataQuality, items: [{ ...GONE, status: "WARNING", surface: "PAID_MEDIA" }] } }, channel("GOOGLE_ADS", { connected: false, spend: spend(0) })], spend: spend(860) }) } } as never);
+  await setupApproved(page, { [`GET ${scope}/ads/overview`]: { json: overview({ channels: [channel("META"), { ...base, connected: false, dataQuality: { ...base.dataQuality, items: [{ code: GONE.code, message: GONE.message, provider: GONE.provider, status: "WARNING", surface: "PAID_MEDIA" }] } }, channel("GOOGLE_ADS", { connected: false, spend: spend(0) })], spend: spend(860) }) } } as never);
   await page.goto("/app/ads");
   await goLive(page);
   const table = page.getByRole("table", { name: "Data quality by platform" });

@@ -72,7 +72,7 @@ export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: strin
     { key: "f", header: "Freshness", render: (c) => <span data-testid={`freshness-${c.provider}`}><Badge tone={c.dataQuality.freshness.state === "FRESH" ? "success" : c.dataQuality.freshness.state === "STALE" ? "warning" : "neutral"}>{FRESHNESS_LABEL[c.dataQuality.freshness.state]}</Badge>{c.dataQuality.freshness.latestSyncedAt ? <span className="mx-note"> last sync {formatStoreDate(c.dataQuality.freshness.latestSyncedAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span> : null}</span> },
     { key: "x", header: "Currency", render: (c) => FX_LABEL[c.dataQuality.fx.state] },
     { key: "g", header: "Not available from this platform", render: (c) => (c.dataQuality.capabilityGaps.length ? <ul className="mx-plain">{c.dataQuality.capabilityGaps.map((g) => <li key={g.metric} className="mx-note"><strong>{g.metric}:</strong> {g.reason}{g.consequence ? ` ${g.consequence}` : ""}</li>)}</ul> : "None") },
-    { key: "i", header: "Notes", render: (c) => (c.dataQuality.items.length ? <ul className="mx-plain">{c.dataQuality.items.map((i, n) => <li key={`${i.code}-${n}`} className="mx-note">{i.message ? itemText({ code: i.code ?? "", message: i.message, date: i.date as string | null | undefined }, filters.to) : i.code}</li>)}</ul> : "None") },
+    { key: "i", header: "Notes", render: (c) => (c.dataQuality.items.length ? <ul className="mx-plain">{c.dataQuality.items.map((i, n) => <li key={`${i.code}-${n}`} className="mx-note">{i.message ? itemText({ message: i.message }, filters.to) : i.code}</li>)}</ul> : "None") },
   ];
 
   const knownSpend = data.spend.state === "KNOWN" ? data.spend.amount : null;

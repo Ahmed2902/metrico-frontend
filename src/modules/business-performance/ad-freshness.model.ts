@@ -4,7 +4,6 @@ import type { MoneyDataQualityItem, MoneyResponse } from "./money-statement.api"
    The server decides what is known; here it is put in words. A store without it gets `adChannels: null`, and nothing changes. */
 export const AD_CODES = ["AD_SPEND_NOT_READ_YET", "AD_SPEND_STOPPED", "AD_CHANNEL_DISCONNECTED"] as const;
 const NAME = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads" } as const;
-type Item = Pick<MoneyDataQualityItem, "code" | "message" | "provider" | "date">;
 export type AdFreshness = {
   /** Beside net profit: the last days are still to come in. */ note: string | null;
   /** A channel that stopped or was disconnected, in the server's words. */ warnings: string[];
@@ -17,8 +16,8 @@ export function dayText(date: string, near: string): string {
   const t = Date.parse(`${date}T00:00:00Z`);
   return Number.isNaN(t) ? "an unknown day" : new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC", ...(date.slice(0, 4) === near.slice(0, 4) ? {} : { year: "numeric" as const }) });
 }
-/** The server's sentence, with its date written as on the rest of the page. */
-export const itemText = (i: Item, near: string) => (i.date ? i.message.replaceAll(i.date, dayText(i.date, near)) : i.message);
+/** The server's sentence, with its dates written as on the rest of the page. */
+export const itemText = (i: Pick<MoneyDataQualityItem, "message">, near: string) => i.message.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => dayText(d, near));
 
 export function adFreshness(res: Pick<MoneyResponse, "adChannels" | "dataQuality" | "range">): AdFreshness | undefined {
   if (!res.adChannels) return undefined;
