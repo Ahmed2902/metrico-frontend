@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
+import { useStoreFlags } from "@/shared/hooks/useStoreFlag";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useSession } from "@/modules/session/SessionProvider";
 import { carryFilters, pathReadsFilters } from "@/shared/filters/shared-filters";
@@ -26,14 +26,16 @@ export function AppSidebar({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const active = areaForPath(pathname);
-  const financeRead = useStoreFlag("canonical-finance-read");
+  const flagOn = useStoreFlags();
   const { store } = useSession();
   // Search lives here on a wide screen, and in the top bar when this is a drawer.
   const compact = useCompactShell();
   const [dataSource] = useDataSource(store?.id);
+  // An old link to a tab that is switched off opens the area's first one, so that is the one to mark.
+  const switchedOff = (area: Area) => (area.children ?? []).some((c) => c.flag && !flagOn(c.flag) && new URLSearchParams(c.href.split("?")[1]).get("tab") === (searchParams.get("tab") ?? ""));
   const href = (target: string) => (pathReadsFilters(target) ? carryFilters(target, searchParams) : target);
   const visibleChildren = (area: Area): AreaChild[] =>
-    (area.children ?? []).filter((child) => (!child.flag || financeRead) && (!child.liveOnly || dataSource === "live"));
+    (area.children ?? []).filter((child) => (!child.flag || flagOn(child.flag)) && (!child.liveOnly || dataSource === "live"));
 
   return (
     <aside
@@ -76,7 +78,7 @@ export function AppSidebar({
                       <Link
                         key={child.href}
                         href={href(child.href)}
-                        aria-current={childIsCurrent(child.href, pathname, searchParams) ? "page" : undefined}
+                        aria-current={childIsCurrent(child.href, pathname, switchedOff(area) ? new URLSearchParams() : searchParams) ? "page" : undefined}
                         onClick={onClose}
                       >
                         {child.label}

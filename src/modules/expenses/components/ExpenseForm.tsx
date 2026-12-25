@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
+import { CASH_FORECAST_FLAG } from "@/modules/shell/route-map";
 import { Button } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { createExpense, previewExpense, type Preview, type Repeat } from "../expenses.api";
@@ -30,6 +32,7 @@ function PreviewBox({ preview, error, ctx, text }: { preview: Preview | null; er
 }
 
 export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
+  const cashOn = useStoreFlag(CASH_FORECAST_FLAG);
   const [d, setD] = useState<ExpenseDraft>(() => blankExpense(ctx.today, ctx.currency));
   const [tried, setTried] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -83,7 +86,7 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
       </div>
       <Field label="Note (optional)"><textarea rows={2} value={d.notes} maxLength={MAX_TEXT.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
       <label className="mx-exp-check"><input type="checkbox" checked={d.track} onChange={(e) => set({ track: e.target.checked })} /><span>I will mark each payment as paid myself<small>If not, a payment is taken as paid on its day.</small></span></label>
-      <label className="mx-exp-check"><input type="checkbox" checked={cash} onChange={(e) => set({ kind: e.target.checked ? "CASH_ONLY" : "EXPENSE" })} /><span>Not an expense: a loan repayment, or money the owner takes out<small>It lowers your cash forecast and never your profit. Loan interest is an expense: add it on its own.</small></span></label>
+      <label className="mx-exp-check"><input type="checkbox" checked={cash} onChange={(e) => set({ kind: e.target.checked ? "CASH_ONLY" : "EXPENSE" })} /><span>Not an expense: a loan repayment, or money the owner takes out<small>{cashOn ? "It lowers your cash forecast and never your profit." : "It never lowers your profit."} Loan interest is an expense: add it on its own.</small></span></label>
       <PreviewBox preview={preview} error={previewError} ctx={ctx} text={built.value ? repeatText(built.value, ctx.today) : null} />
       <FormErrors errors={[...(tried ? built.errors ?? [] : []), ...save.errors]} />
       <div className="mx-row"><Button variant="primary" type="submit" disabled={save.busy}>{save.busy ? "Saving…" : "Add expense"}</Button></div>

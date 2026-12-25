@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AREAS } from "../route-map";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useDataSource } from "@/modules/demo-data/scenario";
-import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
+import { useStoreFlags } from "@/shared/hooks/useStoreFlag";
 import { useWorkspaceTheme } from "../workspace-theme";
 import { can } from "@/modules/team/roles";
 import { searchProducts, type ProductChoice } from "@/modules/settings/costs-products.api";
@@ -21,7 +21,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const router = useRouter();
   const { store } = useSession();
   const [dataSource] = useDataSource(store?.id);
-  const financeRead = useStoreFlag("canonical-finance-read");
+  const flagOn = useStoreFlags();
   const { theme, toggleTheme } = useWorkspaceTheme();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -46,7 +46,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const items = useMemo<Item[]>(() => {
     const pages: Item[] = AREAS.flatMap((a) => [
       { id: `a-${a.id}`, group: "Pages" as const, label: a.label, run: go(a.href) },
-      ...(a.children ?? []).filter((c) => (!c.flag || financeRead) && (!c.liveOnly || dataSource === "live")).map((c) => ({ id: `c-${c.href}`, group: "Pages" as const, label: c.label, hint: a.label, run: go(c.href) })),
+      ...(a.children ?? []).filter((c) => (!c.flag || flagOn(c.flag)) && (!c.liveOnly || dataSource === "live")).map((c) => ({ id: `c-${c.href}`, group: "Pages" as const, label: c.label, hint: a.label, run: go(c.href) })),
     ]);
     const actions: Item[] = [
       { id: "x-theme", group: "Actions", label: theme === "dark" ? "Switch to light mode" : "Switch to dark mode", run: () => { onClose(); toggleTheme(); } },
@@ -58,7 +58,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const found = [...pages, ...actions].filter(match).sort((a, b) => rank(a) - rank(b));
     const prods: Item[] = products.map((p) => ({ id: `p-${p.id}`, group: "Products" as const, label: p.title, hint: "Product", run: go(`/app/business?tab=products&productId=${encodeURIComponent(p.id)}`) }));
     return [...found.slice(0, 12), ...prods];
-  }, [query, products, theme, toggleTheme, go, onClose, financeRead, dataSource, store?.role]);
+  }, [query, products, theme, toggleTheme, go, onClose, flagOn, dataSource, store?.role]);
 
   useEffect(() => { setActive(0); }, [query]);
   // Escape closes it wherever focus is, including before the box has taken focus.

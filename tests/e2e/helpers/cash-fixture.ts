@@ -47,4 +47,6 @@ export const balances = (items: Over[] = [
   { id: "b2", amount: 62_000, asOfDate: "2026-12-21", note: "Bank and cash box", createdAt: "2026-12-21T09:00:00Z" },
   { id: "b1", amount: -3250.5, asOfDate: "2026-11-30", note: null, createdAt: "2026-11-30T09:00:00Z" },
 ]) => ({ currency: "EGP", items });
+/** The cash forecast is hidden unless the store's switch is on. */
+export const cashOn = { "GET /v1/stores/store_test_1/feature-flags": { json: { flags: { "cash-forecast": true } } } };
 export const demoMode = { mode: "DEMO", simulated: true, readOnly: true };

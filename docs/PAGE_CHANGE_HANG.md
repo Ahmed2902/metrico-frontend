@@ -20,6 +20,6 @@ Production build, mocked API, 6 browsers at a time. In every stuck run the root 
 | Open `/app/ads/campaigns?days=7` | 12 of 300 stuck | 0 of 400 stuck |
 
 ## Fix
-`scripts/fix-react-lost-signal.mjs` makes React's own later change in the installed copy. It runs before every `npm run build` (`prebuild`), so CI, the container and local releases all get it. If the line is not found, the build stops: then look at the new React and update or remove the script. `next dev` gets it only after a build has run once.
+`scripts/fix-react-lost-signal.mjs` makes React's own later change in the installed copy. It runs before every `npm run build` (`prebuild`) and `npm run dev` (`predev`), so CI, the container and local releases all get it. If the line is not found, the build stops: then look at the new React and update or remove the script.
 
 Remove the script, this file and its test with the move to Next.js 16.

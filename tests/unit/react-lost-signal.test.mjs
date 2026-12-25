@@ -20,9 +20,10 @@ test('a React without the known line stops the build instead of passing silently
   assert.throws(() => withFix('', FILES[0]), /was not found/);
 });
 
-test('every build runs the fix first', () => {
+test('every build and dev start runs the fix first', () => {
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
   assert.equal(scripts.prebuild, 'node scripts/fix-react-lost-signal.mjs');
+  assert.equal(scripts.predev, scripts.prebuild);
   assert.equal(scripts.build, 'next build');
   assert.match(readFileSync('Dockerfile', 'utf8'), /RUN npm run build/);
 });

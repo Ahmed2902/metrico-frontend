@@ -6,6 +6,8 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { MoneyScreen } from "@/modules/money/components/MoneyScreen";
 import { DemoTabs } from "@/modules/settings/components/SettingsHub";
 import { LiveEntries } from "@/modules/settings/components/LiveCostsTab";
+import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
+import { CASH_FORECAST_FLAG } from "@/modules/shell/route-map";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
@@ -51,17 +53,20 @@ function Cash() {
   return store?.id ? <CashForecast key={`${store.id}-${demo ? scenario : "live"}`} storeId={store.id} demo={demo} role={store.role} timeZone={store.ianaTimezone ?? "UTC"} /> : null;
 }
 
-/* Finance: one sidebar item, five tabs. Cash forecast looks forward from today and Expenses has its own month, so they have no date control. Money in and out and Business economics are the Money screen's two views; Costs is the Settings costs editor; Cost per product and Calculators are the live cost list and what-if tools. Money is hidden from roles that may not see it. */
+/* Finance: one sidebar item, up to five tabs. Cash forecast shows only when the store has it. It looks forward from today and Expenses has its own month, so they have no date control. Money in and out and Business economics are the Money screen's two views; Costs is the Settings costs editor; Cost per product and Calculators are the live cost list and what-if tools. Money is hidden from roles that may not see it. */
 export function FinanceScreen() {
   const raw = useSearchParams().get("tab");
-  const tab: Tab = (FINANCE_TABS as readonly { id: string }[]).some((t) => t.id === raw) ? (raw as Tab) : "money";
+  const cashOn = useStoreFlag(CASH_FORECAST_FLAG);
+  // An old link to a tab that is not there opens the first one.
+  const tabs = FINANCE_TABS.filter((t) => t.id !== "cash" || cashOn);
+  const tab: Tab = (tabs as readonly { id: string }[]).some((t) => t.id === raw) ? (raw as Tab) : "money";
   const canMoney = useCanViewMoney();
   const { store } = useSession();
   const [source] = useDataSource(store?.id);
   const title = { money: "Money in and out", entries: "Expenses", cash: "Cash forecast", costs: "Costs", economics: "Business economics" }[tab];
   return (
     <div className="mx-page" data-testid="finance-screen" data-tab={tab}>
-      <PillNav base="/app/finance" tabs={FINANCE_TABS} active={tab} label="Finance sections" />
+      <PillNav base="/app/finance" tabs={tabs} active={tab} label="Finance sections" />
       <DsPageHeader title={title} preview={source !== "live"} actions={<><ScenarioSwitch live />{tab === "cash" || tab === "entries" ? null : <DateRangeControl />}</>} />
       <div data-testid={`finance-${tab}`}>
         {!canMoney ? <RestrictedState title="Finance" what="Money in and out, costs and break-even figures." /> : (

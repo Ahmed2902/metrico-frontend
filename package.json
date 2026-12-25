@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/fix-react-lost-signal.mjs",
     "dev": "next dev",
     "prebuild": "node scripts/fix-react-lost-signal.mjs",
     "build": "next build",
