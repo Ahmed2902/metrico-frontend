@@ -24,16 +24,16 @@ export function useSave() {
   return { busy, errors, setErrors, run };
 }
 
-type Read<T> = { data: T | null; error: string | null; status: number | null; loading: boolean; reload: () => void };
+type Read<T> = { data: T | null; error: string | null; status: number | null; /** The server's name for a refusal, for logic only. */ code: string | null; loading: boolean; reload: () => void };
 /** Reads again when `key` changes. What was read stays on screen meanwhile, unless `subject` (the store, the month) changed. */
 export function useRead<T>(read: () => Promise<T>, subject: string, key: string | number): Read<T> {
-  const [s, setS] = useState<{ subject: string; data: T | null; error: string | null; status: number | null; loading: boolean }>({ subject, data: null, error: null, status: null, loading: true });
+  const [s, setS] = useState<{ subject: string; data: T | null; error: string | null; status: number | null; code: string | null; loading: boolean }>({ subject, data: null, error: null, status: null, code: null, loading: true });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let late = false;
-    setS((p) => ({ subject, data: p.subject === subject ? p.data : null, error: null, status: null, loading: true }));
-    read().then((data) => { if (!late) setS({ subject, data, error: null, status: 200, loading: false }); }, (e: unknown) => {
-      if (!late) setS((p) => ({ ...p, loading: false, status: (e as { status?: number })?.status ?? null, error: e instanceof Error ? e.message : "Try again in a moment." }));
+    setS((p) => ({ subject, data: p.subject === subject ? p.data : null, error: null, status: null, code: null, loading: true }));
+    read().then((data) => { if (!late) setS({ subject, data, error: null, status: 200, code: null, loading: false }); }, (e: unknown) => {
+      if (!late) setS((p) => ({ ...p, loading: false, status: (e as { status?: number })?.status ?? null, code: (e as { code?: string })?.code ?? null, error: e instanceof Error ? e.message : "Try again in a moment." }));
     });
     return () => { late = true; };
     // `read` is new on every render; `subject` and `key` name what it reads.
@@ -41,7 +41,7 @@ export function useRead<T>(read: () => Promise<T>, subject: string, key: string 
   }, [subject, key, attempt]);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   const same = s.subject === subject;
-  return { data: same ? s.data : null, error: same ? s.error : null, status: same ? s.status : null, loading: s.loading || !same, reload };
+  return { data: same ? s.data : null, error: same ? s.error : null, status: same ? s.status : null, code: same ? s.code : null, loading: s.loading || !same, reload };
 }
 
 /** Every page of a list, one request after the other. The server allows 100 rows a page. */

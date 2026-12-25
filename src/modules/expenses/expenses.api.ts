@@ -38,6 +38,8 @@ export type Removal = { allowed: boolean; reason: "PAYMENT_MARKED_PAID" | null; 
 export type ExpenseChange = { fromDate: string; amount?: number; payDay?: number; groupId?: string; departmentId?: string | null };
 export type PaymentDayInput = { payDay: number; groupId: string; departmentId: string | null; trackPayments: boolean };
 
+/** The store's switch for Expenses. Owners and admins only; the server decides. */
+export const switchExpenses = (storeId: string, enabled: boolean) => api<unknown>(`/v1/stores/${storeId}/feature-flags/expenses`, jsonInit("PUT", { enabled }));
 const base = (storeId: string) => `${costsBase(storeId)}/expenses`;
 const mode = (demo: boolean) => (demo ? { serverDemo: true } : {});
 type Query = Record<string, string | number | undefined>;
