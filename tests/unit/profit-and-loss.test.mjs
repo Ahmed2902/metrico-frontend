@@ -46,11 +46,11 @@ test('sections keep the server\'s order, and one the app does not know keeps its
   assert.deepEqual(e.map((_, i) => x.categoryAbove(e, i)), ['Operations', null, 'Other', null]);
 });
 test('what is missing: counted in words, with a link inside the app only', () => {
-  assert.deepEqual(x.missingView({ code: 'PRODUCT_COST', count: 1, fixPath: null }), { code: 'PRODUCT_COST', text: '1 sold unit has no product cost.', short: 'product costs', fix: { label: 'Add product costs', href: '/app/finance?tab=costs' } });
+  assert.deepEqual(x.missingView({ code: 'PRODUCT_COST', count: 1, fixPath: null }), { code: 'PRODUCT_COST', id: 'PRODUCT_COST ', text: '1 sold unit has no product cost.', short: 'product costs', fix: { label: 'Add product costs', href: '/app/finance?tab=costs' } });
   assert.match(x.missingView({ code: 'PRODUCT_COST', count: null, fixPath: null }).text, /^Some sold units have/);
   assert.equal(x.missingView({ code: 'EXCHANGE_RATE', count: 2, fixPath: '/app/finance?tab=entries&month=2026-03' }).fix.href, '/app/finance?tab=entries&month=2026-03');
   assert.equal(x.missingView({ code: 'TOO_MANY_ORDERS', count: null, fixPath: null }).fix, null);
-  for (const code of ['NEW_CODE', 'toString']) for (const fixPath of ['https://example.com', '//example.com', '/app//example.com', 'javascript:1']) assert.deepEqual(x.missingView({ code, count: 3, fixPath }), { code, text: 'Something this line needs is missing.', short: 'some details', fix: null });
+  for (const code of ['NEW_CODE', 'toString']) for (const fixPath of ['https://example.com', '//example.com', '/app//example.com', 'javascript:1']) assert.deepEqual(x.missingView({ code, count: 3, fixPath }), { code, id: `${code} ${fixPath}`, text: 'Something this line needs is missing.', short: 'some details', fix: null });
   assert.equal(x.missingWords([{ code: 'ADS_STOPPED', count: 1, fixPath: null }, { code: 'ADS_OTHER_CURRENCY', count: 1, fixPath: null }, { code: 'PRODUCT_COST', count: 1, fixPath: null }]), 'Missing: ad spend and product costs');
   assert.equal(x.missingWords([]), null);
 });
@@ -62,4 +62,16 @@ test('months: a whole one by name, a part by its days', () => {
   assert.equal(x.rangeText({ from: '2026-04-01', to: '2026-04-15' }), 'Apr 1 to 15, 2026');
   assert.equal(x.rangeText({ from: '2026-04-01', to: '2026-04-01' }), 'Apr 1, 2026');
   assert.equal(x.ordersText({ counted: 1, cancelled: 2, otherCurrency: 1 }), '1 order counted. Left out: 2 cancelled and 1 in another currency.');
+});
+
+test('two channels with the same code read as two, each named and with its own place', () => {
+  const meta = x.missingView({ code: 'ADS_STOPPED', count: null, fixPath: '/app/integrations#meta-integration' });
+  const tiktok = x.missingView({ code: 'ADS_STOPPED', count: null, fixPath: '/app/integrations#tiktok-integration' });
+  assert.notEqual(meta.id, tiktok.id);
+  assert.equal(meta.text, 'Meta spend has not been read for several days.');
+  assert.equal(tiktok.fix.label, 'Check TikTok');
+  assert.equal(x.missingWords([{ code: 'ADS_STOPPED', count: null, fixPath: '/app/integrations#meta-integration' }, { code: 'ADS_STOPPED', count: null, fixPath: '/app/integrations#tiktok-integration' }]), 'Missing: Meta spend and TikTok spend');
+  assert.match(x.missingView({ code: 'ADS_OTHER_CURRENCY', count: null, fixPath: '/app/integrations#google-ads-integration' }).text, /Google Ads ad account/);
+  assert.match(x.missingView({ code: 'SHIPPING_CHARGE', count: 2, fixPath: null }).text, /shipping amount for 2 orders/);
+  assert.match(x.missingView({ code: 'OTHER_COST', count: 1, fixPath: null }).text, /1 order has an extra cost/);
 });

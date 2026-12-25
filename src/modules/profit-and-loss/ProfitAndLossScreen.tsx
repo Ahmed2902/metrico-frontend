@@ -27,7 +27,7 @@ function Line({ line, p, decimals, open }: { line: PnlLine; p: ProfitAndLoss; de
         <span className="mx-pl-name"><span className="mx-pl-sign" aria-hidden="true">{mark}</span><span className="mx-visually-hidden">{spoken}</span>
           {line.hasDetail ? <button type="button" className="mx-link-button" onClick={() => open(line)}>{line.label}</button> : line.label}</span>
         {total && line.amount === null && line.missing.length ? <span className="mx-note mx-pl-why">{missingWords(line.missing)}</span> : null}
-        {total ? null : missing.map((m) => <span key={m.code} className="mx-note mx-pl-why">{m.text} {m.fix ? <Link className="mx-card-link" href={m.fix.href}>{m.fix.label}</Link> : null}</span>)}
+        {total ? null : missing.map((m) => <span key={m.id} className="mx-note mx-pl-why">{m.text} {m.fix ? <Link className="mx-card-link" href={m.fix.href}>{m.fix.label}</Link> : null}</span>)}
         {notes.map((n) => <span key={n} className="mx-note mx-pl-why">{n}</span>)}
       </th>
       <td role="cell" data-col="now" data-align="end" data-below={line.amount !== null && line.amount < 0 ? "" : undefined}>{amountText(line, decimals)}</td>
@@ -51,7 +51,7 @@ function Statement({ p, open }: { p: ProfitAndLoss; open: (l: PnlLine) => void }
       </tr></thead>
       {sectionsOf(p.lines).map((s, i) => (
         <tbody role="rowgroup" key={`${s.id}-${i}`} data-section={s.id}>
-          {s.title ? <tr role="row" className="mx-pl-section"><th role="rowheader" scope="rowgroup" colSpan={4}>{s.title}{s.id === "outside" ? <span className="mx-note">Not counted in net profit.</span> : null}</th></tr> : null}
+          {s.title && s.lines.some((l) => l.kind !== "TOTAL") ? <tr role="row" className="mx-pl-section"><th role="rowheader" scope="rowgroup" colSpan={4}>{s.title}{s.id === "outside" ? <span className="mx-note">Not counted in net profit.</span> : null}</th></tr> : null}
           {s.lines.map((l, n) => {
             const group = categoryAbove(s.lines, n);
             return [group ? <tr role="row" key={`c-${l.key}`} className="mx-pl-category"><th role="rowheader" colSpan={4}>{group}</th></tr> : null, <Line key={l.key} line={l} p={p} decimals={decimals} open={open} />];
@@ -88,7 +88,7 @@ function ToFix({ p }: { p: ProfitAndLoss }) {
   return (
     <section className="mx-pl-fix" aria-labelledby="pnl-fix" data-testid="pnl-missing">
       <h3 id="pnl-fix">Net profit is not known yet</h3>
-      <ul>{net.missing.map(missingView).map((m) => <li key={m.code}>{m.text} {m.fix ? <Link className="mx-card-link" href={m.fix.href}>{m.fix.label}</Link> : null}</li>)}</ul>
+      <ul>{net.missing.map(missingView).map((m) => <li key={m.id}>{m.text} {m.fix ? <Link className="mx-card-link" href={m.fix.href}>{m.fix.label}</Link> : null}</li>)}</ul>
     </section>
   );
 }
@@ -97,11 +97,15 @@ function Detail({ storeId, line, month, demo, near }: { storeId: string; line: P
   const read = useRead(() => getLineDetail(storeId, line.key, month, demo), `${storeId}:${month}:${line.key}`, 0), d = read.data;
   if (read.error) return <ReadError what="this line" error={read.error} retry={read.reload} />;
   if (!d) return <LoadingState lines={5} compact />;
-  if (d.rows.length === 0) return <p className="mx-note">Nothing in {monthName(month)}.</p>;
+  const open = d.openTotal ?? d.open?.length ?? 0;
+  const returns = open > 0 ? <p className="mx-note" data-testid="pnl-open-returns">{open.toLocaleString("en-US")} returned {open === 1 ? "order has" : "orders have"} no answer yet. <Link className="mx-card-link" href={`/app/finance?tab=returns&month=${month}`}>Check these returns</Link></p> : null;
+  // No rows and no total: the server could not work it out (more orders than one read allows). That is not an empty month.
+  if (d.rows.length === 0) return <div className="mx-stack">{d.total === null ? <p className="mx-note">What this line is made of is not known for {monthName(month)}.</p> : <p className="mx-note">Nothing in {monthName(month)}.</p>}{returns}</div>;
   const decimals = decimalsOf([d.total, ...d.rows.map((r) => r.amount)]), text = (n: number | null) => (n === null ? "Unknown" : amount(n, decimals)), days = d.rows.some((r) => r.days !== undefined);
   return (
     <div className="mx-stack">
       <p className="mx-note">{monthName(month)}, in {d.currency}</p>
+      {returns}
       <table className="mx-table mx-table-compact mx-pl-detail" data-testid="pnl-detail">
         <thead><tr><th scope="col">{byText(d.by)}</th>{days ? <th scope="col" data-align="end">Days</th> : null}<th scope="col" data-align="end">Amount</th></tr></thead>
         <tbody>{d.rows.map((r) => <tr key={r.id}><th scope="row">{rowLabel(r.label, near)}</th>{days ? <td data-align="end">{r.days ?? "—"}</td> : null}<td data-align="end">{text(r.amount)}</td></tr>)}</tbody>

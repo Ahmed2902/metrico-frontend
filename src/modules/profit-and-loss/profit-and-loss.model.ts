@@ -47,6 +47,8 @@ const MISSING: Record<string, { text: (n: number | null) => string; short: strin
   SHIPPING_COST: { text: (n) => `${many(n, "order has", "orders have", "Some orders have")} no shipping cost.`, short: "shipping costs", fix: "Set your shipping cost", path: "/app/settings?tab=shipping" },
   PAYMENT_FEE: { text: (n) => `${many(n, "order has", "orders have", "Some orders have")} no payment fee.`, short: "payment fees", fix: "Set your payment fees", path: "/app/finance?tab=costs" },
   RETURN_NOT_CHECKED: { text: (n) => `${many(n, "returned order has", "returned orders have", "Some returned orders have")} no result yet, so what ${n === 1 ? "it" : "they"} cost you is not known.`, short: "return results", fix: "Check these returns", path: "/app/finance?tab=returns" },
+  SHIPPING_CHARGE: { text: (n) => `Shopify gave no shipping amount for ${many(n, "order", "orders", "some orders")}.`, short: "shipping customers paid", fix: "Check your Shopify connection", path: "/app/integrations#shopify-integration" },
+  OTHER_COST: { text: (n) => `${many(n, "order has", "orders have", "Some orders have")} an extra cost that cannot be worked out.`, short: "other order costs", fix: "Open your costs", path: "/app/finance?tab=costs" },
   REFUND_WITHOUT_PRODUCT: { text: (n) => `${many(n, "refund does", "refunds do", "Some refunds do")} not say which product ${n === 1 ? "it was" : "they were"} for.`, short: "refund details", fix: "Open your orders", path: "/app/orders" },
   LINE_NOT_READABLE: { text: (n) => `${many(n, "order line", "order lines", "Some order lines")} could not be read from Shopify.`, short: "order details", fix: "Check your Shopify connection", path: "/app/integrations#shopify-integration" },
   TAX_NOT_READ: { text: (n) => `The VAT of ${many(n, "order", "orders", "some orders")} is not read yet.`, short: "VAT", fix: "Check your Shopify connection", path: "/app/integrations#shopify-integration" },
@@ -56,12 +58,16 @@ const MISSING: Record<string, { text: (n: number | null) => string; short: strin
   ADS_OTHER_CURRENCY: { text: (n) => `${many(n, "ad account is", "ad accounts are", "Some ad accounts are")} in another currency.`, short: "ad spend", fix: "Check your ad accounts", path: "/app/integrations" },
   TOO_MANY_ORDERS: { text: () => "This month has more orders than Metrico can add up at once, so no line from your orders is shown.", short: "your orders", fix: "", path: null },
 };
-export type MissingView = { code: string; text: string; short: string; fix: { label: string; href: string } | null };
+/** The ad codes can come once per channel. The server's path says which one. */
+const CHANNEL: Record<string, string> = { "#meta-integration": "Meta", "#tiktok-integration": "TikTok", "#google-ads-integration": "Google Ads" };
+export type MissingView = { code: string; /** One per code and place to fix it. */ id: string; text: string; short: string; fix: { label: string; href: string } | null };
 /** The server's path when it is one of the app's own, else the page we know. A code this app does not know is never shown as a code. */
 export function missingView({ code, count, fixPath }: Missing): MissingView {
   const m = Object.hasOwn(MISSING, code) ? MISSING[code]! : { text: () => "Something this line needs is missing.", short: "some details", fix: "See what to do", path: null };
   const href = fixPath && /^\/app\/[^/]/.test(fixPath) ? fixPath : m.path;
-  return { code, text: m.text(count), short: m.short, fix: href ? { label: m.fix || "See what to do", href } : null };
+  const channel = code.startsWith("ADS_") && href?.includes("#") ? CHANNEL[href.slice(href.indexOf("#"))] : undefined;
+  const text = channel ? (code === "ADS_OTHER_CURRENCY" ? `The ${channel} ad account is in another currency.` : `${channel} spend has not been read for several days.`) : m.text(count);
+  return { code, id: `${code} ${fixPath ?? ""}`, text, short: channel ? `${channel} spend` : m.short, fix: href ? { label: channel ? `Check ${channel}` : m.fix || "See what to do", href } : null };
 }
 /** "Missing: product costs and ad spend". */
 export function missingWords(missing: Missing[]): string | null {
@@ -92,6 +98,6 @@ export const ordersText = ({ counted, cancelled, otherCurrency }: ProfitAndLoss[
   return `${n(counted, counted === 1 ? "order" : "orders")} counted.${out.length ? ` Left out: ${out.join(" and ")}.` : ""}`;
 };
 /** What a detail is split by. Unknown splits get a plain heading. */
-const BY: Record<string, string> = { day: "Day", source: "Where it comes from", category: "Category", expense: "Expense" };
+const BY: Record<string, string> = { day: "Day", source: "Where it comes from", category: "Category", expense: "Expense", cost: "What it is", kind: "Kind of fee" };
 export const byText = (by: string) => (Object.hasOwn(BY, by.toLowerCase()) ? BY[by.toLowerCase()]! : "Part");
 export const rowLabel = (label: string, near: string) => (/^\d{4}-\d{2}-\d{2}$/.test(label) ? dayText(label, near) : label);

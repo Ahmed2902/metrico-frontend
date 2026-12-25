@@ -18,7 +18,8 @@ export type ProfitAndLoss = {
   lines: PnlLine[];
 };
 export type DetailRow = { id: string; label: string; amount: number | null; state: LineState; /** Days of the month it covers. */ days?: number };
-export type LineDetail = { key: string; month: string; currency: string; by: string; rows: DetailRow[]; total: number | null };
+/** `open`/`openTotal`: return losses only, the returned orders nobody said anything about. */
+export type LineDetail = { key: string; month: string; currency: string; by: string; rows: DetailRow[]; total: number | null; open?: { orderId: string; orderName: string; returnedUnits: number; date: string }[]; openTotal?: number };
 
 const base = (storeId: string) => `/v1/stores/${storeId}/business-performance/profit-and-loss`;
 const mode = (demo: boolean) => (demo ? { serverDemo: true } : {});

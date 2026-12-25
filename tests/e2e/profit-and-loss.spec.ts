@@ -122,6 +122,26 @@ test("what a line is made of opens beside it", async ({ page }) => {
   await expect(line(page, "netProfit").getByRole("button")).toHaveCount(0);
 });
 
+test("a section with no line of its own has no heading", async ({ page }) => {
+  await open(page, { server: pnlServer({ of: () => { const s = statement(); return { ...s, lines: s.lines.filter((l) => l.section !== "ADS" || l.kind === "TOTAL") }; } }) });
+  await expect(line(page, "profitAfterAds")).toBeVisible();
+  await expect(page.locator(".mx-pl-section")).not.toContainText(["Ads"]);
+  await expect(page.locator(".mx-pl-section").filter({ hasText: /^Expenses$/ })).toHaveCount(1);
+});
+
+test("a detail shows what is still open, and a month too large to read is not called empty", async ({ page }) => {
+  const lines = "**/business-performance/profit-and-loss/lines/*";
+  await open(page);
+  await page.route(lines, (r) => r.fulfill({ json: r.request().url().includes("returnLosses") ? { key: "returnLosses", month: "2026-03", currency: "EGP", by: "day", rows: [], total: 0, open: [], openTotal: 2 } : { key: "x", month: "2026-03", currency: "EGP", by: "day", rows: [], total: null }, headers: { "access-control-allow-origin": "*" } }));
+  await line(page, "returnLosses").getByRole("button").click();
+  await expect(page.getByTestId("pnl-open-returns")).toContainText("2 returned orders have no answer yet.");
+  await expect(page.getByTestId("pnl-open-returns").getByRole("link")).toHaveAttribute("href", "/app/finance?tab=returns&month=2026-03");
+  await page.keyboard.press("Escape");
+  await line(page, "refunds").getByRole("button").click();
+  await expect(page.getByRole("dialog")).toContainText("is not known for March 2026");
+  await expect(page.getByRole("dialog")).not.toContainText("Nothing in");
+});
+
 test("the file is for the month on screen, and paper gets the statement alone", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("stride-workspace-theme-v2", "dark"));
   await open(page);
