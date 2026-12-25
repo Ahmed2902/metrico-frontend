@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { Drawer } from "@/shared/design-system/Interactive";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
@@ -10,6 +11,7 @@ import {
 } from "@/modules/costs/costs.api";
 import { endFeeRule, listFeeGateways, listFeeRules, putFeeRule, type FeeGateway, type FeeRule } from "@/modules/costs/payment-fees.api";
 import { changeFixedCost, createFixedCost, createOneOff, deleteOneOff, endFixedCost, listFixedCosts, listOneOffs, type FixedCost, type OneOffExpense } from "@/modules/costs/operating-costs.api";
+import { listExpenses } from "@/modules/expenses/expenses.api";
 import { getProductVariants, searchProducts, variantLabel, type ProductChoice, type VariantChoice } from "../costs-products.api";
 import {
   BASIS_LABEL, CATEGORY_LABEL, CHOOSABLE_SCOPES, SCOPE_LABEL, appliesFrom, blankItem, buildCostItem, buildFeeRule, buildFixedCost, buildOneOff, buildOverride,
@@ -421,6 +423,19 @@ function OneOffCard({ ctx }: { ctx: Ctx }) {
   );
 }
 
+/** A store with the Expenses screen keeps these there, so they are not edited in two places. */
+function MonthlyAndOneOff({ ctx }: { ctx: Ctx }) {
+  const [there, setThere] = useState<boolean | null>(null);
+  useEffect(() => {
+    let late = false;
+    listExpenses(ctx.storeId, { limit: 1 }).then(() => { if (!late) setThere(true); }, () => { if (!late) setThere(false); });
+    return () => { late = true; };
+  }, [ctx.storeId]);
+  if (there === null) return <Card title="Salaries, rent and other expenses" money><LoadingState lines={2} compact /></Card>;
+  return there ? <Card title="Salaries, rent and other expenses" money><p className="mx-note" style={{ margin: 0 }} data-testid="expenses-link">These are now in one place, with their payment dates. <Link className="mx-card-link" href="/app/finance?tab=entries">Open Expenses</Link></p></Card>
+    : <><FixedCard ctx={ctx} /><OneOffCard ctx={ctx} /></>;
+}
+
 export function LiveCostsTab({ storeId, role, currency, timeZone }: { storeId: string; role: string | null | undefined; currency: string; timeZone: string }) {
   const [message, setMessage] = useState<string | null>(null);
   // An unknown role may try: the server decides, and a refusal is shown as such.
@@ -435,8 +450,7 @@ export function LiveCostsTab({ storeId, role, currency, timeZone }: { storeId: s
       <ItemsCard key={`i-${storeId}`} ctx={ctx} />
       <FeesCard key={`f-${storeId}`} ctx={ctx} />
       <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))" }}>
-        <FixedCard key={`x-${storeId}`} ctx={ctx} />
-        <OneOffCard key={`z-${storeId}`} ctx={ctx} />
+        <MonthlyAndOneOff key={`z-${storeId}`} ctx={ctx} />
       </div>
     </div>
   );
