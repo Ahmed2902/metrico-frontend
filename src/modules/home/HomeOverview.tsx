@@ -104,7 +104,8 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
   data: HomeData; compare: boolean; fmt: (n: number) => string; courier: boolean; live: boolean; timeZone: string; link: (href: string) => string;
   products: ProductsData | null; regions: RegionsData | null; funnel: TrackingDetail["funnel"]["total"] | null; /** The parts real data reads for this layout. */ liveHome?: LiveHome; /** Cards Home reads itself, placed in this layout. */ adSpend?: ReactNode; nextSteps?: ReactNode; recommendations?: ReactNode;
 }) {
-  const withoutVat = useStoreFlag(SALES_WITHOUT_TAX_FLAG);
+  // Example figures do not follow the store's VAT rule, so it is said only beside real ones.
+  const withoutVat = useStoreFlag(SALES_WITHOUT_TAX_FLAG) && Boolean(live);
   // With the Compare filter off, the same numbers show with no change and no previous layer.
   const m = compare ? data.metrics! : withoutComparison(data.metrics!);
   const heroId = useId();

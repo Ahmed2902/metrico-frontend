@@ -60,3 +60,11 @@ for (const [name, on, vat] of [["with the VAT figure", true, true], ["before the
   if (on && !vat) await expect(card.getByTestId("home-vat-note")).toHaveText("VAT is taken out of net sales.");
   else await expect(card.getByTestId("home-vat-note")).toHaveCount(0);
 });
+
+test("on example data Home says nothing about VAT, whatever the store's rule", async ({ page }) => {
+  await setupApproved(page, { [`GET ${scope}/feature-flags`]: { json: { flags: { "sales-without-tax": true } } } } as never);
+  await page.goto("/app/overview");
+  await expect(page.getByRole("heading", { name: "Gross to net sales" })).toBeVisible();
+  await expect(page.getByTestId("home-vat-note")).toHaveCount(0);
+  await expect(page.getByText("VAT and shipping included")).toHaveCount(0);
+});
