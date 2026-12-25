@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button, Card, EmptyState, ScoreRing, LoadingState } from "@/shared/design-system";
 import "./home-polish.css";
 import { guardMoney } from "@/shared/lib/money-access";
+import { dayText } from "@/modules/business-performance/ad-freshness.model";
 import { getBrainCoverage, type BrainCoverage } from "@/modules/settings/business-brain.api";
 import { getGuardrails, type Guardrails, getHealthScore, getMonthPace, getNeedsAttention, type HealthPart, type NeedsAttention, type HealthScore, type MonthPace, type PaceFigure } from "./pace-health.api";
 
@@ -52,6 +53,7 @@ export function MonthPaceCard({ storeId }: { storeId: string }) {
               <ul className="mx-plain mx-pace-grid" aria-label="Projected figures for the month">
                 {row("Sales", data.sales, "sales")}{row("Ad spend", data.adSpend, "adSpend")}{row("Profit after ads", data.contributionAfterAds, "contributionAfterAds")}{row("Net profit", data.netProfit, "netProfit")}
               </ul>
+              {data.adSpendKnownThrough ? <p className="mx-note" style={{ margin: 0 }} data-testid="pace-ad-spend">Ad spend known up to {dayText(data.adSpendKnownThrough, data.month)}. The days after it are counted at each channel&apos;s usual daily spend.</p> : null}
               {data.target ? (
                 <p style={{ margin: 0 }} data-testid="pace-target">{data.target.status === "AHEAD" ? "Ahead of" : data.target.status === "BEHIND" ? "Behind" : "On pace for"} your target{data.target.target !== null ? ` of ${money(data.target.target)}` : ""}{data.target.gap !== null && data.target.status !== "ON_PACE" ? `, ${money(Math.abs(data.target.gap))} ${data.target.status === "AHEAD" ? "over" : "short"}` : ""}.</p>
               ) : <p className="mx-note" style={{ margin: 0 }} data-testid="pace-no-target">No target is set, so only the projection is shown.</p>}

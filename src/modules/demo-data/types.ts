@@ -57,6 +57,8 @@ export type HomeMetrics = Partial<Record<"netRevenue" | "grossSales" | "discount
 /** Sales by channel for the Home donut: orders per source from the first-party attribution, with the orders that have no touch kept apart as Not attributed. */
 export type HomeChannels = { items: { key: string; label: string; orders: number; share: number | null }[]; notAttributed: number };
 export type HomeData = {
+  /** Up to which day ad spend is known. Absent when the store does not check it. */
+  adFreshness?: import("@/modules/business-performance/ad-freshness.model").AdFreshness;
   kpis: { revenue: Num; orders: Num; adSpend: Num; netProfit: Num; /** Profit after variable costs and ads, before fixed costs. */ contribution: Num; roas: Num };
   /** Delivery KPIs: Connect a courier to see this without a courier; Courier-confirmed counts with Bosta. */
   delivery: { delivered: Num; refused: Num; deliveryRate: Num };
@@ -308,7 +310,11 @@ export type MoneyData = {
   /** Expected revenue by order date. */
   expectedByDay: { date: string; amount: number }[];
   /** Live data only: what the statement could not work out, and the courier empty-state text. */
-  dataQuality?: { code: string; severity: "INFO" | "WARNING"; message: string; count?: number }[];
+  dataQuality?: import("@/modules/business-performance/money-statement.api").MoneyDataQualityItem[];
+  /** Up to which day ad spend is known. Absent when the store does not check it. */
+  adFreshness?: import("@/modules/business-performance/ad-freshness.model").AdFreshness;
+  /** The last day of the period. */
+  to?: string;
   refusedOrdersMessage?: string;
   /** Live data has no revenue-by-state or expected-revenue series yet. */
   live?: boolean;

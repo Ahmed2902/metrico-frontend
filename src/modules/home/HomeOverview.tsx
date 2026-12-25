@@ -158,6 +158,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
                     ? <EmptyState title="No orders in this range" description="Nothing was ordered on these dates. Older orders are not lost." action={<Link className="mx-card-link" href={link("/app/overview?days=90")} data-testid="widen-range">Show the last 90 days</Link>} />
                     : <EmptyState title="No data in this period" description="There are no daily figures to draw for these dates." />)
                 : <CompareChart series={item.metric.series} format={item.format} height={300} ariaLabel={`${item.label}, by day, against the previous period`} />}
+              {item.id === "profit" && data.adFreshness ? [data.adFreshness.note, ...data.adFreshness.warnings].filter(Boolean).map((text) => <p key={text} className="mx-note" style={{ margin: 0 }} data-testid="hero-ad-spend">{text}</p>) : null}
               {item.id === "roas" ? <Breakdown rows={heroBreakdown("roas", m)} format={fmt} formatOf={{ roasOnDelivered: x2 }} />
                 : item.id === "per-order" ? <Breakdown rows={heroBreakdown("profitPerOrder", m)} format={fmt} formatOf={{ orders: n0 }} />
                 : null}

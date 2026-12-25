@@ -7,7 +7,7 @@ const niceMax = (v: number) => { const p = 10 ** Math.floor(Math.log10(v || 1));
 export type PairPoint = { key: string; label: string; a: number | null; b: number | null };
 
 /* Two amounts over the same periods, as two filled lines on one scale. A period where an amount is not fully known is a gap, never 0. */
-export function AreaPairChart({ points, labelA, labelB, colorA = "var(--mx-chart-1)", colorB = "var(--mx-chart-2)", format, ariaLabel, height = 250 }: { points: PairPoint[]; labelA: string; labelB: string; colorA?: string; colorB?: string; format: Formatter; ariaLabel: string; height?: number }) {
+export function AreaPairChart({ points, labelA, labelB, colorA = "var(--mx-chart-1)", colorB = "var(--mx-chart-2)", format, ariaLabel, height = 250, waiting }: { points: PairPoint[]; labelA: string; labelB: string; colorA?: string; colorB?: string; format: Formatter; ariaLabel: string; height?: number; /** From this point on, figures are still coming in: a hatched band and a line of text. */ waiting?: { from: number; text: string } }) {
   const id = useId().replace(/:/g, "");
   const [wrap, W] = useWidth<HTMLDivElement>(720);
   const [hover, setHover] = useState<number | null>(null);
@@ -20,12 +20,15 @@ export function AreaPairChart({ points, labelA, labelB, colorA = "var(--mx-chart
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 84))));
   const said = (v: number | null) => (v === null ? "Unknown" : format(v));
   const point = hover === null ? null : points[hover]!;
+  // The band starts halfway to the point before, so a single last day is still a band.
+  const bandX = !waiting ? 0 : waiting.from === 0 ? padL : (x(waiting.from) + x(waiting.from - 1)) / 2;
   return (
     <div className="mx-compare" ref={wrap}>
       <div style={{ position: "relative" }} onMouseLeave={() => setHover(null)}>
         <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} role="img" aria-label={ariaLabel} className="mx-compare-svg" data-mode="pair" onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const i = n === 1 ? 0 : Math.round(((e.clientX - r.left - padL) / plotW) * (n - 1)); setHover(i >= 0 && i < n ? i : null); }}>
           {[0, 0.25, 0.5, 0.75, 1].map((f) => <g key={f}><line x1={padL} x2={W - padR} y1={y(f * top)} y2={y(f * top)} stroke="var(--mx-chart-grid)" strokeDasharray={f === 0 ? undefined : "3 4"} /><text x={padL - 8} y={y(f * top) + 4} fontSize="11" textAnchor="end" fill="var(--mx-text-muted)">{compact(f * top)}</text></g>)}
           {hover !== null ? <line x1={x(hover)} x2={x(hover)} y1={padT} y2={y(0)} stroke="var(--mx-text-muted)" strokeOpacity="0.4" /> : null}
+          {waiting && waiting.from < n ? <g data-testid="chart-waiting"><defs><pattern id={`${id}-w`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--mx-text-muted)" strokeWidth="2" strokeOpacity="0.35" /></pattern></defs><rect x={bandX} y={padT} width={W - padR + 6 - bandX} height={plotH} fill={`url(#${id}-w)`} /></g> : null}
           <g key={`${points[0]?.key}-${n}`} className="mx-reveal">
             {([["a", colorA, (p: PairPoint) => p.a], ["b", colorB, (p: PairPoint) => p.b]] as const).map(([key, color, pick]) => (
               <g key={key} data-layer={key}>
@@ -41,8 +44,9 @@ export function AreaPairChart({ points, labelA, labelB, colorA = "var(--mx-chart
           </g>
           {points.map((p, i) => ((i % every === 0 && (i === 0 || n - 1 - i >= every * 0.75)) || i === n - 1 ? <text key={p.key} x={x(i)} y={height - 8} fontSize="11" textAnchor={n === 1 ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fill="var(--mx-text-muted)">{p.label}</text> : null))}
         </svg>
-        {point ? <div className="mx-compare-tip" role="status" style={{ position: "absolute", insetBlockStart: 0, insetInlineStart: Math.min(Math.max(x(hover!) + 10, 0), W - 190), pointerEvents: "none" }}><strong>{point.label}</strong><span>{labelA}: {said(point.a)}</span><span>{labelB}: {said(point.b)}</span></div> : null}
+        {point ? <div className="mx-compare-tip" role="status" style={{ position: "absolute", insetBlockStart: 0, insetInlineStart: Math.min(Math.max(x(hover!) + 10, 0), W - 190), pointerEvents: "none" }}><strong>{point.label}</strong><span>{labelA}: {said(point.a)}</span><span>{labelB}: {said(point.b)}</span>{waiting && hover! >= waiting.from ? <span>Ad spend not complete yet</span> : null}</div> : null}
       </div>
+      {waiting && waiting.from < n ? <p className="mx-note mx-compare-waiting"><svg width="14" height="14" aria-hidden="true"><rect width="14" height="14" rx="3" fill={`url(#${id}-w)`} stroke="var(--mx-border-strong)" /></svg> {waiting.text}</p> : null}
       <div className="mx-visually-hidden"><table><caption>{ariaLabel}</caption><thead><tr><th scope="col">Period</th><th scope="col">{labelA}</th><th scope="col">{labelB}</th></tr></thead><tbody>{points.map((p) => <tr key={p.key}><th scope="row">{p.label}</th><td>{said(p.a)}</td><td>{said(p.b)}</td></tr>)}</tbody></table></div>
     </div>
   );

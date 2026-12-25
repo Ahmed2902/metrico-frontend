@@ -1,4 +1,5 @@
 import type { AdProviderKey, ChannelConnection, MoneyDataQualityItem, MoneyLine, MoneyStatement } from "@/modules/business-performance/money-statement.api";
+import { itemText } from "@/modules/business-performance/ad-freshness.model";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
 
 /* Ad spend by channel with an honest status for each platform. Spend comes from the Money statement; whether the platform is connected, stale
@@ -18,6 +19,9 @@ export type PlatformStatus = { state: PlatformState; detail: string };
 
 /** One platform's status. `health` is null when sync health could not be read: the status is then Unknown, never Connected. */
 export function platformStatus(provider: AdProviderKey, health: SyncHealth | null, line: MoneyLine & { connection?: ChannelConnection }, quality: MoneyDataQualityItem[]): PlatformStatus {
+  // The statement knows more than sync health: which day was read last, and that a removed channel keeps the spend it had.
+  const said = quality.find((q) => q.provider === provider && (q.code === "AD_CHANNEL_DISCONNECTED" || q.code === "AD_SPEND_STOPPED"));
+  if (said) return { state: said.code === "AD_CHANNEL_DISCONNECTED" ? "NOT_CONNECTED" : "STALE", detail: itemText(said, said.date ?? "") };
   // The statement says whether the channel has an account. That decides "Not connected" even when sync health could not be read.
   if (line.connection === "NOT_CONNECTED") {
     const renew = health?.integrations.find((i) => i.provider === provider);
@@ -40,9 +44,10 @@ export function platformStatus(provider: AdProviderKey, health: SyncHealth | nul
 }
 
 export type ChannelAmount = { kind: "number"; value: number; atLeast: boolean } | { kind: "unknown" } | { kind: "not-connected" };
-/** Spend to show: Not connected for a platform that is not connected (never 0), "at least" for a known part, Unknown otherwise. */
+/** Spend to show: Not connected for a platform that is not connected and spent nothing (never 0), "at least" for a known part, Unknown otherwise. */
 export function channelAmount(state: PlatformState, line: MoneyLine): ChannelAmount {
-  if (state === "NOT_CONNECTED") return { kind: "not-connected" };
+  // A removed channel can still have spend in the period: that is money that was spent.
+  if (state === "NOT_CONNECTED" && line.knownAmount <= 0) return { kind: "not-connected" };
   if (state === "UNSUPPORTED") return { kind: "unknown" };
   if (line.state === "KNOWN" && line.amount !== null) return { kind: "number", value: line.amount, atLeast: false };
   return line.knownAmount > 0 ? { kind: "number", value: line.knownAmount, atLeast: true } : { kind: "unknown" };
