@@ -52,6 +52,10 @@ html body .mx-pl .mx-pl-grid :is(.mx-pl-section, .mx-pl-category) > th { positio
 .mx-pl-totals dd { margin: 0; font-weight: 600; font-size: var(--mx-text-lg); overflow-wrap: anywhere; }
 .mx-pl-orders th .mx-note { display: block; font-weight: 400; max-inline-size: 26ch; white-space: normal; }
 .mx-pl-orders [data-col="profit"] { font-weight: 700; }
+/* The figure people come for stays at the right edge while the others scroll under it, as the order name does at the left. */
+@media (min-width: 721px) {
+  html body .mx-pl .mx-pl-orders tr > [data-col="profit"] { position: sticky; inset-inline-end: 0; z-index: 1; background: var(--mx-surface); border-inline-start: 1px solid var(--mx-border); }
+}
 .mx-pl-pages { justify-content: center; gap: 12px; }
 
 /* A phone: each order is a small block, each figure beside its name. */

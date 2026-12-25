@@ -79,7 +79,7 @@ test("orders: the month's totals, a filter with counts, the order's own profit a
   await expect(page).toHaveURL(/view=orders/);
   const totals = page.getByTestId("pnl-order-totals");
   await expect(totals.locator('[data-total="netSales"]')).toContainText("60,000");
-  await expect(totals.locator('[data-total="profit"]')).toContainText("Unknown");
+  await expect(totals.locator('[data-total="profit"]')).toHaveText("Profit of these ordersUnknown");
   await expect(page.getByTestId("pnl-orders")).toContainText("before return losses, ads and expenses");
   await expect(page.getByTestId("pnl-orders")).toContainText("60 orders counted. Left out: 3 cancelled.");
   const first = page.locator('[data-order="o1"]');
@@ -120,6 +120,26 @@ test("sample data shows both views, with no export and no link into an order", a
   await expect(page.getByRole("button", { name: /Export/ })).toHaveCount(0);
   await view(page, "Over time").click();
   await expect(page.getByTestId("pnl-months-table")).toBeVisible();
+});
+
+test("on a laptop the profit of each order is on screen without scrolling the table", async ({ page }) => {
+  await open(page);
+  await view(page, "Orders").click();
+  const wrap = page.locator(".mx-pl-orders-wrap");
+  await expect(wrap).toBeVisible();
+  for (const width of [1280, 1366]) {
+    await page.setViewportSize({ width, height: 800 });
+    // Large figures, so the table is wider than its card.
+    await wrap.evaluate((el) => { for (const td of el.querySelectorAll("tbody td:not([data-col='profit'])")) td.textContent = "12,345,678.90"; el.scrollLeft = 0; });
+    expect(await wrap.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    for (const cell of [wrap.locator('thead [data-col="profit"]'), wrap.locator('[data-order="o2"] [data-col="profit"]')]) {
+      await cell.scrollIntoViewIfNeeded();
+      const [c, w] = [(await cell.boundingBox())!, (await wrap.boundingBox())!];
+      expect(c.x).toBeGreaterThanOrEqual(w.x);
+      expect(c.x + c.width).toBeLessThanOrEqual(w.x + w.width + 1);
+    }
+    expect(await wrap.evaluate((el) => el.scrollLeft)).toBe(0);
+  }
 });
 
 test("on a phone neither view pushes the page sideways, and names stay while months scroll", async ({ page }) => {

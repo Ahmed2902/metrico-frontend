@@ -50,7 +50,7 @@ export function MonthOrders({ storeId, demo, month, first, current, canExport, c
       ) : (
         <>
           <Card title={`${monthName(d.month)}${d.complete ? "" : ", so far"}: all orders, in ${d.currency}`} money>
-            {d.totals ? <dl className="mx-pl-totals" data-testid="pnl-order-totals">{keys.map((k) => <div key={k} data-total={k}><dt>{ORDER_AMOUNT_LABEL[k]}</dt><dd data-below={(d.totals![k] ?? 0) < 0 ? "" : undefined}>{text(d.totals![k])}</dd></div>)}</dl> : null}
+            {d.totals ? <dl className="mx-pl-totals" data-testid="pnl-order-totals">{keys.map((k) => <div key={k} data-total={k}><dt>{k === "profit" ? "Profit of these orders" : ORDER_AMOUNT_LABEL[k]}</dt><dd data-below={(d.totals![k] ?? 0) < 0 ? "" : undefined}>{text(d.totals![k])}</dd></div>)}</dl> : null}
             <p className="mx-note">Profit of an order is before return losses, ads and expenses, which do not belong to one order.</p>
             <p className="mx-note">{ordersText(d.counts)}</p>
           </Card>
@@ -63,7 +63,7 @@ export function MonthOrders({ storeId, demo, month, first, current, canExport, c
               <div className="mx-table-wrap mx-pl-orders-wrap">
                 <table role="table" className="mx-table mx-pl-orders" data-testid="pnl-orders-table">
                   <caption className="mx-visually-hidden">Orders of {monthName(month)}, in {d.currency}</caption>
-                  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Order</th>{keys.map((k) => <th role="columnheader" key={k} scope="col" data-align="end">{ORDER_AMOUNT_LABEL[k]}</th>)}</tr></thead>
+                  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Order</th>{keys.map((k) => <th role="columnheader" key={k} scope="col" data-col={k} data-align="end">{ORDER_AMOUNT_LABEL[k]}</th>)}</tr></thead>
                   <tbody role="rowgroup">{d.orders.map((o) => (
                     <tr role="row" key={o.orderId} data-order={o.orderId}>
                       <th role="rowheader" scope="row">
