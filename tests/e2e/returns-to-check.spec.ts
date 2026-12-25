@@ -43,7 +43,7 @@ test("an answer is saved with one tap, stays in view, and can be changed back", 
   await answers.getByRole("button", { name: "Back in stock" }).click();
   await expect(row(page, "o1").getByRole("status")).toContainText("Saved as back in stock. You can still change it here. Put it back in stock in Shopify too.");
   await row(page, "o2").getByRole("button", { name: "Lost" }).click();
-  await expect(row(page, "o2").getByRole("status")).toContainText("Correct the stock in Shopify.");
+  await expect(row(page, "o2").getByRole("status")).toContainText("Shopify put 1 of 3 items back in stock, so the product cost of that one is not counted. Correct the stock in Shopify.");
   await expect(page.getByRole("heading", { name: "Every return has an answer" })).toBeVisible();
   expect(s.sent).toEqual([{ path: "o1/inspection", body: { condition: "LOST" } }, { path: "o1/inspection", body: { condition: "RECOVERABLE" } }, { path: "o2/inspection", body: { condition: "LOST" } }]);
 });
