@@ -20,8 +20,14 @@ export type ReturnCostInput = {
 export type OpenReturn = {
   orderId: string; name: string; /** The day the order counts on. */ orderDate: string; lastRefundDate: string | null; currency: string; /** Null when a refund has no amount. */ refundedAmount: number | null;
   returnedUnits: number; /** Units Shopify already put back in stock. */ restockedUnits: number; items: { title: string; sku: string | null; returnedUnits: number; restockedUnits: number }[];
+  /** BY_SETTING: counts as back in stock by the store's setting. COURIER_FEE_NOT_KNOWN: the setting does not cover it. Missing on an older server. */
+  state?: "NOT_CHECKED" | "COURIER_FEE_NOT_KNOWN" | "BY_SETTING";
 };
-export type OpenReturns = { total: number; page: number; limit: number; hasMore: boolean; orders: OpenReturn[] };
+export type OpenReturns = { total: number; page: number; limit: number; hasMore: boolean; orders: OpenReturn[]; /** Orders that need an answer, and orders the setting counts. Missing on an older server. */ counts?: { unknown: number; bySetting: number } };
+/** "Returned items count as back in stock unless marked lost" (backend docs/RETURN_DEFAULT.md). Off by default. It never changes product cost or stock. */
+export type ReturnSetting = { backInStockUnlessLost: boolean; updatedAt: string | null };
+export const getReturnSetting = (storeId: string) => api<ReturnSetting>(`${costsBase(storeId)}/returns/setting`);
+export const putReturnSetting = (storeId: string, backInStockUnlessLost: boolean) => api<ReturnSetting>(`${costsBase(storeId)}/returns/setting`, jsonInit("PUT", { backInStockUnlessLost }));
 /** Returned orders nobody said anything about. Each one keeps return losses and net profit Unknown. Newest order first; without dates, all of them. */
 export const getOpenReturns = (storeId: string, q: { from?: string; to?: string; page?: number; limit?: number }) => api<OpenReturns>(`${costsBase(storeId)}/returns/open${queryString(q)}`);
 export const getOrderReturns = (storeId: string, orderId: string) => api<Record<string, unknown>>(`${costsBase(storeId)}/returns/orders/${orderId}`);

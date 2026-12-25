@@ -64,6 +64,12 @@ test('months: a whole one by name, a part by its days', () => {
   assert.equal(x.ordersText({ counted: 1, cancelled: 2, otherCurrency: 1 }), '1 order counted. Left out: 2 cancelled and 1 in another currency.');
 });
 
+test('returns counted by the setting are said, one or many, and never without a number', () => {
+  assert.deepEqual(x.noteTexts({ notes: [{ code: 'RETURNS_BY_SETTING', count: 12 }] }, 'EGP', '2026-03-31'), ['12 returned orders count as back in stock because of your setting, not because anyone checked.']);
+  assert.match(x.noteTexts({ notes: [{ code: 'RETURNS_BY_SETTING', count: 1 }] }, 'EGP', '2026-03-31')[0], /^1 returned order counts/);
+  assert.deepEqual(x.noteTexts({ notes: [{ code: 'RETURNS_BY_SETTING' }] }, 'EGP', '2026-03-31'), []);
+});
+
 test('two channels with the same code read as two, each named and with its own place', () => {
   const meta = x.missingView({ code: 'ADS_STOPPED', count: null, fixPath: '/app/integrations#meta-integration' });
   const tiktok = x.missingView({ code: 'ADS_STOPPED', count: null, fixPath: '/app/integrations#tiktok-integration' });
