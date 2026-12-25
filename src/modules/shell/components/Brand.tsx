@@ -17,7 +17,7 @@ export function Brand({
         src={tone === "light" ? "/brand/wordmark-reverse.svg" : "/brand/wordmark.svg"}
         alt="Metrico"
         width={compact ? 118 : 132}
-        height={compact ? 28 : 31}
+        height={compact ? 26 : 29}
         priority
       />
     </Link>
