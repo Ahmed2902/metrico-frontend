@@ -12,6 +12,7 @@
 
 - Blue (`accent`, `nav-active`, `focus`, `chart-1`) means "yours": what the merchant keeps, or their own action. Never decoration.
 - Solid means known. A broken edge means estimated or not known, and the word is always there too. Never show a missing number as zero.
+- The logo is black, white and silver (`#a9afba` on dark, `#8a919d` on light). No blue in it.
 - The mark is never redrawn: no arrow, no pulling the corner away, no other colour for it.
 
 ## For whoever applies it to the app

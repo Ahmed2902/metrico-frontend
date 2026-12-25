@@ -1,7 +1,9 @@
 // The Your share logo and its lockups, the mark, and the outlined words in words.json.
 import { readFileSync } from "node:fs";
 export const W = JSON.parse(readFileSync(new URL("words.json", import.meta.url)));
-export const C = { night: "#0C0E12", paper: "#FFFFFF", ink: "#0C0E12", snow: "#F4F5F7", blue: "#2757F0", sky: "#6F9BFF" };
+export const C = { night: "#0C0E12", paper: "#FFFFFF", ink: "#0C0E12", snow: "#F4F5F7", blue: "#2757F0", sky: "#6F9BFF", silver: "#A9AFBA", steel: "#8A919D" };
+/** The logo is black, white and silver only. Blue belongs to numbers and buttons, never to the mark. */
+export const corner = (mode) => (mode === "dark" ? C.silver : C.steel);
 const f = (v) => +v.toFixed(2);
 // One square on a 64 grid. A curved gap sets the corner apart; it never moves, so nothing reads as an arrow or a window.
 export const BLOCK = "M4 4H28A32 32 0 0 0 60 36V60H4Z", CORNER = "M36 4H60V28A24 24 0 0 1 36 4Z";
