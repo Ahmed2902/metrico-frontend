@@ -223,7 +223,7 @@ function MoneyScreenBody() {
                   {data.moneyFlow ? <MoneyFlowCard flow={data.moneyFlow} format={signed} /> : null}
                   <Card title="From gross sales to net profit" padded={false}>
                     <Waterfall steps={data.waterfall} />
-                    {data.vatCollected ? <p className="mx-note mx-money-vat" data-testid="vat-collected">All the VAT your customers paid, also on shipping and where it was added on top of the price: <strong><Value state={data.vatCollected.amount} format={egp} /></strong>.{data.vatCollected.atLeast ? ` At least ${egp(data.vatCollected.atLeast)}.` : ""} It is shown for information and not taken off again. If a cost was entered with VAT that you get back, enter it without VAT, or profit looks too low.</p> : null}
+                    {data.vatCollected ? <p className="mx-note mx-money-vat" data-testid="vat-collected">All VAT customers paid, shipping included: <strong><Value state={data.vatCollected.amount} format={egp} /></strong>.{data.vatCollected.atLeast ? ` At least ${egp(data.vatCollected.atLeast)}.` : ""} It is shown for information and not taken off again. If a cost was entered with VAT that you get back, enter it without VAT, or profit looks too low.</p> : null}
                   </Card>
                   <CostPerOrderLine />
                   <HideInEmbed>{data?.live && store ? <WhatIfLive key={`wi-${store.id}`} storeId={store.id} /> : costBoard ? <WhatIfPanel /> : null}</HideInEmbed>

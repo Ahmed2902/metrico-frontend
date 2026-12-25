@@ -252,7 +252,8 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
             {m.netRevenue?.series ? <CompareChart series={m.netRevenue.series} format={fmt} ariaLabel="Net sales by day against the previous period" /> : <p className="mx-note" style={{ margin: 0 }}>No daily figures for this number.</p>}
           </Card>
           <Card title="Gross to net sales" money>
-            <Breakdown rows={grossToNetRows(m)} format={fmt} />
+            <Breakdown rows={grossToNetRows(m, withoutVat && !m.taxInPrices)} format={fmt} />
+            {withoutVat && !m.taxInPrices ? <p className="mx-note" data-testid="home-vat-note">VAT is taken out of net sales.</p> : null}
           </Card>
         </div>
       </CollapsibleSection>

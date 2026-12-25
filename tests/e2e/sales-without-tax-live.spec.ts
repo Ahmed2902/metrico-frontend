@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved, scope } from "./helpers/approved-fixture";
 import { financeBody } from "./helpers/finance-live-fixture";
+import { money as homeMoney } from "./helpers/home-live-fixture";
 import { goLive } from "./helpers/live";
 
 /* Sales without VAT (backend docs/SALES_WITHOUT_TAX.md): the server takes the VAT inside prices out of sales and sends it as its own line. */
@@ -22,6 +23,7 @@ test("Money takes VAT out on its own line, and says what was collected", async (
   await expect(row).toContainText("VAT collected from customers");
   await expect(row).toContainText("4,520");
   await expect(page.getByTestId("vat-collected")).toContainText("5,100");
+  await expect(page.getByTestId("vat-collected")).toContainText("All VAT customers paid, shipping included");
   await expect(page.getByTestId("vat-collected")).toContainText("not taken off again");
   // A larger figure than the line that is taken off, so it never carries the same name.
   await expect(page.getByTestId("vat-collected")).not.toContainText("VAT collected from customers");
@@ -41,4 +43,20 @@ for (const on of [true, false]) test(`Orders: average order value ${on ? "says V
   await goLive(page);
   await expect(page.getByText("Average order value").first()).toBeVisible();
   await expect(page.getByText("VAT and shipping included")).toHaveCount(on ? 1 : 0);
+});
+
+/* Home's "Gross to net sales" rows come from Money's metrics. With the switch on they either hold the VAT or say that it is taken out. */
+const metric = (value: number) => ({ value, knownValue: value, state: "MEASURED", previous: null, change: null, goodWhen: "up", series: null, share: null, sources: [], coverage: null });
+for (const [name, on, vat] of [["with the VAT figure", true, true], ["before the server sends it", true, false], ["with the switch off", false, false]] as const) test(`Home gross to net, ${name}`, async ({ page }) => {
+  const metrics = { grossSales: metric(10000), discounts: metric(500), refunds: metric(300), netRevenue: metric(vat ? 8070 : 9200), ...(vat ? { taxInPrices: metric(1130) } : {}) };
+  await setupApproved(page, { [`GET ${scope}/feature-flags`]: { json: { flags: { "sales-without-tax": on } } }, [`GET ${scope}/business-performance/money`]: { json: homeMoney({ metrics }) } } as never);
+  await page.goto("/app/overview");
+  await goLive(page);
+  const card = page.locator(".mx-card").filter({ has: page.getByRole("heading", { name: "Gross to net sales" }) });
+  await page.getByRole("button", { name: /sales detail/i }).first().click().catch(() => {});
+  await expect(card).toContainText("Gross sales");
+  if (vat) await expect(card).toContainText("VAT collected from customers");
+  else await expect(card).not.toContainText("VAT collected from customers");
+  if (on && !vat) await expect(card.getByTestId("home-vat-note")).toHaveText("VAT is taken out of net sales.");
+  else await expect(card.getByTestId("home-vat-note")).toHaveCount(0);
 });
