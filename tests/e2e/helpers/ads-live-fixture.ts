@@ -3,7 +3,8 @@ export const scope = "/v1/stores/store_test_1";
 export const label = (provider: string) => ({ META: { provider, label: "Meta", displayLabel: "Meta", beta: false }, TIKTOK: { provider, label: "TikTok", displayLabel: "TikTok", beta: false }, GOOGLE_ADS: { provider, label: "Google Ads", displayLabel: "Google Ads", beta: true } })[provider as "META"];
 export const spend = (amount: number | null, knownAmount = amount ?? 0, state = amount === null ? "UNKNOWN" : "KNOWN") => ({ amount, knownAmount, state, coverage: { known: 1, total: 1 }, currency: "USD" });
 export const channel = (provider: string, over: Record<string, unknown> = {}) => ({
-  ...label(provider), connected: true, spend: spend(800),
+  // As the server: a channel that is not connected has no spend, unless a test says it was removed after spending.
+  ...label(provider), connected: true, spend: over.connected === false ? spend(null, 0) : spend(800),
   providerReported: { label: "Reported by the platform", note: "The platform counts its own conversions and values. They are not Shopify orders or revenue.", impressions: 50000, clicks: 600, ctr: 0.012, cpc: 1.3, purchases: 40, purchaseValue: 4000, roas: 5 },
   shopify: { label: "Shopify orders credited by the Metrico pixel", note: "Shopify orders whose last non-direct visit came from this channel.", state: "PARTIAL", orders: 12, revenue: 1500, roas: 1.88 },
   dataQuality: { freshness: { state: "FRESH", latestSyncedAt: "2026-12-05T20:00:00Z", hoursSinceSync: 4, staleAfterHours: 48 }, capabilityGaps: [], fx: { state: "SAME_CURRENCY", storeCurrency: "USD", accountCurrencies: ["USD"], note: "" }, items: [] },

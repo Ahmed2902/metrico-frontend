@@ -25,6 +25,7 @@ import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { useSession } from "@/modules/session/SessionProvider";
 import { LiveMoneyChannels } from "./LiveMoneyChannels";
 import { LiveBusinessPerformance } from "./LiveBusinessPerformance";
+import { dayText, itemText } from "@/modules/business-performance/ad-freshness.model";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { egp } from "@/shared/lib/display-currency";
 
@@ -86,7 +87,7 @@ function Waterfall({ steps }: { steps: WaterfallStep[] }) {
   );
 }
 
-function PeriodTable({ rows }: { rows: MoneyRow[] }) {
+function PeriodTable({ rows, knownThrough }: { rows: MoneyRow[]; /** Ad spend is read up to this day. */ knownThrough: string | null }) {
   const cols: [string, keyof MoneyRow][] = [["Gross", "gross"], ["Discounts", "discounts"], ["Refunds", "refunds"], ["Net revenue", "net"], ["COGS", "cogs"], ["Ad spend", "adSpend"], ["Shipping", "shipping"], ["Payment fees", "paymentFees"], ["Fixed", "fixed"], ["One-off", "other"], ["Net profit", "profit"]];
   const total = (k: keyof MoneyRow) => rows.reduce((s, r) => s + (r[k] as number), 0);
   return (
@@ -95,7 +96,7 @@ function PeriodTable({ rows }: { rows: MoneyRow[] }) {
         <caption className="mx-table-caption">Amounts in EGP</caption>
         <thead><tr><th scope="col">Period</th>{cols.map(([h]) => <th key={h} scope="col" data-align="end">{h}</th>)}</tr></thead>
         <tbody>
-          {rows.map((r) => <tr key={r.label}><th scope="row"><span aria-hidden="true" className="mx-rowicon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 6h14v14H5zM5 10h14M9 3v5M15 3v5" /></svg></span> {r.label}</th>{cols.map(([h, k]) => <td key={h} data-align="end" data-tone={k === "profit" ? ((r[k] as number) >= 0 ? "good" : "bad") : k === "net" ? "good" : undefined}>{r.partial?.includes(k as never) ? <span title="Only the known part: some inputs are missing">≥ {num(r[k] as number)}</span> : num(r[k] as number)}</td>)}</tr>)}
+          {rows.map((r) => <tr key={r.label}><th scope="row"><span aria-hidden="true" className="mx-rowicon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 6h14v14H5zM5 10h14M9 3v5M15 3v5" /></svg></span> {r.label}{knownThrough !== null && r.to > knownThrough ? <small className="mx-at-least">Ad spend not complete yet</small> : null}</th>{cols.map(([h, k]) => <td key={h} data-align="end" data-tone={k === "profit" ? ((r[k] as number) >= 0 ? "good" : "bad") : k === "net" ? "good" : undefined}>{r.partial?.includes(k as never) ? <span title="Only the known part: some inputs are missing">≥ {num(r[k] as number)}</span> : num(r[k] as number)}</td>)}</tr>)}
         </tbody>
         <tfoot><tr><th scope="row">Total</th>{cols.map(([h, k]) => <td key={h} data-align="end"><strong>{num(total(k))}</strong></td>)}</tr></tfoot>
       </table>
@@ -157,6 +158,9 @@ function MoneyScreenBody() {
     router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
   const data = money.data;
+  const fresh = data?.adFreshness;
+  const late = fresh?.knownThrough && table.data ? table.data.findIndex((r) => r.to > fresh.knownThrough!) : -1;
+  const waiting = late >= 0 ? { from: late, text: `Ad spend not complete yet after ${dayText(fresh!.knownThrough!, data?.to ?? "")}` } : undefined;
   // The demo store sends its cost numbers ready; real data sends the Money metrics they are read from.
   const costBoard = data?.costBoard ?? costBoardFromMetrics(data?.metrics);
   const bosta = money.scenario === "bosta";
@@ -182,10 +186,11 @@ function MoneyScreenBody() {
                       : <KpiTile icon={ICON.revenue} label="Net revenue" state={data.revenue} format={egp} hint={revenueNote} />}
                     {costBoard ? <MetricCard icon={ICON.costs} comparison={compare} label="Total costs" metric={costBoard.total} format={egp} money unknownReason="One or more costs are not known" /> : null}
                     {data.metrics?.netProfit
-                      ? <MetricCard icon={ICON.profit} comparison={compare} label="Net profit" metric={data.metrics.netProfit} format={signed} money unknownReason="One or more costs are not known" />
-                      : <KpiTile icon={ICON.profit} label="Net profit" state={data.netProfit} format={signed} />}
+                      ? <MetricCard icon={ICON.profit} comparison={compare} label="Net profit" metric={data.metrics.netProfit} format={signed} money note={fresh?.note ?? undefined} unknownReason={fresh?.stopped ? "Some days of ad spend are not known" : "One or more costs are not known"} />
+                      : <KpiTile icon={ICON.profit} label="Net profit" state={data.netProfit} format={signed} hint={fresh?.note ?? undefined} />}
                     {data.metrics?.netProfit ? <MetricCard icon={ICON.margin} comparison={false} label="Net margin" metric={plainMetric(data.metrics.netProfit.share)} format={(n) => `${n < 0 ? "−" : ""}${Number(Math.abs(n).toFixed(1))}%`} unknownReason="Needs net profit" /> : null}
                   </section>
+                  {fresh?.warnings.length ? <ul className="mx-plain mx-money-adwarn" role="status" data-testid="ad-spend-warnings">{fresh.warnings.map((w) => <li key={w}>{w} <Link className="mx-card-link" href="/app/integrations">Open Connections</Link></li>)}</ul> : null}
                   <Card title="Where gross sales go" money>
                     <GrossFlow steps={data.waterfall} />
                   </Card>
@@ -193,7 +198,7 @@ function MoneyScreenBody() {
                     <Card title="Money in and out" money>
                       <div data-testid="money-in-out" className="mx-money-inout">
                         {!table.data ? <LoadingState /> : table.data.length === 0 ? <EmptyState title="No periods to draw" description="Nothing was recorded on these dates." /> : (
-                          <AreaPairChart points={inOutPoints(table.data, (r) => bucketLabel(r, effective))} labelA="Money in" labelB="Money out" format={egp} ariaLabel={`Net revenue against every cost, by ${effective}`} />
+                          <AreaPairChart points={inOutPoints(table.data, (r) => bucketLabel(r, effective))} labelA="Money in" labelB="Money out" format={egp} ariaLabel={`Net revenue against every cost, by ${effective}`} waiting={waiting} />
                         )}
                         <dl className="mx-tiles">
                           <div><dt><span className="mx-swatch" style={{ background: "var(--mx-chart-1)" }} aria-hidden="true" /> Money in (net revenue)</dt><dd><Value state={data.revenue} format={egp} /></dd></div>
@@ -222,7 +227,7 @@ function MoneyScreenBody() {
                     <Card title="What this statement could not work out">
                       <ul className="mx-plain" data-testid="money-data-quality">
                         {(data.dataQuality ?? []).length === 0 ? <li className="mx-note">Nothing is missing for this period.</li> : (data.dataQuality ?? []).map((q) => (
-                          <li key={q.code} data-code={q.code}><Badge tone={q.severity === "WARNING" ? "warning" : "neutral"}>{q.severity === "WARNING" ? "Check" : "Note"}</Badge> {q.message}{q.count ? <span className="mx-note"> ({q.count})</span> : null}</li>
+                          <li key={`${q.code}-${q.provider ?? ""}`} data-code={q.code}><Badge tone={q.severity === "WARNING" ? "warning" : "neutral"}>{q.severity === "WARNING" ? "Check" : "Note"}</Badge> {itemText(q, data.to ?? "")}{q.count ? <span className="mx-note"> ({q.count})</span> : null}</li>
                         ))}
                         {data.refusedOrdersMessage ? <li data-code="REFUSED_ORDER_LOSSES"><Badge tone="neutral">Refused orders</Badge> {data.refusedOrdersMessage}</li> : null}
                       </ul>
@@ -239,7 +244,7 @@ function MoneyScreenBody() {
                     }
                     padded={false}
                   >
-                    {table.data ? <PeriodTable rows={table.data} /> : <LoadingState />}
+                    {table.data ? <PeriodTable rows={table.data} knownThrough={fresh?.knownThrough ?? null} /> : <LoadingState />}
                   </Card>
                   <p className="mx-note">Past reports never change when a cost changes: each cost applies from its effective date. Custom costs under a category add up into it and stay visible line by line.</p>
                 </div>

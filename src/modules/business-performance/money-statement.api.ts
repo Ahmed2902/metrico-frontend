@@ -29,7 +29,9 @@ export type MoneyStatement = {
   netProfit: MoneyLine;
 };
 
-export type MoneyDataQualityItem = { code: string; severity: "INFO" | "WARNING"; message: string; count?: number };
+export type MoneyDataQualityItem = { code: string; severity: "INFO" | "WARNING"; message: string; count?: number; /** The ad codes name their channel and the last day read. */ provider?: AdProviderKey; date?: string | null };
+/** How far a channel's spend is known. */
+export type AdChannelRead = { provider: AdProviderKey; state: "CURRENT" | "STOPPED" | "DISCONNECTED"; knownThrough: string | null };
 export type MoneyResponse = {
   range: { from: string; to: string; timezone: string };
   groupBy: "day" | "week" | "month";
@@ -44,6 +46,8 @@ export type MoneyResponse = {
   total: MoneyStatement;
   comparison: { range: { from: string; to: string }; total: MoneyStatement; changes: Record<string, { absolute: number; percent: number | null } | null> } | null;
   dataQuality: MoneyDataQualityItem[];
+  /** Null while the store does not check it; absent on an older server. */
+  adChannels?: AdChannelRead[] | null;
   /** Where the money stands, stage by stage, from real sources. Absent on an older server. */
   moneyFlow?: MoneyFlow;
   /** Every line in the shared metric shape (backend AHM-315): previous, change, goodWhen, daily series. Absent on an older server. */

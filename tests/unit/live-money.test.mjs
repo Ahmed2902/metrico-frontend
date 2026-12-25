@@ -6,7 +6,7 @@ import ts from 'typescript';
 function load(p) {
   const m = { exports: {} };
   const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)((id) => { throw new Error('unexpected import ' + id); }, m, m.exports);
+  new Function('require', 'module', 'exports', code)((id) => { if (id === '@/modules/business-performance/ad-freshness.model') return load('src/modules/business-performance/ad-freshness.model.ts'); throw new Error('unexpected import ' + id); }, m, m.exports);
   return m.exports;
 }
 const liveMoney = load('src/modules/demo-data/live-money.ts');

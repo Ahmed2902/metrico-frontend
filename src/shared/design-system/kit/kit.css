@@ -50,6 +50,8 @@ a.mx-metric:hover, .mx-metric[data-more]:hover { border-color: var(--mx-border-s
 
 /* This vs previous chart */
 .mx-compare { position: relative; display: flex; flex-direction: column; gap: var(--mx-space-2); }
+.mx-compare-waiting { display: flex; align-items: center; gap: var(--mx-space-2); margin: 0; }
+.mx-compare-waiting svg { flex: none; }
 .mx-compare-legend { display: flex; gap: var(--mx-space-4); margin: 0; padding: 0; list-style: none; color: var(--mx-text-muted); font: 500 var(--mx-text-xs)/1.4 var(--mx-font); }
 .mx-compare-legend li { display: inline-flex; align-items: center; gap: var(--mx-space-2); }
 .mx-compare-legend .mx-swatch { inline-size: 10px; block-size: 10px; border-radius: 3px; background: var(--mx-chart-1); }

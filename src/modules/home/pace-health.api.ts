@@ -9,7 +9,7 @@ export type MonthPace =
     state: "PROJECTED"; month: string; daysElapsed: number; daysLeft: number; daysInMonth: number; weekdayAdjusted: boolean;
     sales: PaceFigure; adSpend: PaceFigure; contributionAfterAds: PaceFigure; netProfit: PaceFigure;
     target: { status: "ON_PACE" | "AHEAD" | "BEHIND"; gap: number | null; target: number | null } | null;
-    margin: { projected: number | null; target: number | null; gapPoints: number | null } | null; basis?: string; currency: string;
+    margin: { projected: number | null; target: number | null; gapPoints: number | null } | null; basis?: string; currency: string; /** Set when a full day of ad spend is not read yet. Null or absent: nothing to say. */ adSpendKnownThrough?: string | null;
   };
 export type HealthPart = { key: "margin" | "adEfficiency" | "cash" | "delivery" | "dataCoverage"; label: string; weight: number; score: number | null; value: number | null; valueLabel: string | null; leftOut: string | null; fixAt: "MONEY" | "ADS" | "DELIVERY" | "COSTS"; detail?: string | null };
 export type HealthScore = { score: number | null; basedOn: { parts: number; of: number; label: string }; weakestPart: string | null; parts: HealthPart[]; history?: { from: string; to: string; score: number | null }[]; historyNote?: string | null; currency?: string;

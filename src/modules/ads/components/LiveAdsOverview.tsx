@@ -6,6 +6,7 @@ import { Badge, Button, Card, ChannelChip, DataTable, EmptyState, KpiTile, type 
 import type { ReactNode } from "react";
 import { LiveTopCreatives } from "./LiveTopCreatives";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { itemText } from "@/modules/business-performance/ad-freshness.model";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { CompetitorsCard } from "./CompetitorsCard";
 import { RoasDriversCard } from "./RoasDriversCard";
@@ -71,14 +72,15 @@ export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: strin
     { key: "f", header: "Freshness", render: (c) => <span data-testid={`freshness-${c.provider}`}><Badge tone={c.dataQuality.freshness.state === "FRESH" ? "success" : c.dataQuality.freshness.state === "STALE" ? "warning" : "neutral"}>{FRESHNESS_LABEL[c.dataQuality.freshness.state]}</Badge>{c.dataQuality.freshness.latestSyncedAt ? <span className="mx-note"> last sync {formatStoreDate(c.dataQuality.freshness.latestSyncedAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span> : null}</span> },
     { key: "x", header: "Currency", render: (c) => FX_LABEL[c.dataQuality.fx.state] },
     { key: "g", header: "Not available from this platform", render: (c) => (c.dataQuality.capabilityGaps.length ? <ul className="mx-plain">{c.dataQuality.capabilityGaps.map((g) => <li key={g.metric} className="mx-note"><strong>{g.metric}:</strong> {g.reason}{g.consequence ? ` ${g.consequence}` : ""}</li>)}</ul> : "None") },
-    { key: "i", header: "Notes", render: (c) => (c.dataQuality.items.length ? <ul className="mx-plain">{c.dataQuality.items.map((i, n) => <li key={`${i.code}-${n}`} className="mx-note">{i.message ?? i.code}</li>)}</ul> : "None") },
+    { key: "i", header: "Notes", render: (c) => (c.dataQuality.items.length ? <ul className="mx-plain">{c.dataQuality.items.map((i, n) => <li key={`${i.code}-${n}`} className="mx-note">{i.message ? itemText({ message: i.message }, filters.to) : i.code}</li>)}</ul> : "None") },
   ];
 
   const knownSpend = data.spend.state === "KNOWN" ? data.spend.amount : null;
   const driversCard = (channels: AdsChannel[]) => (channels.some((c) => c.connected && c.providerReported.roasDrivers !== undefined) ? <RoasDriversCard channels={channels} currency={cur} /> : null);
   const spark = (key: keyof LiveBoard["spendByDay"]) => board?.spendByDay[key];
   const top = adsTotals(data.channels, knownSpend);
-  const connected = data.channels.filter((c) => c.connected);
+  // A removed channel stays in the list while it has spend in the period, so the rows make up the total.
+  const connected = data.channels.filter((c) => c.connected || c.spend.knownAmount > 0);
   const knownTotal = segments.reduce((a, c) => a + c.spend.amount!, 0);
   const channelsCard = (
     <SpendByChannelCard
@@ -111,14 +113,14 @@ export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: strin
       <PlatformVsShopifyCard storeId={storeId} channels={data.channels} currency={cur} />
       <section aria-label="Top creatives this week" data-testid="ads-top-creatives"><LiveTopCreatives storeId={storeId} currency={cur} timeZone={timeZone} /></section>
       <Card title="Data quality by platform" padded={false}>
-        <DataTable caption="Data quality by platform" rows={data.channels.filter((c) => c.connected)} rowKey={(c) => c.provider} columns={quality} empty={<EmptyState title="No connected platform" />} />
+        <DataTable caption="Data quality by platform" rows={connected} rowKey={(c) => c.provider} columns={quality} empty={<EmptyState title="No connected platform" />} />
       </Card>
 
       {/* What the sample page does not have: kept, under its own heading, so the page above reads like the sample. */}
       <h2 className="mx-section-title" style={{ margin: "var(--mx-space-4) 0 0" }} data-testid="ads-more">More from your ad accounts</h2>
       <PlatformVsStoreCard channels={data.channels} currency={cur} />
       <div className="mx-grid mx-grid-2" data-testid="channel-results">
-        {data.channels.filter((c) => c.connected).map((c) => <ChannelResults key={c.provider} c={c} currency={cur} />)}
+        {connected.map((c) => <ChannelResults key={c.provider} c={c} currency={cur} />)}
       </div>
       {storeId ? <CompetitorsCard storeId={storeId} /> : null}
       <p className="mx-note" data-testid="first-party-coverage" style={{ margin: 0 }}>

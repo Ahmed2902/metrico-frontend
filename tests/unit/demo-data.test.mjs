@@ -9,6 +9,7 @@ function load(p) {
   const m = { exports: {} };
   const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const req = (id) => {
+    if (id === '@/modules/business-performance/ad-freshness.model') return load('src/modules/business-performance/ad-freshness.model.ts');
     if (id === './world') return load('src/modules/demo-data/world.ts');
     if (id === './aggregate') return load('src/modules/demo-data/aggregate.ts');
     if (id === './advisor') return load('src/modules/demo-data/advisor.ts');

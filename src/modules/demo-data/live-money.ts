@@ -1,4 +1,5 @@
 import type { MoneyLine, MoneyResponse, MoneyStatement } from "@/modules/business-performance/money-statement.api";
+import { adFreshness } from "@/modules/business-performance/ad-freshness.model";
 import type { MoneyData, MoneyRow, Num, WaterfallStep } from "./types";
 
 /* Maps the backend Money in & out statement (AHM-184) onto the shapes the Money screen already renders.
@@ -60,6 +61,8 @@ export function moneyDataFromResponse(res: MoneyResponse): MoneyData {
     revenueStates: [],
     expectedByDay: [],
     dataQuality: res.dataQuality,
+    adFreshness: adFreshness(res),
+    to: res.range.to,
     refusedOrdersMessage: res.courier.refusedOrderLosses.message,
     revenueBasis: res.revenueBasis ? { ...res.revenueBasis, orderDate: res.basis?.orderDate ?? "" } : undefined,
     moneyFlow: res.moneyFlow,
