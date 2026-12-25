@@ -6,33 +6,22 @@ import { useState, type ReactNode } from "react";
 import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { Drawer } from "@/shared/design-system/Interactive";
 import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
-import { CASH_FORECAST_FLAG } from "@/modules/shell/route-map";
+import { CASH_FORECAST_FLAG, PROFIT_AND_LOSS_FLAG } from "@/modules/shell/route-map";
 import { can } from "@/modules/team/roles";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { getExpenseMonth, listDepartments, listExpenses, listGroups, listPayments, type Expense, type ExpenseList, type ExpenseMonth, type NamedPart, type Sum } from "../expenses.api";
-import { addMonths, date, groupExpenses, isMonth, lastDay, lastPaymentText, missingRate, monthName, monthOf, nextLabel, repeatText, sections, sumText, type GroupBy } from "../expenses.model";
+import { date, groupExpenses, isMonth, lastDay, lastPaymentText, missingRate, monthName, monthOf, nextLabel, repeatText, sections, sumText, type GroupBy } from "../expenses.model";
 import { ReadError, readAll, useRead, type Ctx } from "./expense-kit";
 import { ExpenseDetail } from "./ExpenseDetail";
 import { ExpenseForm } from "./ExpenseForm";
 import { TurnOffExpenses, TurnOnExpenses } from "./ExpensesSwitch";
 import { ExpenseNames } from "./ExpenseNames";
+import { MonthPicker } from "./MonthPicker";
 import { OlderCosts } from "./OlderCosts";
 import { PaymentRow } from "./PaymentRow";
 import "./expenses.css";
 
 type Panel = { is: "add" } | { is: "names" } | { is: "expense"; id: string; name: string } | null;
-
-function MonthPicker({ month, today, choose }: { month: string; today: string; choose: (m: string) => void }) {
-  const now = monthOf(today);
-  return (
-    <div className="mx-exp-month" role="group" aria-label="Month">
-      <Button aria-label={`Show ${monthName(addMonths(month, -1))}`} onClick={() => choose(addMonths(month, -1))}><span aria-hidden="true">‹</span></Button>
-      <strong aria-live="polite" data-testid="expense-month">{monthName(month)}</strong>
-      <Button aria-label={`Show ${monthName(addMonths(month, 1))}`} onClick={() => choose(addMonths(month, 1))}><span aria-hidden="true">›</span></Button>
-      {month === now ? null : <Button variant="ghost" onClick={() => choose(now)}>This month</Button>}
-    </div>
-  );
-}
 
 function Figure({ id, label, sum, currency, children }: { id: string; label: string; sum: Sum; currency: string; children: ReactNode }) {
   const left = missingRate(sum);
@@ -40,7 +29,8 @@ function Figure({ id, label, sum, currency, children }: { id: string; label: str
 }
 const paidWords = (p: { paid: number | null; stillToPay: number | null }, currency: string) => (p.paid === null || p.stillToPay === null ? "" : p.stillToPay === 0 ? "All paid." : `${exactAmount(p.paid, currency)} paid, ${exactAmount(p.stillToPay, currency)} still to pay.`);
 
-function MonthFigures({ m, name }: { m: ExpenseMonth; name: string }) {
+function MonthFigures({ m, name, open }: { m: ExpenseMonth; name: string; /** The month is not over. */ open: boolean }) {
+  const statement = useStoreFlag(PROFIT_AND_LOSS_FLAG);
   const cash = m.cashOnly.total !== 0;
   return (
     <Card title={name} money>
@@ -51,6 +41,7 @@ function MonthFigures({ m, name }: { m: ExpenseMonth; name: string }) {
           {cash ? <Figure id="cash-only-total" label="Loans and owner withdrawals" sum={m.cashOnly} currency={m.currency}>Not in profit. {paidWords(m.cashOnly, m.currency)}</Figure> : null}
         </dl>
         {m.cost ? <p className="mx-note">The two can differ: a year of rent paid in one month is all in &quot;To pay&quot;, and only one month of it is in &quot;Cost&quot;.</p> : null}
+        {m.cost && open && statement ? <p className="mx-note" data-testid="cost-and-pnl">&quot;Cost&quot; is for the whole month. Profit and loss counts the days up to today, so the two are the same once the month is over.</p> : null}
       </div>
     </Card>
   );
@@ -160,12 +151,12 @@ export function ExpensesScreen({ storeId, demo, role, older }: { storeId: string
   return (
     <div className="mx-stack mx-exp" data-testid="expenses">
       <div className="mx-exp-top">
-        <MonthPicker month={month} today={today} choose={choose} />
+        <MonthPicker month={month} current={monthOf(today)} choose={choose} />
         {ctx.canEdit ? <Button variant="primary" onClick={() => openPanel({ is: "add" })}>Add an expense</Button> : <span className="mx-note">{demo ? "Demo data cannot be changed." : "Only owners and admins can change this."}</span>}
       </div>
       <p role="status" className="mx-exp-said" data-testid="expenses-said">{message}</p>
       {names.error ? <ReadError what="your groups and departments" error={names.error} retry={names.reload} /> : null}
-      {figures.error ? <ReadError what="the figures of this month" error={figures.error} retry={figures.reload} /> : figures.data ? <MonthFigures m={figures.data} name={monthName(month, today)} /> : <Card title={monthName(month, today)}><LoadingState lines={2} compact /></Card>}
+      {figures.error ? <ReadError what="the figures of this month" error={figures.error} retry={figures.reload} /> : figures.data ? <MonthFigures m={figures.data} name={monthName(month, today)} open={month === monthOf(today)} /> : <Card title={monthName(month, today)}><LoadingState lines={2} compact /></Card>}
       <ToPay month={month} ctx={ctx} open={open} />
       <AllExpenses ctx={ctx} month={month} figures={figures.data} open={open} names={() => openPanel({ is: "names" })} />
       <OlderCosts costs={first.data.withoutPaymentDay} ctx={ctx} />
