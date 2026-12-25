@@ -12,7 +12,10 @@ export type ChannelConnection = "CONNECTED" | "NOT_CONNECTED" | "UNKNOWN";
 
 export type MoneyStatement = {
   orders: number;
-  revenue: { grossSales: MoneyLine; discounts: MoneyLine; refunds: MoneyLine; netRevenue: MoneyLine; shippingCharged: MoneyLine };
+  /** `taxInPrices`: the VAT that was inside prices, taken out of sales (backend docs/SALES_WITHOUT_TAX.md). Only for a store that counts sales without it. */
+  revenue: { grossSales: MoneyLine; discounts: MoneyLine; refunds: MoneyLine; taxInPrices?: MoneyLine; netRevenue: MoneyLine; shippingCharged: MoneyLine };
+  /** All VAT customers paid, also when it was added on top. Information only, never subtracted. */
+  taxCollected?: MoneyLine;
   costs: {
     cogs: MoneyLine & { components?: { unit: MoneyLine; custom: MoneyLine } };
     shippingCost: MoneyLine;

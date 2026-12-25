@@ -88,7 +88,8 @@ function Waterfall({ steps }: { steps: WaterfallStep[] }) {
 }
 
 function PeriodTable({ rows, knownThrough }: { rows: MoneyRow[]; /** Ad spend is read up to this day. */ knownThrough: string | null }) {
-  const cols: [string, keyof MoneyRow][] = [["Gross", "gross"], ["Discounts", "discounts"], ["Refunds", "refunds"], ["Net revenue", "net"], ["COGS", "cogs"], ["Ad spend", "adSpend"], ["Shipping", "shipping"], ["Payment fees", "paymentFees"], ["Fixed", "fixed"], ["One-off", "other"], ["Net profit", "profit"]];
+  const vat: [string, keyof MoneyRow][] = rows.some((r) => r.vat !== undefined) ? [["VAT", "vat"]] : [];
+  const cols: [string, keyof MoneyRow][] = [["Gross", "gross"], ["Discounts", "discounts"], ["Refunds", "refunds"], ...vat, ["Net revenue", "net"], ["COGS", "cogs"], ["Ad spend", "adSpend"], ["Shipping", "shipping"], ["Payment fees", "paymentFees"], ["Fixed", "fixed"], ["One-off", "other"], ["Net profit", "profit"]];
   const total = (k: keyof MoneyRow) => rows.reduce((s, r) => s + (r[k] as number), 0);
   return (
     <div className="mx-table-wrap">
@@ -220,7 +221,10 @@ function MoneyScreenBody() {
                   </div>
                   {costBoard ? <CostsRow board={costBoard} currency={data?.currency} live={data.live} /> : null}
                   {data.moneyFlow ? <MoneyFlowCard flow={data.moneyFlow} format={signed} /> : null}
-                  <Card title="From gross sales to net profit" padded={false}><Waterfall steps={data.waterfall} /></Card>
+                  <Card title="From gross sales to net profit" padded={false}>
+                    <Waterfall steps={data.waterfall} />
+                    {data.vatCollected ? <p className="mx-note mx-money-vat" data-testid="vat-collected">All VAT customers paid, shipping included: <strong><Value state={data.vatCollected.amount} format={egp} /></strong>.{data.vatCollected.atLeast ? ` At least ${egp(data.vatCollected.atLeast)}.` : ""} It is shown for information and not taken off again. If a cost was entered with VAT that you get back, enter it without VAT, or profit looks too low.</p> : null}
+                  </Card>
                   <CostPerOrderLine />
                   <HideInEmbed>{data?.live && store ? <WhatIfLive key={`wi-${store.id}`} storeId={store.id} /> : costBoard ? <WhatIfPanel /> : null}</HideInEmbed>
                   {data.live && store ? <LiveMoneyChannels key={store.id} storeId={store.id} /> : null}

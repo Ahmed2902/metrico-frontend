@@ -9,6 +9,7 @@ const r = mod.exports;
 
 test('each reason is a sentence, and an unknown code is never shown', () => {
   assert.equal(r.reasonText('MISSING_COST'), 'Some units sold have no cost.');
+  assert.equal(r.reasonText('TAX_NOT_READ'), 'The VAT of some orders is not read from Shopify yet, so this is not known.');
   assert.equal(r.reasonText('UNREADABLE_LINES', 1), '1 order line could not be read, so this is not known.');
   assert.equal(r.reasonText('UNREADABLE_LINES', 1200), '1,200 order lines could not be read, so this is not known.');
   assert.match(r.reasonText('UNREADABLE_LINES'), /^Some order lines/);

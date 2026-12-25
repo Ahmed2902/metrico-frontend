@@ -53,7 +53,7 @@ export type Finding = {
 };
 
 /** The Home numbers in the shared metric shape. Keys the screen does not get (no courier, an older server) are simply absent. */
-export type HomeMetrics = Partial<Record<"netRevenue" | "grossSales" | "discounts" | "refunds" | "shippingCharged" | "returnLoss" | "otherCosts" | "fixedCosts" | "oneOffExpenses" | "cogs" | "shippingCost" | "paymentFees" | "adSpend" | "contributionAfterAds" | "netProfit" | "profitPerOrder" | "roasOnDelivered" | "orders" | "aov" | "blendedRoas" | "codCollected" | "rtoExposure" | "deliveredShare" | "courierFees", import("@/shared/design-system/kit").Metric>>;
+export type HomeMetrics = Partial<Record<"netRevenue" | "grossSales" | "discounts" | "refunds" | "taxInPrices" | "shippingCharged" | "returnLoss" | "otherCosts" | "fixedCosts" | "oneOffExpenses" | "cogs" | "shippingCost" | "paymentFees" | "adSpend" | "contributionAfterAds" | "netProfit" | "profitPerOrder" | "roasOnDelivered" | "orders" | "aov" | "blendedRoas" | "codCollected" | "rtoExposure" | "deliveredShare" | "courierFees", import("@/shared/design-system/kit").Metric>>;
 /** Sales by channel for the Home donut: orders per source from the first-party attribution, with the orders that have no touch kept apart as Not attributed. */
 export type HomeChannels = { items: { key: string; label: string; orders: number; share: number | null }[]; notAttributed: number };
 export type HomeData = {
@@ -275,6 +275,8 @@ export type WaterfallStep = {
 export type MoneyRow = {
   label: string; from: string; to: string;
   gross: number; discounts: number; refunds: number; net: number;
+  /** Only for a store that counts sales without VAT. */
+  vat?: number;
   cogs: number; adSpend: number; shipping: number; paymentFees: number; fixed: number; other: number;
   profit: number;
   /** Every cost of the period, read the same way as the Total costs card. Null when any of them is not fully known. */
@@ -303,6 +305,8 @@ export type MoneyData = {
   revenue: Num; refunds: number; costs: CostLine[]; /** The sample store only: real data has the server's own `metrics.totalCosts`. */ totalCosts?: number; netProfit: Num;
   shippingProfitLoss: Num; shippingSource: "Shopify shipping charge" | "Bosta courier fees" | string;
   waterfall: WaterfallStep[];
+  /** All VAT customers paid. Shown for information, never subtracted again. */
+  vatCollected?: { amount: Num; atLeast?: number };
   /** Share of recognised orders whose products all have a known cost. */
   costCoverage: Num;
   /** Revenue by state, the Business performance view. */
