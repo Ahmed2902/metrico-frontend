@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Shopify commerce and advertising intelligence for products, campaigns, creatives, and merchant-controlled recommendations.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f7f6f2",
-    theme_color: "#24282d",
+    background_color: "#0c0e12",
+    theme_color: "#0c0e12",
     icons: [
       { src: "/icon.png", sizes: "1200x1200", type: "image/png" },
     ],
