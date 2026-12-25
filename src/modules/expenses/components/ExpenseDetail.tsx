@@ -5,7 +5,7 @@ import { Button, EmptyState, LoadingState } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { changeExpense, checkEnd, checkRemoval, editExpense, endExpense, getExpense, listPayments, removeExpense, type EndCheck, type Expense, type Removal } from "../expenses.api";
-import { AMOUNT_ERROR, addMonths, byDayOfMonth, date, endDateFor, hintTexts, isDate, lastDay, lastPaymentText, monthName, monthOf, nextLabel, readAmount, repeatText } from "../expenses.model";
+import { AMOUNT_ERROR, MAX_TEXT, addMonths, byDayOfMonth, date, endDateFor, hintTexts, isDate, lastDay, lastPaymentText, monthName, monthOf, nextLabel, readAmount, removalText, repeatText } from "../expenses.model";
 import { NameSelect, ReadError, readAll, useRead, useSave, type Ctx } from "./expense-kit";
 import { PaymentRow } from "./PaymentRow";
 import { VAT_HINT } from "./ExpenseForm";
@@ -61,10 +61,10 @@ function DetailsForm({ e, ctx }: { e: Expense; ctx: Ctx }) {
     <form className="mx-exp-inline" aria-label={`Details of ${e.name}`} noValidate onSubmit={(x) => { x.preventDefault(); if (!d.name.trim()) { save.setErrors(["Enter a name."]); return; }
       void save.run(() => editExpense(ctx.storeId, e.id, { name: d.name.trim(), paidTo: d.paidTo.trim() || null, notes: d.notes.trim() || null, trackPayments: d.trackPayments }), () => ctx.changed(`"${d.name.trim()}" saved.`)); }}>
       <div className="mx-exp-two">
-        <Field label="Name"><input value={d.name} maxLength={120} onChange={(x) => setD({ ...d, name: x.target.value })} /></Field>
-        <Field label="Paid to (optional)"><input value={d.paidTo} maxLength={120} onChange={(x) => setD({ ...d, paidTo: x.target.value })} /></Field>
+        <Field label="Name"><input value={d.name} maxLength={MAX_TEXT.name} onChange={(x) => setD({ ...d, name: x.target.value })} /></Field>
+        <Field label="Paid to (optional)"><input value={d.paidTo} maxLength={MAX_TEXT.paidTo} onChange={(x) => setD({ ...d, paidTo: x.target.value })} /></Field>
       </div>
-      <Field label="Note (optional)"><textarea rows={2} maxLength={1000} value={d.notes} onChange={(x) => setD({ ...d, notes: x.target.value })} /></Field>
+      <Field label="Note (optional)"><textarea rows={2} maxLength={MAX_TEXT.notes} value={d.notes} onChange={(x) => setD({ ...d, notes: x.target.value })} /></Field>
       <label className="mx-exp-check"><input type="checkbox" checked={d.trackPayments} onChange={(x) => setD({ ...d, trackPayments: x.target.checked })} /><span>I will mark each payment as paid myself<small>If not, a payment is taken as paid on its day.</small></span></label>
       <FormErrors errors={save.errors} />
       <div className="mx-row"><Button variant="primary" type="submit" disabled={save.busy}>{save.busy ? "Saving…" : "Save details"}</Button></div>
@@ -87,7 +87,7 @@ function EndForm({ e, ctx }: { e: Expense; ctx: Ctx }) {
         : <Field label="Last day" hint="No payment after this day."><input type="date" value={typed} onChange={(x) => { setEarliest(null); setTyped(x.target.value); }} /></Field>}
       <div role="status" data-testid="end-check">
         {!valid ? "Choose a valid day." : check.error ? <ReadError what="the last payment" error={check.error} retry={check.reload} /> : !check.data ? "Checking the last payment…" : check.data.allowed ? <strong>{lastPaymentText(check.data.lastPayment, ctx.today)}</strong>
-          : <>It cannot end that early: it would change months that are over. The earliest end is {date(check.data.earliestEndDate, ctx.today)}. <button type="button" className="mx-link-button" onClick={() => setEarliest(check.data!.earliestEndDate)}>End it then</button></>}
+          : <>It cannot end that early: it would change months that are over, or drop a payment you marked as paid. The earliest end is {date(check.data.earliestEndDate, ctx.today)}. <button type="button" className="mx-link-button" onClick={() => setEarliest(check.data!.earliestEndDate)}>End it then</button></>}
       </div>
       <FormErrors errors={save.errors} />
       <div className="mx-row"><Button variant="primary" type="submit" disabled={save.busy || !check.data?.allowed}>{save.busy ? "Saving…" : "End this expense"}</Button></div>
@@ -105,7 +105,7 @@ function RemoveForm({ e, ctx, onEnd, onGone }: { e: Expense; ctx: Ctx; onEnd: ()
     <div className="mx-exp-inline" data-testid="removal">
       {!r.allowed ? <p>A payment of this expense is marked as paid. Undo that first, then you can remove it.</p> : <>
         <p>Remove it only if it was entered by mistake. It then counts nowhere, also not in past months.{canEnd ? " If you just stopped paying it, end it instead." : ""}</p>
-        {r.pastMonths.length ? <><p><strong>These past months change:</strong></p><ul className="mx-exp-months">{r.pastMonths.map((m) => <li key={m.month}><span>{monthName(monthOf(m.month), ctx.today)}</span><span>{m.amount === null ? "amount not known" : `${exactAmount(m.amount, ctx.currency)} less cost`}</span></li>)}</ul></> : <p>No past month changes.</p>}
+        {r.pastMonths.length ? <><p><strong>These past months change:</strong></p><ul className="mx-exp-months">{r.pastMonths.map((m) => <li key={m.month}><span>{monthName(monthOf(m.month), ctx.today)}</span><span>{removalText(m.amount, ctx.currency)}</span></li>)}</ul></> : <p>No past month changes.</p>}
         {r.restoresOldCost ? <p className="mx-exp-warn">It came from your older monthly cost &quot;{r.restoresOldCost.name}&quot; ({exactAmount(r.restoresOldCost.amount, r.restoresOldCost.currency)} a month). Removing brings that cost back, and it goes on every month.</p> : null}
       </>}
       <FormErrors errors={save.errors} />

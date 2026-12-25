@@ -192,6 +192,7 @@ test("removing says which past months change and offers to end it instead; a pai
   const panel = page.getByRole("dialog");
   await panel.getByRole("button", { name: "Remove it" }).click();
   const box = panel.getByTestId("removal");
+  await expect(box).toContainText("October 2026EGP 1,000 more cost");
   await expect(box).toContainText("November 2026EGP 9,000 less cost");
   await expect(box).toContainText("December 2026amount not known");
   await expect(box).toContainText("Removing brings that cost back, and it goes on every month.");
@@ -257,6 +258,17 @@ test("a failed read says so and tries again", async ({ page }) => {
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("to-pay")).toContainText("Shop rent");
+});
+
+test("on the Costs tab a server fault says so and does not bring the old lists back", async ({ page }) => {
+  let fail = true;
+  const ok = expensesServer().routes[`GET ${at}/expenses`] as (r: unknown) => unknown;
+  await open(page, { [`GET ${at}/expenses`]: (r: unknown) => (fail ? { status: 500, json: { message: "The server is busy." } } : ok(r)) }, "/app/finance?tab=costs");
+  await expect(page.getByText("The server is busy.")).toBeVisible();
+  await expect(page.getByTestId("fixed-costs")).toHaveCount(0);
+  fail = false;
+  await page.getByRole("button", { name: "Try again" }).last().click();
+  await expect(page.getByTestId("expenses-link")).toBeVisible();
 });
 
 test("the Costs tab points here instead of keeping a second list", async ({ page }) => {

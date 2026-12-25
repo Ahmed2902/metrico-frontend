@@ -71,7 +71,7 @@ export function expensesServer({ rows = expenses(), pays = payments(), withoutPa
       [`POST ${at}/expenses/${id}/changes`]: (r: Request) => { const b = note(r); return put({ nextChange: { fromDate: b.fromDate, amount: b.amount } }); },
       [`GET ${at}/expenses/${id}/end`]: (r: Request) => { const end = q(r).get("endDate")!, ok = end >= "2027-01-01"; return { json: { allowed: ok, earliestEndDate: "2027-01-01", lastPayment: ok ? { date: `${end.slice(0, 7)}-01`, lastCoveredMonth: end.slice(0, 7) === "2027-01" ? "2026-12" : "2027-01" } : null } }; },
       [`POST ${at}/expenses/${id}/end`]: (r: Request) => { const b = note(r); return put({ state: "ENDED", endDate: b.endDate, lastPayment: { date: "2027-02-01", lastCoveredMonth: "2027-01" } }); },
-      [`GET ${at}/expenses/${id}/removal`]: () => ({ json: id === "e-pay" ? { allowed: false, reason: "PAYMENT_MARKED_PAID", pastMonths: [], restoresOldCost: null } : { allowed: true, reason: null, pastMonths: [{ month: "2026-11", amount: 9000 }, { month: "2026-12", amount: null }], restoresOldCost: { name: "Rent", amount: 8000, currency: "EGP" } } }),
+      [`GET ${at}/expenses/${id}/removal`]: () => ({ json: id === "e-pay" ? { allowed: false, reason: "PAYMENT_MARKED_PAID", pastMonths: [], restoresOldCost: null } : { allowed: true, reason: null, pastMonths: [{ month: "2026-10", amount: -1000 }, { month: "2026-11", amount: 9000 }, { month: "2026-12", amount: null }], restoresOldCost: { name: "Rent", amount: 8000, currency: "EGP" } } }),
       [`DELETE ${at}/expenses/${id}`]: (r: Request) => { note(r); return put({ state: "REMOVED" }); },
     });
   }

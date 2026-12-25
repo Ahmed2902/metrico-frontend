@@ -5,7 +5,7 @@ import { Button } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { failureText } from "@/modules/settings/costs-live.model";
 import { addDepartment, addGroup, type Group, type GroupCategory, type Named, type Paging } from "../expenses.api";
-import { CATEGORIES } from "../expenses.model";
+import { CATEGORIES, MAX_TEXT } from "../expenses.model";
 
 /** What every part of the page needs. `changed` says what was done, reads the page again. */
 export type Ctx = {
@@ -83,7 +83,7 @@ export function NameSelect({ of, value, onChange, ctx, keep, disabled }: { of: "
       </Field>
       {open ? (
         <div className="mx-exp-inline" role="group" aria-label={`New ${one}`}>
-          <Field label={`Name of the new ${one}`}><input autoFocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void add(); } }} /></Field>
+          <Field label={`Name of the new ${one}`}><input autoFocus value={name} maxLength={MAX_TEXT.group} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void add(); } }} /></Field>
           {of === "groups" ? <Field label="Kind of cost" hint="This cannot be changed once the group is used."><select value={category} onChange={(e) => setCategory(e.target.value as GroupCategory)}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></Field> : null}
           <div className="mx-row"><Button type="button" disabled={save.busy} onClick={() => void add()}>{save.busy ? "Adding…" : `Add ${one}`}</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button></div>
           <FormErrors errors={save.errors} />

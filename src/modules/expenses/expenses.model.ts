@@ -22,6 +22,9 @@ export const moneyText = (m: Money, store: string) => (m.currency === store ? ex
 export const sumText = (s: Sum, currency: string) => (s.total !== null ? exactAmount(s.total, currency) : s.knownTotal > 0 ? `At least ${exactAmount(s.knownTotal, currency)}` : "Unknown");
 export const missingRate = (s: Sum) => (s.notConverted > 0 ? `${s.notConverted} ${s.notConverted === 1 ? "amount" : "amounts"} in another currency left out: no exchange rate yet.` : null);
 
+/** What removing an expense does to a past month. The server sends what leaves the cost; below 0 the older cost it brings back was higher. */
+export const removalText = (amount: number | null, currency: string) => (amount === null ? "amount not known" : `${exactAmount(Math.abs(amount), currency)} ${amount < 0 ? "more" : "less"} cost`);
+
 /* ---- Words ---- */
 export const REPEATS: { id: Repeat; label: string }[] = [
   { id: "MONTHLY", label: "Every month" }, { id: "ONCE", label: "Once" }, { id: "WEEKLY", label: "Every week" }, { id: "BIWEEKLY", label: "Every 2 weeks" }, { id: "QUARTERLY", label: "Every 3 months" }, { id: "YEARLY", label: "Every year" },
@@ -90,6 +93,8 @@ export function groupExpenses(items: Expense[], by: GroupBy): ExpenseGroupView[]
 }
 
 /* ---- Forms: an empty box is never 0 ---- */
+/** The longest texts the server takes. */
+export const MAX_TEXT = { name: 80, paidTo: 120, notes: 500, group: 60 };
 export const MAX_AMOUNT = 1_000_000_000;
 export const AMOUNT_ERROR = "Enter an amount above 0, like 5000 or 1,250.50.";
 export function readAmount(text: string): number | null { const n = parseSigned(text); return n !== null && n > 0 && n <= MAX_AMOUNT ? n : null; }

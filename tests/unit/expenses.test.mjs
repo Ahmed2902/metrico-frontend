@@ -76,6 +76,12 @@ test('an amount without a rate is said, and a total that leaves it out is never 
   assert.equal(x.sumText({ total: 0, knownTotal: 0, notConverted: 0 }, 'EGP'), 'EGP 0');
 });
 
+test('removing an expense that came from a higher old cost raises past months', () => {
+  assert.equal(x.removalText(9000, 'EGP'), 'EGP 9,000 less cost');
+  assert.equal(x.removalText(-1000, 'EGP'), 'EGP 1,000 more cost');
+  assert.equal(x.removalText(null, 'EGP'), 'amount not known');
+});
+
 test('a late payment of this month is listed once, and a warning this app does not know is not shown as a code', () => {
   const p = (date, status) => ({ expenseId: 'a', periodStart: date, date, status });
   const s = x.sections([p('2026-12-28', 'LATE'), p('2027-01-02', 'LATE')], [p('2027-01-02', 'LATE'), p('2027-01-12', 'DUE_SOON')]);

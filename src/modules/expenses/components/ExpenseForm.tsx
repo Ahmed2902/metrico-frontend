@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { createExpense, previewExpense, type Preview, type Repeat } from "../expenses.api";
-import { REPEATS, asksLastDay, blankExpense, buildExpense, coversChoice, coversText, date, hintTexts, isDate, lastPaymentText, moneyText, repeatText, type ExpenseDraft } from "../expenses.model";
+import { MAX_TEXT, REPEATS, asksLastDay, blankExpense, buildExpense, coversChoice, coversText, date, hintTexts, isDate, lastPaymentText, moneyText, repeatText, type ExpenseDraft } from "../expenses.model";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { NameSelect, useSave, type Ctx } from "./expense-kit";
 
@@ -56,7 +56,7 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
   const once = d.repeat === "ONCE", cash = d.kind === "CASH_ONLY", monthly = d.repeat === "MONTHLY";
   return (
     <form className="mx-exp-form" aria-label="Add an expense" noValidate onSubmit={(e) => void submit(e)}>
-      <Field label="Name"><input value={d.name} maxLength={120} autoComplete="off" placeholder="Salaries, rent, a tool you pay for" onChange={(e) => set({ name: e.target.value })} /></Field>
+      <Field label="Name"><input value={d.name} maxLength={MAX_TEXT.name} autoComplete="off" placeholder="Salaries, rent, a tool you pay for" onChange={(e) => set({ name: e.target.value })} /></Field>
       <div className="mx-exp-two">
         <Field label="Amount" hint={VAT_HINT}><input inputMode="decimal" autoComplete="off" value={d.amount} onChange={(e) => set({ amount: e.target.value })} /></Field>
         <Field label="Currency"><input value={d.currency} maxLength={3} autoCapitalize="characters" autoComplete="off" onChange={(e) => set({ currency: e.target.value.toUpperCase() })} /></Field>
@@ -78,10 +78,10 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
       <h3>If you need it</h3>
       <NameSelect of="departments" value={d.departmentId} onChange={(departmentId) => set({ departmentId })} ctx={ctx} />
       <div className="mx-exp-two">
-        <Field label="Paid to (optional)"><input value={d.paidTo} maxLength={120} autoComplete="off" onChange={(e) => set({ paidTo: e.target.value })} /></Field>
+        <Field label="Paid to (optional)"><input value={d.paidTo} maxLength={MAX_TEXT.paidTo} autoComplete="off" onChange={(e) => set({ paidTo: e.target.value })} /></Field>
         {once ? null : <Field label="Last date (optional)" hint="Empty: it goes on until you end it."><input type="date" min={d.first} value={d.end} onChange={(e) => set({ end: e.target.value })} /></Field>}
       </div>
-      <Field label="Note (optional)"><textarea rows={2} value={d.notes} maxLength={1000} onChange={(e) => set({ notes: e.target.value })} /></Field>
+      <Field label="Note (optional)"><textarea rows={2} value={d.notes} maxLength={MAX_TEXT.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
       <label className="mx-exp-check"><input type="checkbox" checked={d.track} onChange={(e) => set({ track: e.target.checked })} /><span>I will mark each payment as paid myself<small>If not, a payment is taken as paid on its day.</small></span></label>
       <label className="mx-exp-check"><input type="checkbox" checked={cash} onChange={(e) => set({ kind: e.target.checked ? "CASH_ONLY" : "EXPENSE" })} /><span>Not an expense: a loan repayment, or money the owner takes out<small>It lowers your cash forecast and never your profit. Loan interest is an expense: add it on its own.</small></span></label>
       <PreviewBox preview={preview} error={previewError} ctx={ctx} text={built.value ? repeatText(built.value, ctx.today) : null} />
