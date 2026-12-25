@@ -10,7 +10,9 @@ import {
 } from "../report-schedules.api";
 import { FORMAT_LABEL, FREQUENCY_LABEL, MAX_EXTERNAL, PERIOD_NOTE, WEEKDAYS, attemptsText, deliveryStatus, emptyForm, formOf, inputOf, parseEmails, recipientLabel, recipientSummary, resultView, validateForm, whenText, type FormState } from "../report-schedules.model";
 import { ReportTemplates } from "./ReportTemplates";
-import { TYPE_LABEL, typeLabel } from "../report-snapshots.model";
+import { MONTH_REPORT, TYPE_LABEL, typeLabel } from "../report-snapshots.model";
+import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
+import { PROFIT_AND_LOSS_FLAG } from "@/modules/shell/route-map";
 
 /* Reports emailed on a schedule. Anyone in the store can read; owners and admins change. Send time is store time. A partial report is still sent and says
    what is missing; if nothing can be made, nobody is emailed and the owners are told. */
@@ -129,6 +131,7 @@ function ScheduleForm({ storeId, initial, timeZoneLabel, onSaved, onCancel }: { 
   const [busy, setBusy] = useState(false);
   useEffect(() => { let c = false; listStoreMembers(storeId).then((m) => { if (!c) setMembers(m); }).catch(() => { if (!c) setMembers(null); }); return () => { c = true; }; }, [storeId]);
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((cur) => ({ ...cur, [k]: v }));
+  const withPnl = useStoreFlag(PROFIT_AND_LOSS_FLAG), monthly = f.reportType === MONTH_REPORT;
   const toggle = (id: string) => set("memberUserIds", f.memberUserIds.includes(id) ? f.memberUserIds.filter((x) => x !== id) : [...f.memberUserIds, id]);
   // Members already on the schedule stay listed even when the member list cannot be loaded, so editing never drops them by accident.
   const known = initial ? initial.recipients.filter((r) => r.kind === "MEMBER" && r.userId).map((r) => ({ userId: r.userId as string, name: r.name, email: r.email ?? "" })) : [];
@@ -151,8 +154,8 @@ function ScheduleForm({ storeId, initial, timeZoneLabel, onSaved, onCancel }: { 
     <Card title={initial ? "Edit schedule" : "New schedule"}>
       <form className="mx-stack" onSubmit={(e) => void submit(e)} data-testid="schedule-form">
         <div className="mx-row">
-          <label className="mx-filter-field"><span>Report</span><select aria-label="Schedule report" value={f.reportType} onChange={(e) => set("reportType", e.target.value)}>{Object.keys(TYPE_LABEL).map((k) => <option key={k} value={k}>{typeLabel(k)}</option>)}</select></label>
-          <label className="mx-filter-field"><span>How often</span><select aria-label="Frequency" value={f.frequency} onChange={(e) => set("frequency", e.target.value as FormState["frequency"])}>{(Object.keys(FREQUENCY_LABEL) as (keyof typeof FREQUENCY_LABEL)[]).map((k) => <option key={k} value={k}>{FREQUENCY_LABEL[k]}</option>)}</select></label>
+          <label className="mx-filter-field"><span>Report</span><select aria-label="Schedule report" value={f.reportType} onChange={(e) => { const reportType = e.target.value; setF((cur) => ({ ...cur, reportType, frequency: reportType === MONTH_REPORT ? "MONTHLY" : cur.frequency })); }}>{Object.keys(TYPE_LABEL).filter((k) => k !== MONTH_REPORT || withPnl || k === f.reportType).map((k) => <option key={k} value={k}>{typeLabel(k)}</option>)}</select></label>
+          <label className="mx-filter-field"><span>How often</span><select aria-label="Frequency" value={f.frequency} onChange={(e) => set("frequency", e.target.value as FormState["frequency"])}>{(Object.keys(FREQUENCY_LABEL) as (keyof typeof FREQUENCY_LABEL)[]).filter((k) => !monthly || k === "MONTHLY").map((k) => <option key={k} value={k}>{FREQUENCY_LABEL[k]}</option>)}</select></label>
           {f.frequency === "WEEKLY" ? <label className="mx-filter-field"><span>Weekday</span><select aria-label="Weekday" value={f.weekday} onChange={(e) => set("weekday", Number(e.target.value))}>{WEEKDAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select></label> : null}
           {f.frequency === "MONTHLY" ? <label className="mx-filter-field"><span>Day of month</span><input type="number" aria-label="Day of month" min={1} max={31} value={f.dayOfMonth} onChange={(e) => set("dayOfMonth", Math.min(31, Math.max(1, Number(e.target.value) || 1)))} /></label> : null}
           <label className="mx-filter-field"><span>Time ({timeZoneLabel})</span><input type="time" aria-label="Send time" value={f.sendTime} onChange={(e) => set("sendTime", e.target.value)} /></label>
