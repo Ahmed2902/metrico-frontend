@@ -1,0 +1,13 @@
+.mx-ret-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.mx-ret-list > li { display: grid; gap: 10px; min-inline-size: 0; padding: 14px 16px; border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); color: var(--mx-text); }
+.mx-ret-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 24px; }
+.mx-ret-what { display: grid; flex: 1 1 20rem; gap: 4px; min-inline-size: 0; overflow-wrap: anywhere; }
+.mx-ret-what ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.mx-ret-acts { display: grid; gap: 6px; }
+.mx-ret-list .mx-link-button { justify-self: start; }
+.mx-ret-said:empty { display: none; }
+.mx-ret-more { display: flex; justify-content: center; margin-block-start: 14px; }
+@media (max-width: 720px) {
+  .mx-ret-acts, .mx-ret-acts .mx-row { inline-size: 100%; }
+  .mx-ret-acts .mx-row > .mx-button { flex: 1; }
+}

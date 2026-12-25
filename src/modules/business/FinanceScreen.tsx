@@ -15,6 +15,7 @@ import { RestrictedState } from "@/shared/design-system";
 import { DateRangeControl } from "@/shared/filters/DateRangeControl";
 import { ExpensesScreen } from "@/modules/expenses/components/ExpensesScreen";
 import { ProfitAndLossScreen } from "@/modules/profit-and-loss/ProfitAndLossScreen";
+import { ReturnsToCheck } from "@/modules/returns/ReturnsToCheck";
 import { CashForecast } from "./components/CashForecast";
 import { PillNav } from "./PillNav";
 
@@ -22,6 +23,7 @@ export const FINANCE_TABS = [
   { id: "money", label: "Money in and out" },
   { id: "profit-and-loss", label: "Profit and loss" },
   { id: "entries", label: "Expenses" },
+  { id: "returns", label: "Returns" },
   { id: "cash", label: "Cash forecast" },
   { id: "costs", label: "Costs" },
   { id: "economics", label: "Business economics" },
@@ -30,7 +32,7 @@ type Tab = (typeof FINANCE_TABS)[number]["id"];
 /** Tabs that show only while the store's switch is on. */
 const SWITCH: Partial<Record<Tab, string>> = { "profit-and-loss": PROFIT_AND_LOSS_FLAG, cash: CASH_FORECAST_FLAG };
 /** Tabs with their own month or days, so the page has no date control. */
-const OWN_DATES: Tab[] = ["profit-and-loss", "entries", "cash"];
+const OWN_DATES: Tab[] = ["profit-and-loss", "entries", "returns", "cash"];
 
 function Expenses() {
   const { store } = useSession();
@@ -41,6 +43,14 @@ function Expenses() {
   const older = demo ? <EmptyState title="Example expenses are not ready yet" description="Switch to your real data to see and add your own costs." />
     : <LiveEntries storeId={store.id} role={store.role} currency={store.currencyCode ?? "EGP"} timeZone={store.ianaTimezone ?? "UTC"} />;
   return <ExpensesScreen key={`${store.id}-${demo ? scenario : "live"}`} storeId={store.id} demo={demo} role={store.role} older={older} />;
+}
+
+function Returns() {
+  const { store } = useSession();
+  const [source] = useDataSource(store?.id);
+  if (!store?.id) return null;
+  if (source !== "live") return <EmptyState title="Example returns are not here yet" description="Switch to your real data to see the returned orders that need an answer." />;
+  return <ReturnsToCheck key={store.id} storeId={store.id} role={store.role} />;
 }
 
 function Economics() {
@@ -67,7 +77,7 @@ function Statement() {
   return store?.id ? <ProfitAndLossScreen key={`${store.id}-${demo ? scenario : "live"}`} storeId={store.id} storeName={store.name} demo={demo} role={store.role} /> : null;
 }
 
-/* Finance: one sidebar item, up to six tabs. Profit and loss and Cash forecast show only when the store has them. Cash forecast looks forward from today; Profit and loss and Expenses have their own month, so they have no date control. Money in and out and Business economics are the Money screen's two views; Costs is the Settings costs editor; Cost per product and Calculators are the live cost list and what-if tools. Money is hidden from roles that may not see it. */
+/* Finance: one sidebar item, up to seven tabs. Profit and loss and Cash forecast show only when the store has them. Cash forecast looks forward from today; Profit and loss and Expenses have their own month, so they have no date control. Returns lists every open one. Money in and out and Business economics are the Money screen's two views; Costs is the Settings costs editor; Cost per product and Calculators are the live cost list and what-if tools. Money is hidden from roles that may not see it. */
 export function FinanceScreen() {
   const raw = useSearchParams().get("tab");
   const flagOn = useStoreFlags();
@@ -77,7 +87,7 @@ export function FinanceScreen() {
   const canMoney = useCanViewMoney();
   const { store } = useSession();
   const [source] = useDataSource(store?.id);
-  const title = FINANCE_TABS.find((t) => t.id === tab)!.label;
+  const title = tab === "returns" ? "Returns to check" : FINANCE_TABS.find((t) => t.id === tab)!.label;
   return (
     <div className="mx-page" data-testid="finance-screen" data-tab={tab}>
       <PillNav base="/app/finance" tabs={tabs} active={tab} label="Finance sections" />
@@ -88,6 +98,7 @@ export function FinanceScreen() {
             {tab === "money" ? <div className="mx-stack"><EmbedPage pin="inout"><MoneyScreen /></EmbedPage></div> : null}
             {tab === "profit-and-loss" ? <Statement /> : null}
             {tab === "entries" ? <Expenses /> : null}
+            {tab === "returns" ? <Returns /> : null}
             {tab === "cash" ? <Cash /> : null}
             {tab === "costs" ? <EmbedPage pin={null}><DemoTabs tab="costs" /></EmbedPage> : null}
             {tab === "economics" ? <Economics /> : null}
