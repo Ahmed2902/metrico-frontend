@@ -112,6 +112,16 @@ test("breakdowns show Unknown for per-customer values that are not fully known, 
   await expect(page.getByRole("table", { name: "New customers by first product" })).toContainText("Linen shirt");
 });
 
+test("customers whose first product is not known are one named row, so nobody disappears", async ({ page }) => {
+  const b = body(), first = (b.breakdowns as { firstProduct: { groups: object[] } }).firstProduct;
+  await openCustomers(page, () => ({ json: body({ breakdowns: { ...(b.breakdowns as object), firstProduct: { ...first, groups: [...first.groups.map((g) => ({ ...g, reason: null })), { ...first.groups[0], key: null, label: "First product not known", reason: "UNREADABLE_LINES", customers: 4, revenue: sum(null, 0, 0, 4), revenuePerCustomer: null, contributionPerCustomer: null }] } } }) }));
+  const row = page.getByRole("table", { name: "New customers by first product" }).locator("tbody tr").filter({ hasText: "First product not known" });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("Some order lines could not be read");
+  await expect(row).toContainText("4");
+  await expect(row).toContainText("Unknown");
+});
+
 test("a partly guest store shows a notice, and the basis and courier note are explained", async ({ page }) => {
   await openCustomers(page, () => ({ json: body({ identity: { state: "PARTIAL", orders: 40, ordersWithCustomer: 30, guestOrders: 10, customersSeen: 25 } }) }));
   await expect(page.getByTestId("identity-partial")).toContainText("10 of 40");

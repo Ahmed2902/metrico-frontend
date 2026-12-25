@@ -10,7 +10,7 @@ type Dec = string | number | null;
 export type OrderLine = {
   id: string; shopifyLineItemId?: string; shopifyProductId?: string | null; shopifyVariantId?: string | null; sku: string | null; title: string; variantTitle: string | null;
   quantity: number; currentQuantity: number; /** Null for a role that may not see money. */ refundableQuantity: number | null;
-  originalUnitPrice: Dec; originalTotal: Dec; discountedTotal: Dec; discountedUnitPriceAfterAllDiscounts: Dec; totalDiscount: Dec;
+  originalUnitPrice: Dec; originalTotal: Dec; /** Shopify's own figure: it leaves out discounts on the whole order. Use lineNet. */ discountedTotal: Dec; /** The line after every discount, worked out by the server. Null: it could not be read. Missing on an older server. */ netTotal?: Dec; /** The line at full price minus netTotal: every discount on it. */ netDiscount?: Dec; discountedUnitPriceAfterAllDiscounts: Dec; totalDiscount: Dec;
   discountAllocations: unknown; requiresShipping?: boolean; restockable?: boolean;
   product: { id: string; title: string } | null; variant: { id: string; title: string | null; displayName: string | null; sku: string | null } | null;
 };

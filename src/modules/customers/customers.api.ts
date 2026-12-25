@@ -20,7 +20,7 @@ export type PeriodMetrics = {
 
 export type CohortMonth = { month: number; reached: boolean; complete: boolean; retention: number | null; revenuePerCustomer: number | null; contributionPerCustomer: number | null; revenue: Sum | null; contribution: Sum | null };
 export type Cohort = { cohort: string; customers: number; months: CohortMonth[]; /** Customers who bought again, and their share of the cohort (0 to 1). */ boughtAgain?: { customers: number | null; share: number | null } };
-export type BreakdownGroup = { key: string; label: string; customers: number; repeatRate: number | null; revenuePerCustomer: number | null; contributionPerCustomer: number | null; revenue: Sum; contribution: Sum };
+export type BreakdownGroup = { /** Null: the first product could not be decided, and `reason` says why. */ key: string | null; reason?: string | null; label: string; customers: number; repeatRate: number | null; revenuePerCustomer: number | null; contributionPerCustomer: number | null; revenue: Sum; contribution: Sum };
 export type Breakdown = { groups: BreakdownGroup[]; otherGroups: number };
 export type IdentityState = "CAPTURED" | "PARTIAL" | "NOT_CAPTURED";
 export type CustomersDataQuality = { code: string; severity: "INFO" | "WARNING"; message: string; count?: number };

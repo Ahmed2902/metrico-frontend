@@ -1,5 +1,5 @@
 import type { OrderDetail } from "./order-detail.api";
-import { label, num } from "./order-detail.model";
+import { label, lineNet, num } from "./order-detail.model";
 
 /* What an order came to, from the parts the panel already has. Pure functions. Contribution needs every part: a part that could not be read is
    named and the contribution is Unknown, never a total with a part counted as 0. */
@@ -11,7 +11,7 @@ const sum = (values: (number | null)[]): number | null => (values.some((v) => v 
 
 export function contributionOf(d: OrderDetail): Contribution {
   const o = d.order;
-  const items = sum(o.lineItems.map((l) => num(l.discountedTotal)));
+  const items = sum(o.lineItems.map(lineNet));
   const refunds = o.refunds === null ? null : sum(o.refunds.flatMap((r) => r.lineItems.map((l) => num(l.subtotal))));
   const shippingCharged = num(o.currentShippingAmount);
   const costs = d.costs.state === "AVAILABLE" ? d.costs.data : null;
@@ -21,7 +21,7 @@ export function contributionOf(d: OrderDetail): Contribution {
   const fees = d.paymentFees.state === "AVAILABLE" ? d.paymentFees.data.total : null;
   const why = (s: { state: string; reason?: string }, fallback: string) => (s.state === "UNAVAILABLE" ? (s.reason ?? fallback) : fallback);
   const parts: Part[] = [
-    { key: "items", label: "Items after discounts", kind: "plus", amount: items, why: "Shopify gave no total for a line" },
+    { key: "items", label: "Items after discounts", kind: "plus", amount: items, why: "What a line sold for after discounts could not be read" },
     { key: "refunds", label: "Refunds", kind: "minus", amount: refunds, why: "Shopify gave no amount for a refund line" },
     { key: "shipping-charged", label: "Shipping paid by the customer", kind: "plus", amount: shippingCharged, why: "Shopify gave no shipping amount" },
     { key: "cogs", label: "Cost of goods", kind: "minus", amount: cogs, why: costs ? "Some units have no cost" : why(d.costs, "Costs could not be read") },

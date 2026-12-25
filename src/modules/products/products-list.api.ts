@@ -1,5 +1,5 @@
 import { api } from "@/shared/lib/api";
-import type { LeaderboardMetrics } from "./demo-products.api";
+import type { LeaderboardMetrics, LeaderboardTotals } from "./demo-products.api";
 
 /* The Products list on real data (backend AHM-310 and AHM-309): GET /analytics/products/leaderboard with a filter, and GET /customers/discounts. A figure the server cannot
    work out is null with a reason: Unknown, never 0. Ordering by profit or margin is for roles that may see money. */
@@ -20,6 +20,7 @@ export type ProductListItem = {
 export type ProductList = {
   currency: string;
   ranking: { sort: string; filter: ProductFilterKey; chips: Record<ProductFilterKey, number>; storeReturnRate: number | null; windowActiveProducts: number };
+  totals?: LeaderboardTotals;
   items: ProductListItem[];
 };
 export const getProductList = (storeId: string, q: { from?: string; to?: string; sort?: ProductSortKey; filter?: ProductFilterKey; limit?: number }) => {

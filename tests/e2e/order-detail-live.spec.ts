@@ -236,6 +236,26 @@ test("when a part is not known the contribution is Unknown and names the parts, 
   await expect(page.getByTestId("order-summary").locator(".mx-kpi", { hasText: "Contribution" })).toContainText("Needs:");
 });
 
+test("a whole-order discount lowers the item, its margin and the contribution; an unreadable one is Unknown, never the old number", async ({ page }) => {
+  const known = { ...detail().costs, data: { ...(detail().costs as { data: object }).data, lines: [{ lineId: L1, quantity: 2, cogs: { status: "KNOWN", unitCost: 100, total: 200, source: "SHOPIFY" }, items: [] }], totals: { cogsBase: 200, cogsCustom: 0, cogsTotal: 200, cogsUnknownUnits: 0, cogsKnownUnits: 2, cogs: { status: "KNOWN", total: 200, knownSubtotal: 200, coverage: { known: 2, total: 2 } }, otherByCategory: {}, unknownItems: 0 } } };
+  const withNet = (netTotal: string | null) => detail({ order: { ...detail().order, refunds: [], lineItems: [line(L1, "Linen shirt", { netTotal, netDiscount: netTotal === null ? null : "114.00" })] }, costs: known, shipping: ok({ orderId: ORDER, source: "COURIER", isDefault: false, sourceLabel: "Courier", charged: 50, cost: 40, profitLoss: 10, status: "KNOWN", reason: null, regionKey: null }), paymentFees: ok({ orderId: ORDER, lines: [], total: 10, knownSubtotal: 10, status: "KNOWN" }) });
+  let answer = withNet("486.00");
+  await openOrder(page, answer, { [`GET ${scope}/orders/${ORDER}/detail`]: () => ({ json: answer }) });
+  const item = page.locator(`[data-line="${L1}"]`), contribution = page.getByTestId("order-summary").locator(".mx-kpi", { hasText: "Contribution" });
+  await expect(item.locator(".mx-line-total")).toHaveText("EGP 486");
+  // 2 x 300 - 114 = 486: the three add up.
+  await expect(item).toContainText("Discount: EGP 114");
+  await expect(item.locator('[data-chip="margin"]')).toContainText("EGP 286");
+  // 486 + 50 shipping - 200 - 40 - 10.
+  await expect(contribution).toContainText("EGP 286");
+  answer = withNet(null);
+  await page.reload();
+  await expect(item.locator(".mx-line-total")).toHaveText("Unknown");
+  await expect(item.locator('[data-chip="margin"]')).toContainText("Unknown");
+  await expect(contribution).toContainText("Needs: items after discounts");
+  await expect(item).not.toContainText("540");
+});
+
 test("each item shows its cost and margin as chips, with a picture", async ({ page }) => {
   await openOrder(page, detail(knownMoney()));
   const first = page.locator('[data-line="line-1"]');
