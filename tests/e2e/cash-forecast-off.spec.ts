@@ -24,10 +24,10 @@ for (const [name, flags, live] of [
   // The old address opens the first tab.
   await page.goto("/app/finance?tab=cash");
   await expect(page.getByRole("heading", { level: 1, name: "Money in and out" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Finance sections" }).getByRole("link")).toHaveText(["Money in and out", "Expenses", "Costs", "Business economics"]);
+  await expect(page.getByRole("navigation", { name: "Finance sections" }).getByRole("link")).toHaveText(["Money in and out", "Expenses", "Returns", "Costs", "Business economics"]);
   await openWorkspaceNavigation(page);
   const views = page.getByRole("navigation", { name: "Finance views" });
-  await expect(views.getByRole("link")).toHaveText(["Money in and out", "Expenses", "Costs", "Business economics"]);
+  await expect(views.getByRole("link")).toHaveText(["Money in and out", "Expenses", "Returns", "Costs", "Business economics"]);
   await expect(views.locator("[aria-current=page]")).toHaveText(["Money in and out"]);
   await expect(page.getByText(NAMED)).toHaveCount(0);
 

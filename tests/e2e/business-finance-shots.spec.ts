@@ -4,7 +4,7 @@ import { balances, cashOn, demoMode, forecast } from "./helpers/cash-fixture";
 
 /* Business (five tabs) and Finance (five tabs): each tab is one page with the title, the pill strip and the data; nothing from the embedded screens' own header or tab strip repeats. */
 const BUSINESS = [["overview", "Business overview"], ["products", "Products"], ["customers", "Customers"], ["funnel", "Funnel analysis"], ["delivery", "Delivery"]] as const;
-const FINANCE = [["money", "Money in and out"], ["entries", "Expenses"], ["cash", "Cash forecast"], ["costs", "Costs"], ["economics", "Business economics"]] as const;
+const FINANCE = [["money", "Money in and out"], ["entries", "Expenses"], ["returns", "Returns to check"], ["cash", "Cash forecast"], ["costs", "Costs"], ["economics", "Business economics"]] as const;
 
 for (const [area, tabs] of [["business", BUSINESS], ["finance", FINANCE]] as const) {
   test(`${area}: every tab is one page with one title and one pill strip`, async ({ page }, info) => {

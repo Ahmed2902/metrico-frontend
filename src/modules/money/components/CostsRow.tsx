@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { guardMoney } from "@/shared/lib/money-access";
 import { Card, EmptyState } from "@/shared/design-system";
 import { ChangeChip, CollapsibleSection, CompareBars, isUnknown } from "@/shared/design-system/kit";
@@ -14,7 +15,7 @@ const colorOf = (key: string) => COLOR[key] ?? "var(--mx-border-strong)";
 
 /* Money, top (AHM-322): total costs with one stacked bar and the % of sales, next to cost per order by part. Costs colour an increase as bad (goodWhen down).
    The parts and the returned-parcel fees are the server's own numbers and add up to the total. */
-export function CostsRow({ board, currency = "EGP" }: { board: CostBoard; currency?: string }) {
+export function CostsRow({ board, currency = "EGP", live = false }: { board: CostBoard; currency?: string; /** Real data, where an open return can be answered. */ live?: boolean }) {
   const egp = moneyIn(currency);
   // The bar is drawn in proportion to each part of the total; the numbers on screen are the server's.
   const total = board.total.value ?? 0;
@@ -45,6 +46,7 @@ export function CostsRow({ board, currency = "EGP" }: { board: CostBoard; curren
         {board.returnFees ? (
           <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }} data-testid="costs-return-fees" data-value={board.returnFees.value ?? ""}>
             Courier fees on returned parcels, shown apart: {isUnknown(board.returnFees) ? "Unknown" : egp(board.returnFees.value as number)} <ChangeChip metric={board.returnFees} format={egp} />
+            {live && isUnknown(board.returnFees) ? <Link className="mx-card-link" href="/app/finance?tab=returns">Check these returns</Link> : null}
           </p>
         ) : null}
       </Card>
