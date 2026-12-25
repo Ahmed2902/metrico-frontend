@@ -15,7 +15,7 @@ function PreviewBox({ preview, error, ctx, text }: { preview: Preview | null; er
   return (
     <section className="mx-exp-preview" aria-label="What this will do" aria-live="polite" data-testid="expense-preview">
       <h3>What this will do</h3>
-      {error ? <p>Could not check the dates. {error}</p> : !preview || !text ? <p className="mx-note">Fill in the name, amount, group and date to see the payments.</p> : <>
+      {error ? <p>Could not check this. {error}</p> : !preview || !text ? <p className="mx-note">Fill in the name, amount, group and date to see the payments.</p> : <>
         <p><strong>{text}.</strong></p>
         {preview.payments.length === 0 ? <p>No payment falls between these dates.</p> : <>
           <p className="mx-note">{preview.payments.length === 1 ? "The payment" : "Next payments"}</p>
