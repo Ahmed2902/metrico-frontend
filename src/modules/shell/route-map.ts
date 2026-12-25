@@ -14,11 +14,14 @@ export type NavIconName =
   | "orders" | "locations" | "ads" | "campaigns" | "creatives" | "matrix" | "reports"
   | "quality" | "activity" | "integrations" | "settings";
 
+/** The server's switch for the cash forecast: the Finance tab, the line on Home and every text that names it. Off for every store until it is ready to come back. */
+export const CASH_FORECAST_FLAG = "cash-forecast";
+
 export type AreaId =
   | "home" | "advisor" | "brain" | "ads" | "business" | "finance" | "tracking"
   | "orders" | "reports" | "connections" | "settings";
 
-export type AreaChild = { label: string; href: string; flag?: string; /** Only on real data: the view does not exist in the demo store. */ liveOnly?: boolean };
+export type AreaChild = { label: string; href: string; /** The store flag that shows it. Hidden while it is off, loading or unreadable. */ flag?: string; /** Only on real data: the view does not exist in the demo store. */ liveOnly?: boolean };
 export type Area = {
   id: AreaId;
   label: string;
@@ -61,7 +64,7 @@ export const AREAS: Area[] = [
     children: [
       { label: "Money in and out", href: "/app/finance" },
       { label: "Expenses", href: "/app/finance?tab=entries" },
-      { label: "Cash forecast", href: "/app/finance?tab=cash" },
+      { label: "Cash forecast", href: "/app/finance?tab=cash", flag: CASH_FORECAST_FLAG },
       { label: "Costs", href: "/app/finance?tab=costs" },
       { label: "Business economics", href: "/app/finance?tab=economics" },
     ],

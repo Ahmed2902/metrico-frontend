@@ -75,7 +75,7 @@ test("turning it off asks first and says what stays; Keep it on changes nothing"
   const off = page.getByTestId("expenses-turn-off");
   await off.getByRole("button", { name: "Turn off Expenses" }).click();
   await expect(off).toContainText("Nothing is deleted, and you can turn it on again.");
-  await expect(off).toContainText("do not count in your profit or your cash forecast");
+  await expect(off).toContainText("do not count in your profit.");
   await noSideScroll(page);
   await off.getByRole("button", { name: "Keep it on" }).click();
   expect(sent).toEqual([]);

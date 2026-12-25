@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
-import { MESSAGE, TODAY, balances, demoMode, empty, forecast } from "./helpers/cash-fixture";
+import { MESSAGE, TODAY, balances, cashOn, demoMode, empty, forecast } from "./helpers/cash-fixture";
 import { delivery, money } from "./helpers/home-live-fixture";
 import { goDemo, goLive } from "./helpers/live";
 import { openWorkspaceNavigation, testStore } from "./helpers/mock-api";
@@ -13,7 +13,7 @@ const role = (r: string) => ({ "GET /v1/stores": { json: { stores: [{ ...testSto
 /** Answers like the server: the two choices change the figures. */
 const answer = (start?: number) => (r: Request) => { const q = new URL(r.url()).searchParams; return { json: forecast({ start, suggested: q.get("includeSuggested") === "true", ads: Number(q.get("adSpendChangePercent")) }) }; };
 async function open(page: Page, routes: Record<string, unknown> = {}, path = TAB) {
-  await setupApproved(page, { [FORECAST]: answer(), [BALANCES]: { json: balances() }, ...routes } as never);
+  await setupApproved(page, { ...cashOn, [FORECAST]: answer(), [BALANCES]: { json: balances() }, ...routes } as never);
   await page.goto("/app/tracking");
   await goLive(page);
   await page.goto(path);

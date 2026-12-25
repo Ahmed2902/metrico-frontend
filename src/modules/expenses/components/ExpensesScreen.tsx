@@ -5,6 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { Drawer } from "@/shared/design-system/Interactive";
+import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
+import { CASH_FORECAST_FLAG } from "@/modules/shell/route-map";
 import { can } from "@/modules/team/roles";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { getExpenseMonth, listDepartments, listExpenses, listGroups, listPayments, type Expense, type ExpenseList, type ExpenseMonth, type NamedPart, type Sum } from "../expenses.api";
@@ -91,6 +93,7 @@ function ExpenseRow({ e, ctx, open }: { e: Expense; ctx: Ctx; open: () => void }
 }
 
 function AllExpenses({ ctx, month, figures, open, names }: { ctx: Ctx; month: string; figures: ExpenseMonth | null; open: (id: string, name: string) => void; names: () => void }) {
+  const cashOn = useStoreFlag(CASH_FORECAST_FLAG);
   const [by, setBy] = useState<GroupBy>("group");
   const [state, setState] = useState<"ACTIVE" | "ENDED">("ACTIVE");
   const read = useRead(() => readAll((page) => listExpenses(ctx.storeId, { state, page, limit: 100 }, ctx.demo)), `${ctx.storeId}:${state}`, ctx.version);
@@ -109,7 +112,7 @@ function AllExpenses({ ctx, month, figures, open, names }: { ctx: Ctx; month: st
           return (
             <section key={g.key} aria-label={g.name} data-group={g.key}>
               <h3><span>{g.name}</span>{part && figures ? <span className="mx-note" data-testid="group-total">{name}: {sumText(part, figures.currency)}</span> : null}</h3>
-              {g.cashOnly ? <p className="mx-note">Loan repayments and money the owner takes out. They lower your cash forecast, never your profit.</p> : null}
+              {g.cashOnly ? <p className="mx-note">Loan repayments and money the owner takes out. {cashOn ? "They lower your cash forecast, never your profit." : "They never lower your profit."}</p> : null}
               <ul className="mx-exp-list">{g.items.map((e) => <ExpenseRow key={e.id} e={e} ctx={ctx} open={() => open(e.id, e.name)} />)}</ul>
             </section>
           );

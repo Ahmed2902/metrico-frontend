@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { cashOn } from "./helpers/cash-fixture";
 
 /* AHM-165: one smoke spec that opens every area in both demo scenarios. Every area must render its own heading,
    no legacy page chrome, and no uncaught page errors. */
@@ -32,7 +33,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     test.setTimeout(120_000);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await setupApproved(page, {});
+    await setupApproved(page, cashOn);
     for (const area of AREAS) {
       await page.goto(area.path);
       const scenarioSwitch = page.getByLabel("Data shown");
@@ -47,7 +48,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
 }
 
 test("old routes land on a new area and never on legacy UI", async ({ page }) => {
-  await setupApproved(page, {});
+  await setupApproved(page, cashOn);
   for (const [from, to] of [
     ["/app/behavior", /\/app\/tracking/],
     ["/app/attribution", /\/app\/tracking\?tab=attribution/],
