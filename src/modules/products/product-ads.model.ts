@@ -48,12 +48,12 @@ export function describeReconciliation(r: SpendReconciliation | undefined, curre
 export function describeContribution(value: number | null, currency: string, kind: "before" | "after", reason?: string | null, lines?: number | null): { text: string; known: boolean; hint: string | null } {
   if (value !== null) return { text: money(value, currency), known: true, hint: null };
   if (reason === "RECALCULATING") return { text: "Being recalculated", known: false, hint: reasonText(reason) };
-  if (reason === "UNREADABLE_LINES") return { text: "Unknown", known: false, hint: reasonText(reason, lines) };
+  if (reason === "UNREADABLE_LINES" || reason === "TAX_NOT_READ") return { text: "Unknown", known: false, hint: reasonText(reason, lines) };
   return { text: "Unknown", known: false, hint: kind === "before" ? "Needs a cost for every unit sold. Add costs in Settings → Costs." : "Needs contribution before ads and spend for every mapped ad." };
 }
 
 /** The short tag beside an unknown contribution. None while it is being recalculated: the figure itself says so. */
-export const contributionTag = (kind: "before" | "after", reason?: string | null): string | null => (reason === "RECALCULATING" ? null : reason === "UNREADABLE_LINES" ? "Order lines not readable" : kind === "before" ? "Add costs" : "Needs costs and spend");
+export const contributionTag = (kind: "before" | "after", reason?: string | null): string | null => (reason === "RECALCULATING" ? null : reason === "UNREADABLE_LINES" ? "Order lines not readable" : reason === "TAX_NOT_READ" ? "VAT not read yet" : kind === "before" ? "Add costs" : "Needs costs and spend");
 
 /** "Confirmed by you: EGP 400 (2 ads), Catalog: EGP 150 (1 ad)". Empty when there is nothing mapped. */
 export function describeMethods(methods: MappingMethodSpend[] | undefined, currency: string): string {

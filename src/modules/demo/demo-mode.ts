@@ -39,5 +39,5 @@ export function requestDataMode(path: string): DataMode {
   return dataMode(storeId);
 }
 export function supportsDemoRead(path: string) {
-  return isServerDemoRoute(path) || /^\/v1\/stores\/[^/]+\/(?:analytics(?:\/|\?|$)|advisor(?:\/|\?|$)|business-performance\/(?:month-pace|price-changes|cash-forecast|cash-settings|cash-balances)(?:\?|$)|customers(?:\/|\?|$)|intelligence(?:\/|\?|$)|commerce(?:\/|\?|$)|costs\/(?:expenses|expense-groups|expense-departments)(?:\/|\?|$)|inventory(?:\/|\?|$)|pixel\/(?:analytics|attribution|sessions|journeys)(?:\/|\?|$)|integrations\/shopify\/(?:summary|products|inventory|orders|locations)(?:\/|\?|$))/.test(path);
+  return isServerDemoRoute(path) || /^\/v1\/stores\/[^/]+\/(?:analytics(?:\/|\?|$)|advisor(?:\/|\?|$)|business-performance\/(?:month-pace|price-changes|cash-forecast|cash-settings|cash-balances|profit-and-loss(?:\/lines\/[^/?]+)?)(?:\?|$)|customers(?:\/|\?|$)|intelligence(?:\/|\?|$)|commerce(?:\/|\?|$)|costs\/(?:expenses|expense-groups|expense-departments)(?:\/|\?|$)|inventory(?:\/|\?|$)|pixel\/(?:analytics|attribution|sessions|journeys)(?:\/|\?|$)|integrations\/shopify\/(?:summary|products|inventory|orders|locations)(?:\/|\?|$))/.test(path);
 }

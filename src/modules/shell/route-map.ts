@@ -17,6 +17,9 @@ export type NavIconName =
 /** The server's switch for the cash forecast: the Finance tab, the line on Home and every text that names it. Off for every store until it is ready to come back. */
 export const CASH_FORECAST_FLAG = "cash-forecast";
 
+/** The server's switch for the monthly profit and loss. Off for every store until it is ready. */
+export const PROFIT_AND_LOSS_FLAG = "profit-and-loss";
+
 export type AreaId =
   | "home" | "advisor" | "brain" | "ads" | "business" | "finance" | "tracking"
   | "orders" | "reports" | "connections" | "settings";
@@ -63,6 +66,7 @@ export const AREAS: Area[] = [
     prefixes: ["/app/finance", "/app/money", "/app/business-performance"],
     children: [
       { label: "Money in and out", href: "/app/finance" },
+      { label: "Profit and loss", href: "/app/finance?tab=profit-and-loss", flag: PROFIT_AND_LOSS_FLAG },
       { label: "Expenses", href: "/app/finance?tab=entries" },
       { label: "Returns", href: "/app/finance?tab=returns" },
       { label: "Cash forecast", href: "/app/finance?tab=cash", flag: CASH_FORECAST_FLAG },

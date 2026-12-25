@@ -8,6 +8,8 @@ import {
   ChangeChip, CollapsibleSection, CompareChart, GaugeCard, HeroTabStrip, MetricCard, MetricGrid, RankedList, TabbedCard, isUnknown, type HeroItem,
 } from "@/shared/design-system/kit";
 import { moneyAllowed } from "@/shared/lib/money-access";
+import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
+import { ORDER_VALUE_NOTE, SALES_WITHOUT_TAX_FLAG } from "@/shared/lib/vat";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import type { HomeData, ProductsData, RegionsData, TrackingDetail } from "@/modules/demo-data/types";
 import { rtoMetric, type LiveHome } from "./useLiveHome";
@@ -102,6 +104,8 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
   data: HomeData; compare: boolean; fmt: (n: number) => string; courier: boolean; live: boolean; timeZone: string; link: (href: string) => string;
   products: ProductsData | null; regions: RegionsData | null; funnel: TrackingDetail["funnel"]["total"] | null; /** The parts real data reads for this layout. */ liveHome?: LiveHome; /** Cards Home reads itself, placed in this layout. */ adSpend?: ReactNode; nextSteps?: ReactNode; recommendations?: ReactNode;
 }) {
+  // Example figures do not follow the store's VAT rule, so it is said only beside real ones.
+  const withoutVat = useStoreFlag(SALES_WITHOUT_TAX_FLAG) && Boolean(live);
   // With the Compare filter off, the same numbers show with no change and no previous layer.
   const m = compare ? data.metrics! : withoutComparison(data.metrics!);
   const heroId = useId();
@@ -188,7 +192,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
 
       <section aria-label="More key numbers" data-testid="home-kpis-more">
         <MetricGrid ariaLabel="More key numbers">
-          <MetricCard comparison={compare} label="Average order value" metric={m.aov ?? unavailable} format={fmt} money />
+          <MetricCard comparison={compare} label="Average order value" metric={m.aov ?? unavailable} format={fmt} money note={withoutVat ? ORDER_VALUE_NOTE : undefined} />
           <MetricCard comparison={compare} label="Delivered share" metric={m.deliveredShare ?? unavailable} format={pct1} courierOnly courierConnected={courier} href={link("/app/orders")} />
           <MetricCard comparison={compare} label="Courier return fees" metric={m.courierFees ?? unavailable} format={fmt} courierOnly courierConnected={courier} money />
           <MetricCard comparison={compare} label="COD collected" metric={m.codCollected ?? unavailable} format={fmt} courierOnly courierConnected={courier} money />
@@ -249,7 +253,8 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
             {m.netRevenue?.series ? <CompareChart series={m.netRevenue.series} format={fmt} ariaLabel="Net sales by day against the previous period" /> : <p className="mx-note" style={{ margin: 0 }}>No daily figures for this number.</p>}
           </Card>
           <Card title="Gross to net sales" money>
-            <Breakdown rows={grossToNetRows(m)} format={fmt} />
+            <Breakdown rows={grossToNetRows(m, withoutVat && !m.taxInPrices)} format={fmt} />
+            {withoutVat && !m.taxInPrices ? <p className="mx-note" data-testid="home-vat-note">VAT is taken out of net sales.</p> : null}
           </Card>
         </div>
       </CollapsibleSection>
