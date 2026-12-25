@@ -15,10 +15,18 @@ export function shopifyText(o: Pick<OpenReturn, "returnedUnits" | "restockedUnit
   if (o.restockedUnits <= 0) return `Shopify has not put ${o.returnedUnits === 1 ? "it" : "them"} back in stock.`;
   return o.restockedUnits >= o.returnedUnits ? `Shopify already put ${o.returnedUnits === 1 ? "it" : "them"} back in stock.` : `Shopify put ${o.restockedUnits} of ${units(o.returnedUnits)} back in stock.`;
 }
-/** After an answer: what still has to be done in Shopify, because the product's cost follows Shopify's stock and not this answer. */
+/** After an answer: what still has to be done in Shopify, because the product's cost follows Shopify's stock, unit by unit, and not this answer. */
 export function afterText(answer: ReturnCondition, o: Pick<OpenReturn, "returnedUnits" | "restockedUnits">): string | null {
-  if (answer === "RECOVERABLE" && o.restockedUnits < o.returnedUnits) return "Put it back in stock in Shopify too. Until then its product cost still counts.";
-  if (answer === "LOST" && o.restockedUnits > 0) return "Shopify counts it as back in stock, so its product cost is not counted. Correct the stock in Shopify.";
+  const some = o.restockedUnits > 0 && o.restockedUnits < o.returnedUnits, part = `Shopify put ${o.restockedUnits} of ${units(o.returnedUnits)} back in stock`;
+  const one = o.returnedUnits === 1;
+  if (answer === "RECOVERABLE" && o.restockedUnits < o.returnedUnits) {
+    if (some) { const rest = o.returnedUnits - o.restockedUnits; return `${part}. Put the other ${rest === 1 ? "one" : rest} back in stock in Shopify too. Until then ${rest === 1 ? "its" : "their"} product cost still counts.`; }
+    return `Put ${one ? "it" : "them"} back in stock in Shopify too. Until then ${one ? "its" : "their"} product cost still counts.`;
+  }
+  if (answer === "LOST" && o.restockedUnits > 0) {
+    if (some) return `${part}, so the product cost of ${o.restockedUnits === 1 ? "that one" : "those"} is not counted. Correct the stock in Shopify.`;
+    return `Shopify counts ${one ? "it" : "them"} as back in stock, so ${one ? "its" : "their"} product cost is not counted. Correct the stock in Shopify.`;
+  }
   return null;
 }
 /** The page of the server's list to ask for next. An order that was answered has left that list, so only the open ones here count. */

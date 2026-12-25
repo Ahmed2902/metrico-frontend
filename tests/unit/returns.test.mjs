@@ -19,10 +19,14 @@ test('what Shopify says about the stock', () => {
   assert.equal(x.shopifyText({ returnedUnits: 1, restockedUnits: 1 }), 'Shopify already put it back in stock.');
 });
 test('after an answer it says what is left to do, only when Shopify disagrees', () => {
-  assert.match(x.afterText('RECOVERABLE', order()), /Put it back in stock in Shopify too/);
+  assert.match(x.afterText('RECOVERABLE', order()), /Put them back in stock in Shopify too/);
   assert.equal(x.afterText('RECOVERABLE', order({ restockedUnits: 2 })), null);
   assert.match(x.afterText('LOST', order({ restockedUnits: 1 })), /Correct the stock in Shopify/);
   assert.equal(x.afterText('LOST', order()), null);
+  assert.equal(x.afterText('RECOVERABLE', order({ returnedUnits: 1 })), 'Put it back in stock in Shopify too. Until then its product cost still counts.');
+  // Only some are back in Shopify: cost goes unit by unit.
+  assert.equal(x.afterText('RECOVERABLE', order({ returnedUnits: 3, restockedUnits: 1 })), 'Shopify put 1 of 3 items back in stock. Put the other 2 back in stock in Shopify too. Until then their product cost still counts.');
+  assert.equal(x.afterText('LOST', order({ returnedUnits: 3, restockedUnits: 1 })), 'Shopify put 1 of 3 items back in stock, so the product cost of that one is not counted. Correct the stock in Shopify.');
 });
 test('show more asks for the page that comes after the open orders, and keeps no order twice', () => {
   assert.deepEqual([0, 24, 25, 30, 50].map((n) => x.nextPage(n, 25)), [1, 1, 2, 2, 3]);
