@@ -11,7 +11,6 @@ const COSTS = { light: ["#2F3542", "#545C6B", "#7A8291", "#A6ACB8"], dark: ["#E3
 const SPLIT = [["Cost of goods", "تكلفة البضاعة", 44000], ["Ad spend", "الإعلانات", 22000], ["Delivery", "التوصيل", 12000], ["Payment fees", "رسوم الدفع", 4000], ["Your share", "نصيبك", 18000]];
 const DAYS = [900, 1100, 1400, 800, -300, 1200, 1700, 1500, 1300, 1900, 1600, 2000, 1800, 1100];
 if (SPLIT.reduce((s, x) => s + x[2], 0) !== 100000 || DAYS.reduce((s, x) => s + x, 0) !== 18000) throw new Error("sample numbers do not add up");
-const n = (v) => v.toLocaleString("en-US");
 const vars = (m) => Object.entries(TOKENS.c[m]).filter(([r]) => r !== "chart").map(([r, v]) => `--${r}:${v}`).join(";") + ";" + COSTS[m].map((v, i) => `--k${i + 1}:${v}`).join(";");
 
 /* 1. construction */
