@@ -17,7 +17,7 @@ function PreviewBox({ preview, error, ctx, text }: { preview: Preview | null; er
       <h3>What this will do</h3>
       {error ? <p>Could not check this. {error}</p> : !preview || !text ? <p className="mx-note">Fill in the name, amount, group and date to see the payments.</p> : <>
         <p><strong>{text}.</strong></p>
-        {preview.payments.length === 0 ? <p>No payment is still to come: the dates have passed.</p> : <>
+        {preview.payments.length === 0 ? <p>No payment falls on or after today. Check the dates.</p> : <>
           <p className="mx-note">{preview.payments.length === 1 ? "The payment" : "Next payments"}</p>
           <ul>{preview.payments.map((p) => <li key={p.periodStart}><span>{date(p.date, ctx.today)}</span> <span className="mx-note">{coversText(p.covers, ctx.today)}</span> <strong>{moneyText(p.planned, ctx.currency)}</strong></li>)}</ul>
         </>}
