@@ -275,6 +275,8 @@ export type WaterfallStep = {
 export type MoneyRow = {
   label: string; from: string; to: string;
   gross: number; discounts: number; refunds: number; net: number;
+  /** Only for a store that counts sales without VAT. */
+  vat?: number;
   cogs: number; adSpend: number; shipping: number; paymentFees: number; fixed: number; other: number;
   profit: number;
   /** Every cost of the period, read the same way as the Total costs card. Null when any of them is not fully known. */
@@ -303,6 +305,8 @@ export type MoneyData = {
   revenue: Num; refunds: number; costs: CostLine[]; /** The sample store only: real data has the server's own `metrics.totalCosts`. */ totalCosts?: number; netProfit: Num;
   shippingProfitLoss: Num; shippingSource: "Shopify shipping charge" | "Bosta courier fees" | string;
   waterfall: WaterfallStep[];
+  /** All VAT customers paid. Shown for information, never subtracted again. */
+  vatCollected?: { amount: Num; atLeast?: number };
   /** Share of recognised orders whose products all have a known cost. */
   costCoverage: Num;
   /** Revenue by state, the Business performance view. */

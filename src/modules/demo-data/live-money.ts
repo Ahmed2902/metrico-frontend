@@ -32,6 +32,7 @@ function waterfallOf(s: MoneyStatement): WaterfallStep[] {
     step("gross", "Gross sales", "plus", r.grossSales),
     step("discounts", "Discounts", "minus", r.discounts),
     step("refunds", "Refunds and returns", "minus", r.refunds),
+    ...(r.taxInPrices ? [step("vat", "VAT collected from customers", "minus", r.taxInPrices)] : []),
     step("net", "Net revenue", "total", r.netRevenue),
     step("shipping-charged", "Shipping paid by customers", "plus", r.shippingCharged),
     step("cogs", "COGS", "minus", c.cogs, c.cogs.components ? [child("Unit cost", c.cogs.components.unit), child("Custom cost items", c.cogs.components.custom)] : undefined),
@@ -52,6 +53,7 @@ export function moneyDataFromResponse(res: MoneyResponse): MoneyData {
   return {
     revenue: num(s.revenue.netRevenue),
     refunds: s.revenue.refunds.knownAmount,
+    vatCollected: s.taxCollected ? { amount: num(s.taxCollected), atLeast: known(s.taxCollected) ? undefined : s.taxCollected.knownAmount } : undefined,
     costs: [],
     netProfit: num(s.netProfit),
     shippingProfitLoss: num(s.shippingProfitLoss),
@@ -82,10 +84,11 @@ const ROW_KEYS = [
 /** Table rows per bucket. A value that is not fully known keeps its known part and is listed in `partial` so the table can say "at least". */
 export function moneyRowsFromResponse(res: MoneyResponse): MoneyRow[] {
   const label = (from: string, to: string) => (res.groupBy === "day" ? from : res.groupBy === "week" ? `Week of ${from}` : res.groupBy === "month" ? from.slice(0, 7) : `${from} to ${to}`);
+  const keys = res.total.revenue.taxInPrices ? [...ROW_KEYS, ["vat", (x: MoneyStatement) => x.revenue.taxInPrices!] as const] : ROW_KEYS;
   return res.buckets.map((b) => {
     const row = { label: label(b.from, b.to), from: b.from, to: b.to } as MoneyRow;
     const partial: NonNullable<MoneyRow["partial"]> = [];
-    for (const [key, pick] of ROW_KEYS) {
+    for (const [key, pick] of keys) {
       const line = pick(b.statement);
       (row as unknown as Record<string, number>)[key] = line.knownAmount;
       if (!known(line)) partial.push(key);

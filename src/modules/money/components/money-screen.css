@@ -14,3 +14,4 @@ html body .mx-money-adwarn .mx-card-link { color: inherit; text-decoration: unde
 .mx-money-track { block-size: 20px; border-radius: 999px; background: var(--mx-surface-muted); overflow: hidden; }
 .mx-money-track > span { display: block; block-size: 100%; border-radius: inherit; background: var(--mx-chart-2); }
 .mx-money-track[data-complete] > span { background: var(--mx-chart-3); }
+.mx-money-vat { margin: 0; padding: 12px 16px 16px; }

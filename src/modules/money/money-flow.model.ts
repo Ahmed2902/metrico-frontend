@@ -7,7 +7,7 @@ import type { MoneyRow, WaterfallStep } from "@/modules/demo-data/types";
 const NAME: Record<string, string> = { cogs: "Product cost", shipping: "Shipping", refused: "Refused orders", "shipping-charged": "Customer shipping" };
 const COLOR: Record<string, string> = {
   discounts: "var(--mx-text-muted)", refunds: "var(--mx-border-strong)", cogs: "var(--mx-chart-1)", ads: "var(--mx-chart-2)", shipping: "var(--mx-chart-5)", fees: "var(--mx-chart-6)",
-  refused: "var(--mx-danger)", "return-loss": "var(--mx-danger)", fixed: "var(--mx-chart-4)", other: "var(--mx-text-secondary)", "one-offs": "var(--mx-text-secondary)", profit: "var(--mx-chart-3)",
+  refused: "var(--mx-danger)", vat: "var(--mx-text-muted)", "return-loss": "var(--mx-danger)", fixed: "var(--mx-chart-4)", other: "var(--mx-text-secondary)", "one-offs": "var(--mx-text-secondary)", profit: "var(--mx-chart-3)",
 };
 const amountOf = (s: WaterfallStep): number | null => ("value" in s.amount && typeof s.amount.value === "number" ? s.amount.value : null);
 export type StatementFlow = { inflows: FlowPart[]; outflows: FlowPart[]; /** Names of lines that are not fully known. */ unknown: string[]; loss: number | null };

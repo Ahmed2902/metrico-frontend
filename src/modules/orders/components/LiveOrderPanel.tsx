@@ -136,6 +136,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
                   <div className="mx-line-sub">
                     <span title={`Ordered ${l.quantity}, now ${l.currentQuantity}${l.refundableQuantity === null ? "" : `, refundable ${l.refundableQuantity}`}`}>{qty(l.quantity)}{money$ ? <> × {money(l.originalUnitPrice, cur)}</> : null}{l.currentQuantity !== l.quantity ? ` (now ${qty(l.currentQuantity)})` : ""}</span>
                     {money$ ? <span>Discount: {lineDiscount(l) === null ? unknown(null) : money(lineDiscount(l), cur)}{a.length ? ` (Shopify lists ${a.join(" · ")})` : ""}</span> : null}
+                    {money$ && l.netTax !== undefined ? <span data-testid="line-vat">VAT in the price, not counted as sales: {l.netTax === null ? unknown("The VAT of this order is not read from Shopify yet.") : money(l.netTax, cur)}</span> : null}
                   </div>
                   {money$ ? (
                     <ul className="mx-line-chips" aria-label="Cost and margin">

@@ -300,3 +300,16 @@ test("a fee Paymob reported is its own source, never Estimated and never 0", asy
   await expect(page.getByTestId("order-fees").locator("[data-source='UNKNOWN']")).toContainText("No fee rule is set for this gateway.");
   await expect(page.getByTestId("fees-total")).toContainText("At least EGP 18.75");
 });
+
+test("a store that counts sales without VAT shows the VAT of each line, Unknown when it was not read", async ({ page }) => {
+  const d = detail();
+  d.order.lineItems = [line(L1, "Linen shirt", { netTax: "66.00", netTotal: "474.00" }), line(L2, "Canvas tote", { netTax: null, netTotal: null })];
+  await openOrder(page, d);
+  await expect(page.locator(`[data-line="${L1}"]`).getByTestId("line-vat")).toHaveText("VAT in the price, not counted as sales: EGP 66");
+  await expect(page.locator(`[data-line="${L2}"]`).getByTestId("line-vat")).toContainText("Unknown");
+});
+
+test("without that switch no line mentions VAT", async ({ page }) => {
+  await openOrder(page);
+  await expect(page.getByTestId("line-vat")).toHaveCount(0);
+});
