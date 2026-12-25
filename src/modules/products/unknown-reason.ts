@@ -1,5 +1,5 @@
 /* Why a product figure is not known, in one sentence. The server sends the code; a code this screen does not know gives no reason, never the raw code. */
-export type UnknownReason = "MISSING_COST" | "UNREADABLE_LINES" | "RECALCULATING";
+export type UnknownReason = "MISSING_COST" | "UNREADABLE_LINES" | "RECALCULATING" | "TAX_NOT_READ";
 
 /** What the server sends beside the values of a row: the reason of each null field, and nothing else. Absent on an older server. */
 export type WithReasons = { unknownReasons?: Record<string, string>; /** Order lines whose sales could not be read. */ unknownRevenueLines?: number };
@@ -11,6 +11,7 @@ export const knownPartText = (lines?: number | null) => `${unread(lines)}, so th
 export function reasonText(reason: string | null | undefined, lines?: number | null): string | null {
   if (reason === "RECALCULATING") return "Being recalculated. It fills in by itself.";
   if (reason === "UNREADABLE_LINES") return `${unread(lines)}, so this is not known.`;
+  if (reason === "TAX_NOT_READ") return "The VAT of some orders is not read from Shopify yet, so this is not known.";
   return reason === "MISSING_COST" ? "Some units sold have no cost." : null;
 }
 /** Only a missing cost can be fixed by adding one. */

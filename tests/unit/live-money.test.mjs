@@ -64,3 +64,18 @@ test('a period shows the total costs the server sent, and none when it sent none
   assert.equal(costs({ statement: known, totalCosts: null }), null);
   assert.equal(costs({ statement: known }), null);
 });
+
+test('a store that counts sales without VAT gets its own step, so the lines still add up; others get nothing', () => {
+  const plain = liveMoney.moneyDataFromResponse(response());
+  assert.equal(plain.waterfall.some((s) => s.id === 'vat'), false);
+  assert.equal(plain.vatCollected, undefined);
+  const res = response();
+  res.total.revenue.taxInPrices = L(114);
+  res.total.taxCollected = L(null, { knownAmount: 100, state: 'PARTIAL' });
+  res.buckets[0].statement.revenue.taxInPrices = L(114);
+  const d = liveMoney.moneyDataFromResponse(res);
+  assert.deepEqual(d.waterfall.map((s) => s.id).slice(0, 5), ['gross', 'discounts', 'refunds', 'vat', 'net']);
+  assert.deepEqual(d.waterfall[3], { ...d.waterfall[3], label: 'VAT collected from customers', kind: 'minus', amount: { kind: 'number', value: 114 } });
+  assert.deepEqual(d.vatCollected, { amount: { kind: 'unknown' }, atLeast: 100 });
+  assert.equal(liveMoney.moneyRowsFromResponse(res)[0].vat, 114);
+});

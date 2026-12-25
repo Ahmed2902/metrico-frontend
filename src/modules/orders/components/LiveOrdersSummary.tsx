@@ -1,5 +1,7 @@
 "use client";
 
+import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
+import { ORDER_VALUE_NOTE, SALES_WITHOUT_TAX_FLAG } from "@/shared/lib/vat";
 import { useEffect, useState } from "react";
 import type { ValueState } from "@/shared/design-system";
 import { getMoneyStatement } from "@/modules/business-performance/money-statement.api";
@@ -27,6 +29,7 @@ export function LiveOrdersSummary({ storeId }: { storeId: string }) {
   const [payments, setPayments] = useState<SummaryRead>(null);
   const [sources, setSources] = useState<SummaryRead>(null);
   const [untracked, setUntracked] = useState(0);
+  const withoutVat = useStoreFlag(SALES_WITHOUT_TAX_FLAG);
   useEffect(() => {
     let cancelled = false;
     const keep = <T,>(set: (v: T) => void) => (v: T) => { if (!cancelled) set(v); };
@@ -50,7 +53,7 @@ export function LiveOrdersSummary({ storeId }: { storeId: string }) {
       kpis={[
         { label: "Orders", icon: "cart", state: num(o?.orders), hint: "Placed in these dates" },
         { label: "Net sales", icon: "money", state: num(money?.netRevenue?.value), format: egp, hint: assumed },
-        { label: "Average order value", icon: "bag", state: num(aov), format: egp },
+        { label: "Average order value", icon: "bag", state: num(aov), format: egp, hint: withoutVat ? ORDER_VALUE_NOTE : undefined },
         { label: "Cancelled orders", icon: "back", state: num(o?.cancelled) },
       ]}
       orders={o?.orders ?? null}

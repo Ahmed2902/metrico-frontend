@@ -4,7 +4,7 @@ import type { HomeMetrics } from "@/modules/demo-data/types";
 /* Home reads its numbers from the shared metric shape. Real data merges the Money `metrics` with the Home overview `metrics`; nothing is calculated here.
    A key the server does not send is simply absent (a courier number without a courier, or an older server). */
 
-const KEYS = ["netRevenue", "grossSales", "discounts", "refunds", "shippingCharged", "returnLoss", "otherCosts", "fixedCosts", "oneOffExpenses", "cogs", "shippingCost", "paymentFees", "adSpend", "contributionAfterAds", "netProfit", "profitPerOrder", "roasOnDelivered", "orders", "aov", "blendedRoas", "codCollected", "deliveredShare", "courierFees"] as const;
+const KEYS = ["netRevenue", "grossSales", "discounts", "refunds", "taxInPrices", "shippingCharged", "returnLoss", "otherCosts", "fixedCosts", "oneOffExpenses", "cogs", "shippingCost", "paymentFees", "adSpend", "contributionAfterAds", "netProfit", "profitPerOrder", "roasOnDelivered", "orders", "aov", "blendedRoas", "codCollected", "deliveredShare", "courierFees"] as const;
 
 /** Money `metrics` first, then the overview's for the keys Money does not have (orders, AOV, blended ROAS). The overview names net revenue `revenue`. */
 export function homeMetricsFromApi(money: Record<string, Metric> | undefined, overview: Record<string, Metric> | undefined): HomeMetrics | undefined {
@@ -46,9 +46,10 @@ export function withoutComparison(m: import("@/modules/demo-data/types").HomeMet
 /** Whether the server sent the costs that add up to net profit (older servers send only the first nine Money keys). */
 export const hasNetProfitBreakdown = (m: import("@/modules/demo-data/types").HomeMetrics) => !!(m.netProfit && (m.fixedCosts || m.oneOffExpenses || m.returnLoss || m.otherCosts));
 
-/** Gross sales to net sales, in order: gross sales, discounts, refunds, net sales. Discounts show only when the server sends them. */
-export function grossToNetRows(m: import("@/modules/demo-data/types").HomeMetrics): BreakdownRow[] {
+/** Gross sales to net sales, in order: gross sales, discounts, refunds, VAT, net sales. Discounts and VAT show only when the server sends them.
+    `vatMissing`: the store leaves VAT out and the server sends no VAT figure, so the rows carry no signs: they would not add up. */
+export function grossToNetRows(m: import("@/modules/demo-data/types").HomeMetrics, vatMissing = false): BreakdownRow[] {
   const row = (key: keyof import("@/modules/demo-data/types").HomeMetrics, label: string, sign: BreakdownRow["sign"]): BreakdownRow[] => (m[key] ? [{ key, label, sign, metric: m[key] as Metric }] : []);
-  const signed = !!m.discounts;
-  return [...row("grossSales", "Gross sales", signed ? "+" : ""), ...row("discounts", "Discounts", "−"), ...row("refunds", "Refunds and returns", signed ? "−" : ""), ...row("netRevenue", "Net sales", signed ? "=" : "")];
+  const signed = !!m.discounts && !vatMissing;
+  return [...row("grossSales", "Gross sales", signed ? "+" : ""), ...row("discounts", "Discounts", signed ? "−" : ""), ...row("refunds", "Refunds and returns", signed ? "−" : ""), ...row("taxInPrices", "VAT collected from customers", signed ? "−" : ""), ...row("netRevenue", "Net sales", signed ? "=" : "")];
 }
