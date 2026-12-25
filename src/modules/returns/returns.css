@@ -11,3 +11,5 @@
   .mx-ret-acts, .mx-ret-acts .mx-row { inline-size: 100%; }
   .mx-ret-acts .mx-row > .mx-button { flex: 1; }
 }
+.mx-ret-setting { display: grid; gap: 10px; }
+.mx-ret-before { display: grid; gap: 6px; margin: 0; padding-inline-start: 18px; }

@@ -9,7 +9,7 @@ import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { ReadError, useRead, useSave } from "@/modules/expenses/components/expense-kit";
 import { isMonth, lastDay, monthName } from "@/modules/expenses/expenses.model";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
-import { addReturnCost, getOpenReturns, putReturnInspection, type OpenReturn, type ReturnCondition, type ReturnCostComponent } from "@/modules/costs/returns.api";
+import { addReturnCost, getOpenReturns, getReturnSetting, putReturnInspection, putReturnSetting, type OpenReturn, type ReturnCondition, type ReturnCostComponent } from "@/modules/costs/returns.api";
 import { addOrders, afterText, ANSWERS, buildCost, COST_KINDS, factsText, MAX_REFERENCE, nextPage, shopifyText, type CostDraft } from "./returns.model";
 import "@/modules/expenses/components/expenses.css";
 import "./returns.css";
@@ -55,6 +55,8 @@ function ReturnRow({ storeId, order, done, canEdit, locked, track, onDone }: { s
           <h3 id={label}><Link className="mx-card-link" href={`/app/orders?orderId=${encodeURIComponent(order.orderId)}`}>{order.name}</Link></h3>
           <ul>{order.items.map((i, n) => <li key={`${i.sku ?? i.title}-${n}`}>{i.returnedUnits > 1 ? `${i.returnedUnits} × ` : ""}{i.title}{i.sku ? <span className="mx-note"> {i.sku}</span> : null}</li>)}</ul>
           <p className="mx-note">{factsText(order)} {shopifyText(order)}</p>
+          {done ? null : order.state === "BY_SETTING" ? <p className="mx-note" data-testid="row-state">Counted as back in stock by your setting. Not checked by anyone.</p>
+            : order.state === "COURIER_FEE_NOT_KNOWN" ? <p className="mx-note" data-testid="row-state">The courier has not said what this return cost, so it waits for your answer.</p> : null}
         </div>
         {canEdit ? (
           <div className="mx-ret-acts">
@@ -76,12 +78,42 @@ function ReturnRow({ storeId, order, done, canEdit, locked, track, onDone }: { s
   );
 }
 
+/** The store's standing answer for returns nobody checks. Absent on a server without it. Switching it on says first what it does and does not do. */
+function Setting({ storeId, canEdit, onChanged }: { storeId: string; canEdit: boolean; onChanged: () => void }) {
+  const read = useRead(() => getReturnSetting(storeId), storeId, 0);
+  const [on, setOn] = useState<boolean | null>(null), [asking, setAsking] = useState(false), save = useSave();
+  const value = on ?? read.data?.backInStockUnlessLost;
+  if (value === undefined) return null;
+  const set = (next: boolean) => save.run(() => putReturnSetting(storeId, next), (r) => { setOn(r.backInStockUnlessLost); setAsking(false); onChanged(); });
+  return (
+    <Card title="Returned items go back to stock unless I mark them as lost">
+      <div className="mx-ret-setting" data-testid="return-setting">
+        <p className="mx-note" role="status">{value ? "On. A return you have not answered counts as back in stock, with no return loss. Mark it as lost below when it is." : "Off. Every return waits for your answer."}</p>
+        {!canEdit ? <p className="mx-note">Only owners and admins can change this.</p> : asking ? (
+          <div className="mx-exp-inline" role="group" aria-label="Before you switch this on">
+            <ul className="mx-ret-before">
+              <li>It covers unchecked returns of every month, past ones too.</li>
+              <li>If you do not mark a lost item as lost, your profit looks too high.</li>
+              <li>It does not bring back product cost: that still follows what Shopify put back in stock.</li>
+              <li>It does not change any stock count.</li>
+            </ul>
+            <div className="mx-row"><Button variant="primary" disabled={save.busy} onClick={() => void set(true)}>{save.busy ? "Saving…" : "Switch it on"}</Button><Button variant="ghost" onClick={() => setAsking(false)}>Cancel</Button></div>
+          </div>
+        ) : <div><Button disabled={save.busy} onClick={() => (value ? void set(false) : setAsking(true))}>{value ? "Switch it off" : "Switch it on…"}</Button></div>}
+        <FormErrors errors={save.errors} />
+      </div>
+    </Card>
+  );
+}
+
 /* Finance > Returns: every returned order nobody said anything about. Until one is answered, return losses and net profit of its month are Unknown.
    An answered order stays in view, so a wrong tap can be changed back. */
 export function ReturnsToCheck({ storeId, role }: { storeId: string; role: string | null | undefined }) {
   const asked = useSearchParams().get("month"), month = isMonth(asked) ? asked : null;
   const range = month ? { from: `${month}-01`, to: lastDay(month) } : {};
-  const first = useRead(() => getOpenReturns(storeId, { ...range, limit: LIMIT }), `${storeId}:${month ?? "all"}`, 0);
+  // Read again when the setting changes: it moves orders between "needs an answer" and "counted".
+  const [version, setVersion] = useState(0);
+  const first = useRead(() => getOpenReturns(storeId, { ...range, limit: LIMIT }), `${storeId}:${month ?? "all"}`, version);
   const [list, setList] = useState<{ orders: OpenReturn[]; hasMore: boolean }>({ orders: [], hasMore: false });
   const [done, setDone] = useState<Record<string, Done>>({});
   const [saving, setSaving] = useState(0);
@@ -90,7 +122,10 @@ export function ReturnsToCheck({ storeId, role }: { storeId: string; role: strin
   useEffect(() => { if (first.data) { setList({ orders: first.data.orders, hasMore: first.data.hasMore }); setDone({}); } }, [first.data]);
   const open = list.orders.filter((o) => !done[o.orderId]).length, answered = list.orders.length - open;
   const showMore = () => more.run(() => getOpenReturns(storeId, { ...range, limit: LIMIT, page: nextPage(open, LIMIT) }), (r) => setList((l) => ({ orders: addOrders(l.orders, r.orders), hasMore: r.hasMore })));
-  const left = first.data ? Math.max(0, first.data.total - answered) : 0;
+  // With the setting on the list also holds orders it counts, which need no answer.
+  const bySetting = first.data?.counts?.bySetting ?? 0;
+  const answeredUnknown = list.orders.filter((o) => done[o.orderId] && o.state !== "BY_SETTING").length;
+  const left = first.data ? Math.max(0, (first.data.counts?.unknown ?? first.data.total) - answeredUnknown) : 0;
   return (
     <div className="mx-stack mx-exp mx-ret" data-testid="returns-to-check" aria-busy={first.loading}>
       <div>
@@ -98,11 +133,13 @@ export function ReturnsToCheck({ storeId, role }: { storeId: string; role: strin
         {canEdit ? null : <p className="mx-note">Only owners and admins can answer.</p>}
       </div>
       {month ? <p className="mx-note" data-testid="returns-month">Orders placed in {monthName(month)}. <Link className="mx-card-link" href="/app/finance?tab=returns">Show every month</Link></p> : null}
+      <Setting storeId={storeId} canEdit={canEdit} onChanged={() => setVersion((v) => v + 1)} />
       {first.error ? <ReadError what="your returned orders" error={first.error} retry={first.reload} /> : null}
       {!first.data ? (first.error ? null : <Card title="Returned orders"><LoadingState lines={5} /></Card>) : first.data.orders.length === 0 ? (
         <EmptyState title="No return needs an answer" description={month ? `Every returned order of ${monthName(month)} has an answer.` : "When a customer returns something, the order shows here."} />
       ) : (
-        <Card title={left === 0 ? "Every return has an answer" : `${left.toLocaleString("en-US")} returned ${left === 1 ? "order needs" : "orders need"} an answer`}>
+        <Card title={left === 0 ? (bySetting ? "No return needs an answer" : "Every return has an answer") : `${left.toLocaleString("en-US")} returned ${left === 1 ? "order needs" : "orders need"} an answer`}>
+          {bySetting ? <p className="mx-note" data-testid="by-setting-count">{bySetting.toLocaleString("en-US")} {bySetting === 1 ? "order counts" : "orders count"} as back in stock by your setting.</p> : null}
           <ul className="mx-ret-list">{list.orders.map((o) => <ReturnRow key={o.orderId} storeId={storeId} order={o} canEdit={canEdit} locked={more.busy} track={track} done={done[o.orderId]} onDone={(d) => setDone((all) => ({ ...all, [o.orderId]: d }))} />)}</ul>
           <FormErrors errors={more.errors} />
           {list.hasMore ? <div className="mx-ret-more"><Button disabled={more.busy || saving > 0} onClick={() => void showMore()}>{more.busy ? "Loading…" : "Show more"}</Button></div> : null}
