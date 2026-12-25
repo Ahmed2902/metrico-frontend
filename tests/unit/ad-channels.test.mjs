@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
-const m = { exports: {} };
-new Function('require', 'module', 'exports', ts.transpileModule(readFileSync('src/modules/money/ad-channels.model.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(() => { throw new Error('no imports expected'); }, m, m.exports);
-const { platformStatus, channelAmount, channelRows, totalAmount, amountText } = m.exports;
+const load = (p, deps = {}) => { const m = { exports: {} }; new Function('require', 'module', 'exports', ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)((id) => { if (id in deps) return deps[id]; throw new Error('unexpected import ' + id); }, m, m.exports); return m.exports; };
+const { platformStatus, channelAmount, channelRows, totalAmount, amountText } = load('src/modules/money/ad-channels.model.ts', { '@/modules/business-performance/ad-freshness.model': load('src/modules/business-performance/ad-freshness.model.ts') });
 
 const line = (amount, over = {}) => ({ amount, knownAmount: amount ?? 0, state: amount === null ? 'UNKNOWN' : 'KNOWN', coverage: null, sources: [], notes: [], ...over });
 const integ = (provider, over = {}) => ({ provider, connectionStatus: 'ACTIVE', freshness: 'FRESH', lastSuccessAt: 'x', suppressRecommendations: false, bytesToday: 0, alerts: [], ...over });
@@ -76,4 +75,15 @@ test('the statement says whether a channel has an account: Not connected holds e
   const connectedZero = platformStatus('META', health(integ('META')), l('CONNECTED'), []);
   assert.equal(connectedZero.state, 'CONNECTED');
   assert.deepEqual(channelAmount(connectedZero.state, l('CONNECTED')), { kind: 'number', value: 0, atLeast: false });
+});
+
+test('a removed channel keeps the spend it had, and a stopped one says the last day read', () => {
+  const gone = [{ code: 'AD_CHANNEL_DISCONNECTED', provider: 'META', date: '2026-12-13', message: 'Meta is disconnected, up to 2026-12-13.' }];
+  const s = platformStatus('META', health(integ('SHOPIFY')), line(60, { connection: 'NOT_CONNECTED' }), gone);
+  assert.deepEqual(s, { state: 'NOT_CONNECTED', detail: 'Meta is disconnected, up to Dec 13.' });
+  assert.deepEqual(channelAmount('NOT_CONNECTED', line(60)), { kind: 'number', value: 60, atLeast: false });
+  assert.deepEqual(channelAmount('NOT_CONNECTED', line(0)), { kind: 'not-connected' });
+  const stopped = [{ code: 'AD_SPEND_STOPPED', provider: 'TIKTOK', date: '2026-12-14', message: 'x' }];
+  assert.equal(platformStatus('TIKTOK', health(integ('TIKTOK')), line(null), stopped).state, 'STALE');
+  assert.equal(platformStatus('META', health(integ('META')), line(10), stopped).state, 'CONNECTED');
 });

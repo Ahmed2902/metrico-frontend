@@ -5,6 +5,9 @@
 .mx-money-kpis .mx-metric-value:not(:has(.mx-unknown)) { font-size: clamp(16px, 15.5cqi, 24px); }
 /* The sources of a number sit beside its icon, so they never squeeze its name onto two lines. */
 .mx-money-kpis .mx-metric .mx-sources { position: absolute; inset-block-start: 16px; inset-inline-end: 14px; }
+.mx-money-adwarn { padding: 10px 14px; border-radius: 12px; background: var(--mx-warning-bg); color: var(--mx-warning); }
+html body .mx-money-adwarn .mx-card-link { color: inherit; text-decoration: underline; font-weight: 600; }
+@media (max-width: 720px) { .mx-money-adwarn .mx-card-link { display: inline-flex; align-items: center; min-block-size: 44px; } }
 .mx-money-pair { display: grid; gap: 14px; grid-template-columns: minmax(0, 2.05fr) minmax(300px, 1fr); }
 @media (max-width: 1100px) { .mx-money-pair { grid-template-columns: minmax(0, 1fr); } }
 .mx-money-inout, .mx-money-coverage { display: grid; gap: 14px; }

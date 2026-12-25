@@ -2,6 +2,7 @@
    API client and leaves every other area on demo data (AHM-154, criterion 4). */
 import { createDemoClient } from "./client";
 import { getCostPerOrder } from "@/modules/business-performance/cost-per-order.api";
+import { adFreshness } from "@/modules/business-performance/ad-freshness.model";
 import { getMoneyStatement } from "@/modules/business-performance/money-statement.api";
 import { moneyDataFromResponse, moneyRowsFromResponse } from "./live-money";
 import { getDeliveryOverview } from "@/modules/orders/delivery.api";
@@ -71,6 +72,7 @@ export function createLiveClient(storeId?: string | null): DemoClient {
         findingsError: "error" in feed ? feed.error : undefined,
         recommendations: top === null ? undefined : "top" in top ? { items: top.top.items, totalWithDecision: top.top.totalWithDecision, checking: top.top.generation !== undefined && top.top.generation.lastSucceededAt === null && top.top.items.length === 0 } : { items: [], totalWithDecision: 0, checking: false, error: top.error },
         currency: res?.currency,
+        adFreshness: res ? adFreshness(res) : undefined,
         courierConnected: res ? res.courier.connected : delivery?.courierMode === "bosta",
         partial: t ? { revenue: t.revenue.netRevenue.state === "PARTIAL", adSpend: t.adSpend.state === "PARTIAL", contribution: t.contributionAfterAds.state === "PARTIAL" } : undefined,
       } as import("./types").HomeData;
