@@ -7,6 +7,8 @@
 .mx-exp-month .mx-button { min-inline-size: 36px; justify-content: center; }
 .mx-exp-said { color: var(--mx-text); }
 .mx-exp-said:empty { display: none; }
+.mx-exp-switch { display: grid; gap: 12px; color: var(--mx-text); }
+.mx-exp-switch > .mx-link-button { justify-self: start; color: var(--mx-text-muted); font-weight: 400; }
 .mx-exp-figures { display: grid; gap: 12px; }
 .mx-exp-figures .mx-tiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
 .mx-exp-figures .mx-tiles dd:not(.mx-note) { font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }

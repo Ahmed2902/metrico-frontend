@@ -12,6 +12,7 @@ import { addMonths, date, groupExpenses, isMonth, lastDay, lastPaymentText, miss
 import { ReadError, readAll, useRead, type Ctx } from "./expense-kit";
 import { ExpenseDetail } from "./ExpenseDetail";
 import { ExpenseForm } from "./ExpenseForm";
+import { TurnOffExpenses, TurnOnExpenses } from "./ExpensesSwitch";
 import { ExpenseNames } from "./ExpenseNames";
 import { OlderCosts } from "./OlderCosts";
 import { PaymentRow } from "./PaymentRow";
@@ -130,11 +131,19 @@ export function ExpensesScreen({ storeId, demo, role, older }: { storeId: string
   const names = useRead(async () => (first.data ? { groups: await listGroups(storeId, demo), departments: await listDepartments(storeId, demo) } : null), `${storeId}:${first.data ? "on" : "off"}`, version);
   const figures = useRead(async () => (first.data && month ? getExpenseMonth(storeId, month, demo) : null), `${storeId}:${first.data ? month : "off"}`, version);
 
-  if (first.status === 404) return <>{older}</>;
+  const changed = (text: string) => { setMessage(text); setVersion((v) => v + 1); };
+  const canSwitch = can(role, "manageFeatureFlags") && !demo;
+  if (first.status === 404) return (
+    <div className="mx-stack">
+      <p role="status" className="mx-exp-said" data-testid="expenses-said">{message}</p>
+      {first.code === "EXPENSES_NOT_ENABLED" && !demo ? <TurnOnExpenses storeId={storeId} canSwitch={canSwitch} onDone={changed} /> : null}
+      {older}
+    </div>
+  );
   if (!first.data || !today || !month) return <Card title="Expenses">{first.error ? <EmptyState title="Could not load your expenses" description={first.error} action={<Button onClick={first.reload}>Try again</Button>} /> : <LoadingState lines={5} />}</Card>;
   const ctx: Ctx = {
     storeId, demo, canEdit: can(role, "editCosts") && !demo, currency: first.data.currency, today, groups: names.data?.groups ?? [], departments: names.data?.departments ?? [], version,
-    changed: (text) => { setMessage(text); setVersion((v) => v + 1); },
+    changed,
   };
   const choose = (m: string) => {
     setChosen(m);
@@ -158,6 +167,7 @@ export function ExpensesScreen({ storeId, demo, role, older }: { storeId: string
       <AllExpenses ctx={ctx} month={month} figures={figures.data} open={open} names={() => openPanel({ is: "names" })} />
       <OlderCosts costs={first.data.withoutPaymentDay} ctx={ctx} />
       <p className="mx-note">Ad spend, shipping, payment fees and product costs are counted on their own. <Link className="mx-card-link" href="/app/finance?tab=costs">See your costs</Link></p>
+      {canSwitch ? <TurnOffExpenses storeId={storeId} onDone={changed} /> : null}
       <Drawer open={panel !== null} onClose={close} title={panel?.is === "add" ? "Add an expense" : panel?.is === "names" ? "Groups and departments" : panel?.is === "expense" ? panel.name : ""}>
         {panel?.is === "add" ? <div className="mx-exp"><ExpenseForm ctx={ctx} onDone={close} /></div> : panel?.is === "names" ? <ExpenseNames ctx={ctx} message={message} /> : panel?.is === "expense" ? <ExpenseDetail key={panel.id} id={panel.id} ctx={ctx} message={message} onGone={close} /> : null}
       </Drawer>
