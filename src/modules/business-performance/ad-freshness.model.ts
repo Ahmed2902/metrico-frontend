@@ -23,11 +23,11 @@ export function adFreshness(res: Pick<MoneyResponse, "adChannels" | "dataQuality
   if (!res.adChannels) return undefined;
   const near = res.range.to, of = (code: (typeof AD_CODES)[number]) => res.dataQuality.filter((i) => i.code === code);
   const waiting = of("AD_SPEND_NOT_READ_YET").filter((i): i is MoneyDataQualityItem & { provider: keyof typeof NAME; date: string } => Boolean(i.provider && i.date));
-  const dates = [...new Set(waiting.map((i) => i.date))].sort();
+  const dates = [...new Set(waiting.map((i) => i.date))].sort(), stopped = of("AD_SPEND_STOPPED").length > 0;
   return {
-    note: dates.length === 0 ? null : dates.length === 1 ? `Ad spend known up to ${dayText(dates[0]!, near)}` : `Ad spend known up to ${waiting.map((i) => `${dayText(i.date, near)} for ${NAME[i.provider]}`).join(", ")}`,
+    note: dates.length === 0 ? null : dates.length === 1 && !stopped ? `Ad spend known up to ${dayText(dates[0]!, near)}` : `Ad spend known up to ${waiting.map((i) => `${dayText(i.date, near)} for ${NAME[i.provider]}`).join(", ")}`,
     warnings: [...of("AD_SPEND_STOPPED"), ...of("AD_CHANNEL_DISCONNECTED")].map((i) => itemText(i, near)),
-    stopped: of("AD_SPEND_STOPPED").length > 0,
+    stopped,
     knownThrough: dates[0] ?? null,
   };
 }

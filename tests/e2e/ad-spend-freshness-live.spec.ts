@@ -46,6 +46,16 @@ test("a stopped and a removed channel warn under the numbers, each with its own 
   await noSideScroll(page);
 });
 
+test("one channel stopped and one still read: the warning and the last known day are both there, each for its own channel", async ({ page }) => {
+  await money(page, [{ ...LATE[0]!, provider: "TIKTOK", message: LATE[0]!.message.replace("Meta", "TikTok") }, STOPPED], [], "partial");
+  await expect(profit(page)).toContainText("Some days of ad spend are not known");
+  await expect(profit(page)).toContainText("Ad spend known up to Dec 3 for TikTok");
+  await expect(page.getByTestId("ad-spend-warnings").getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByTestId("ad-spend-warnings")).toContainText("Meta spend was last read for Nov 14");
+  await expect(page.getByTestId("chart-waiting")).toHaveCount(1);
+  await noSideScroll(page);
+});
+
 test("a store that does not check it shows nothing new", async ({ page }) => {
   await money(page, [], null);
   await expect(profit(page)).toBeVisible();

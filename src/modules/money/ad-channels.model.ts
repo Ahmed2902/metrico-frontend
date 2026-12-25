@@ -47,7 +47,7 @@ export type ChannelAmount = { kind: "number"; value: number; atLeast: boolean } 
 /** Spend to show: Not connected for a platform that is not connected and spent nothing (never 0), "at least" for a known part, Unknown otherwise. */
 export function channelAmount(state: PlatformState, line: MoneyLine): ChannelAmount {
   // A removed channel can still have spend in the period: that is money that was spent.
-  if (state === "NOT_CONNECTED") return line.state === "KNOWN" && (line.amount ?? 0) > 0 ? { kind: "number", value: line.amount!, atLeast: false } : { kind: "not-connected" };
+  if (state === "NOT_CONNECTED" && line.knownAmount <= 0) return { kind: "not-connected" };
   if (state === "UNSUPPORTED") return { kind: "unknown" };
   if (line.state === "KNOWN" && line.amount !== null) return { kind: "number", value: line.amount, atLeast: false };
   return line.knownAmount > 0 ? { kind: "number", value: line.knownAmount, atLeast: true } : { kind: "unknown" };

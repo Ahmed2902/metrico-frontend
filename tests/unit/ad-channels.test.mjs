@@ -83,6 +83,8 @@ test('a removed channel keeps the spend it had, and a stopped one says the last 
   assert.deepEqual(s, { state: 'NOT_CONNECTED', detail: 'Meta is disconnected, up to Dec 13.' });
   assert.deepEqual(channelAmount('NOT_CONNECTED', line(60)), { kind: 'number', value: 60, atLeast: false });
   assert.deepEqual(channelAmount('NOT_CONNECTED', line(0)), { kind: 'not-connected' });
+  // One of its accounts is in another currency: the known part still belongs in the rows.
+  assert.deepEqual(channelAmount('NOT_CONNECTED', line(null, { knownAmount: 40, state: 'PARTIAL' })), { kind: 'number', value: 40, atLeast: true });
   const stopped = [{ code: 'AD_SPEND_STOPPED', provider: 'TIKTOK', date: '2026-12-14', message: 'x' }];
   assert.equal(platformStatus('TIKTOK', health(integ('TIKTOK')), line(null), stopped).state, 'STALE');
   assert.equal(platformStatus('META', health(integ('META')), line(10), stopped).state, 'CONNECTED');
