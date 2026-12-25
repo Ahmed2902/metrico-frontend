@@ -17,6 +17,13 @@ export type ReturnCostInput = {
   attachedTo?: string; allocation?: Record<string, number>; reverses?: string; corrects?: string;
 };
 
+export type OpenReturn = {
+  orderId: string; name: string; /** The day the order counts on. */ orderDate: string; lastRefundDate: string | null; currency: string; /** Null when a refund has no amount. */ refundedAmount: number | null;
+  returnedUnits: number; /** Units Shopify already put back in stock. */ restockedUnits: number; items: { title: string; sku: string | null; returnedUnits: number; restockedUnits: number }[];
+};
+export type OpenReturns = { total: number; page: number; limit: number; hasMore: boolean; orders: OpenReturn[] };
+/** Returned orders nobody said anything about. Each one keeps return losses and net profit Unknown. Newest order first; without dates, all of them. */
+export const getOpenReturns = (storeId: string, q: { from?: string; to?: string; page?: number; limit?: number }) => api<OpenReturns>(`${costsBase(storeId)}/returns/open${queryString(q)}`);
 export const getOrderReturns = (storeId: string, orderId: string) => api<Record<string, unknown>>(`${costsBase(storeId)}/returns/orders/${orderId}`);
 export const putReturnInspection = (storeId: string, orderId: string, input: { condition: ReturnCondition; note?: string }) => api<Record<string, unknown>>(`${costsBase(storeId)}/returns/orders/${orderId}/inspection`, jsonInit("PUT", input));
 export const addReturnCost = (storeId: string, orderId: string, input: ReturnCostInput) => api<Record<string, unknown>>(`${costsBase(storeId)}/returns/orders/${orderId}/costs`, jsonInit("POST", input));

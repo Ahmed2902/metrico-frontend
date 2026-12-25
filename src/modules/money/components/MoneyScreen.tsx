@@ -192,6 +192,7 @@ function MoneyScreenBody() {
                     {data.metrics?.netProfit ? <MetricCard icon={ICON.margin} comparison={false} label="Net margin" metric={plainMetric(data.metrics.netProfit.share)} format={(n) => `${n < 0 ? "−" : ""}${Number(Math.abs(n).toFixed(1))}%`} unknownReason="Needs net profit" /> : null}
                   </section>
                   {fresh?.warnings.length ? <ul className="mx-plain mx-money-adwarn" role="status" data-testid="ad-spend-warnings">{fresh.warnings.map((w) => <li key={w}>{w} <Link className="mx-card-link" href="/app/integrations">Open Connections</Link></li>)}</ul> : null}
+                  {data.live && costBoard?.returnFees && isUnknown(costBoard.returnFees) ? <p className="mx-plain mx-money-adwarn" role="status" data-testid="open-returns-note">Some returned orders have no answer yet, so what they cost you and your net profit are not known. <Link className="mx-card-link" href="/app/finance?tab=returns">Check these returns</Link></p> : null}
                   <Card title="Where gross sales go" money>
                     <GrossFlow steps={data.waterfall} />
                   </Card>
@@ -218,7 +219,7 @@ function MoneyScreenBody() {
                       </div>
                     </Card>
                   </div>
-                  {costBoard ? <CostsRow board={costBoard} currency={data?.currency} /> : null}
+                  {costBoard ? <CostsRow board={costBoard} currency={data?.currency} live={data.live} /> : null}
                   {data.moneyFlow ? <MoneyFlowCard flow={data.moneyFlow} format={signed} /> : null}
                   <Card title="From gross sales to net profit" padded={false}>
                     <Waterfall steps={data.waterfall} />
