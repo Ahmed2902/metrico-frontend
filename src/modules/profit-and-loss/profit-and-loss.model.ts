@@ -1,7 +1,7 @@
 import { guardMoney } from "@/shared/lib/money-access";
 import { dayText } from "@/modules/business-performance/ad-freshness.model";
 import { lastDay, monthName, monthOf } from "@/modules/expenses/expenses.model";
-import type { Missing, PnlLine, ProfitAndLoss } from "./profit-and-loss.api";
+import type { LineNote, Missing, PnlLine, ProfitAndLoss } from "./profit-and-loss.api";
 
 /* Words of the profit and loss page. Pure functions. No amount is worked out here: a total, a change and a percentage are shown as they arrive. */
 
@@ -84,6 +84,20 @@ export function noteTexts(l: Pick<PnlLine, "notes">, currency: string, near: str
     if (n.code === "ADS_DISCONNECTED" && n.date) return [`This channel was disconnected. Spend after ${dayText(n.date, near)} is not counted.`];
     return [];
   });
+}
+
+/* ---- Closing a month ---- */
+export const closedDay = (iso: string, timeZone: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone });
+/** One line of the checklist: the statement's own words for what is missing and for its notes. */
+export function itemView(item: { code: string; count: number | null; fixPath: string | null; amount?: number; date?: string }, currency: string, near: string): { text: string; fix: { label: string; href: string } | null } {
+  const href = item.fixPath && /^\/app\/[^/]/.test(item.fixPath) ? item.fixPath : null;
+  const link = (label: string) => (href ? { label, href } : null);
+  if (item.code === "SHOPIFY_NOT_READ") return { text: item.date ? `Shopify has not been read since the month ended. The last day read is ${dayText(item.date, near)}.` : "Shopify has not been read yet.", fix: link("Check your Shopify connection") };
+  if (item.code === "NO_EXPENSES") return { text: "No expenses are recorded for this month.", fix: link("Add expenses") };
+  const note = noteTexts({ notes: [item as LineNote] }, currency, near)[0];
+  if (note) return { text: note, fix: link(item.code.startsWith("RETURNS_") ? "See these returns" : "See what to do") };
+  const missing = missingView({ code: item.code, count: item.count, fixPath: item.fixPath });
+  return { text: missing.text, fix: missing.fix };
 }
 
 /* ---- Months ---- */

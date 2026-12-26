@@ -34,7 +34,7 @@ export function OverTime({ storeId, demo, current, openMonth }: { storeId: strin
           <div className="mx-table-wrap mx-pl-grid-wrap" ref={wrap}>
             <table className="mx-table mx-pl-grid" data-testid="pnl-months-table">
               <caption className="mx-visually-hidden">Profit and loss month by month{share ? ", as a share of net sales" : `, in ${d.currency}`}</caption>
-              <thead><tr><th scope="col">Line</th>{d.months.map((m) => <th key={m.month} scope="col" data-align="end">{shortMonth(m.month)}{m.complete ? null : <span className="mx-note">so far</span>}</th>)}<th scope="col" data-align="end">Total</th></tr></thead>
+              <thead><tr><th scope="col">Line</th>{d.months.map((m) => <th key={m.month} scope="col" data-align="end">{shortMonth(m.month)}{m.complete ? null : <span className="mx-note">so far</span>}{m.closed ? <span className="mx-note">closed</span> : null}</th>)}<th scope="col" data-align="end">Total</th></tr></thead>
               {sectionsOf(d.lines as unknown as PnlLine[]).map((s, i) => {
                 const lines = d.lines.filter((l) => s.lines.some((x) => x.key === l.key));
                 return (
@@ -59,7 +59,7 @@ export function OverTime({ storeId, demo, current, openMonth }: { storeId: strin
               })}
             </table>
           </div>
-          <p className="mx-note">A total is Unknown when one of its months is. Open an Unknown month to see what it is missing.{d.revenue.assumed ? " Sales are assumed at order creation." : ""}</p>
+          <p className="mx-note">A total is Unknown when one of its months is. Open an Unknown month to see what it is missing.{d.revenue.assumed ? " Sales are assumed at order creation." : ""}{d.months.some((m) => m.closed) ? " A closed month shows the figures it was closed with." : ""}{d.rulesDiffer ? " The months were not all worked out with the same rules." : ""}</p>
         </Card>
       )}
     </div>

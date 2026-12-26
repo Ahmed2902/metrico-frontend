@@ -49,6 +49,7 @@ export function MonthOrders({ storeId, demo, month, first, current, canExport, c
         <EmptyState title="Too many orders to list" description={`${monthName(month)} has more orders than Metrico can list at once, so they are not shown and there are no totals.`} />
       ) : (
         <>
+          {d.closed ? <p className="mx-note" data-testid="pnl-orders-closed">{monthName(d.month)} is closed. These orders are as they are now and can differ from the closed statement.</p> : null}
           <Card title={`${monthName(d.month)}${d.complete ? "" : ", so far"}: all orders, in ${d.currency}`} money>
             {d.totals ? <dl className="mx-pl-totals" data-testid="pnl-order-totals">{keys.map((k) => <div key={k} data-total={k}><dt>{k === "profit" ? "Profit of these orders" : ORDER_AMOUNT_LABEL[k]}</dt><dd data-below={(d.totals![k] ?? 0) < 0 ? "" : undefined}>{text(d.totals![k])}</dd></div>)}</dl> : null}
             <p className="mx-note">Profit of an order is before return losses, ads and expenses, which do not belong to one order.</p>
