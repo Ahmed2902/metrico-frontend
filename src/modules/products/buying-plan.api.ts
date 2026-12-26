@@ -32,12 +32,13 @@ export type PurchaseLine = { variantId: string | null; title: string; units: num
 export type Payment = { id: string; label: PaymentLabel; dueDate: string | null; amount: number; paidDate: string | null; fromTerms: boolean };
 export type Purchase = {
   id: string; supplierName: string | null; status: PurchaseStatus; orderDate: string; expectedArrivalDate: string | null; receivedDate: string | null; notes: string | null; currency: string;
-  lines: PurchaseLine[]; total: number | null; /** The total minus all payments. Null: not known. */ paymentsDifference?: number | null; payments: Payment[]; createdAt: string; updatedAt: string;
+  lines: PurchaseLine[]; total: number | null; /** VAT on the invoice. Null: not said. */ vatAmount?: number | null; /** The total minus all payments. Null: not known. */ paymentsDifference?: number | null; payments: Payment[]; createdAt: string; updatedAt: string;
 };
 export type PurchaseList = { currency: string; items: Purchase[]; pagination: { page: number; limit: number; total: number } };
 
 export type PaymentInput = { id?: string; label: PaymentLabel; dueDate: string | null; amount: number };
 export type PurchaseEdit = {
+  /** Left out: unchanged. */ vatAmount?: number | null;
   supplierName: string | null; orderDate: string; expectedArrivalDate: string | null; notes: string | null;
   lines: { variantId: string | null; title: string; units: number; unitCost: number | null }[]; payments?: PaymentInput[];
 };

@@ -137,6 +137,10 @@ test('a retry answered with the first save is noticed when something was changed
   const sent = { supplierName: 'Nile', status: 'PLANNED', orderDate: '2026-12-23', expectedArrivalDate: null, notes: null, lines: [{ variantId: 'v1', title: 'Shirt', units: 5, unitCost: 10 }] };
   const back = { ...sent, id: 'p', notes: '', currency: 'EGP', total: 50, lines: [{ ...sent.lines[0], lineCost: 50 }], payments: [{ id: 'a', label: 'DEPOSIT', dueDate: '2026-12-23', amount: 15, paidDate: null, fromTerms: true }] };
   assert.equal(m.savedDiffers(sent, back), false);
+  // VAT typed after a first try that was saved is noticed too; a VAT that was not sent is not compared.
+  assert.equal(m.savedDiffers({ ...sent, vatAmount: 7 }, back), true);
+  assert.equal(m.savedDiffers({ ...sent, vatAmount: 7 }, { ...back, vatAmount: 7 }), false);
+  assert.equal(m.savedDiffers(sent, { ...back, vatAmount: 7 }), false);
   assert.equal(m.savedDiffers({ ...sent, lines: [{ ...sent.lines[0], units: 6 }] }, back), true);
   assert.equal(m.savedDiffers({ ...sent, payments: [{ label: 'DEPOSIT', dueDate: '2026-12-23', amount: 15 }] }, back), false);
   assert.equal(m.savedDiffers({ ...sent, payments: [{ label: 'DEPOSIT', dueDate: '2026-12-23', amount: 20 }] }, back), true);

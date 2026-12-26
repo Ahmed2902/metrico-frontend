@@ -61,7 +61,8 @@ export function totalReason(p: Pick<Purchase, "lines">): string {
 /* ---- The purchase form ---- */
 export type LineDraft = { key: string; variantId: string | null; title: string; units: string; unitCost: string; /** The day the plan's units are for. Shown, never sent. */ orderBy?: string | null };
 export type PaymentDraft = { key: string; id?: string; label: PaymentLabel; dueDate: string; amount: string; paidDate: string | null };
-export type PurchaseDraft = { supplierName: string; status: "PLANNED" | "ORDERED"; orderDate: string; expectedArrivalDate: string; notes: string; lines: LineDraft[]; /** Days from order to arrival that the arrival date follows until it is typed over. */ leadDays: number | null; /** Off: payments are left out of the request. */ ownPayments: boolean; payments: PaymentDraft[]; /** The person said so. Payments that are just empty are not known. */ nothingToPay: boolean };
+export type PurchaseDraft = {
+  /** VAT on the invoice as typed. Absent: not touched. */ vat?: string; supplierName: string; status: "PLANNED" | "ORDERED"; orderDate: string; expectedArrivalDate: string; notes: string; lines: LineDraft[]; /** Days from order to arrival that the arrival date follows until it is typed over. */ leadDays: number | null; /** Off: payments are left out of the request. */ ownPayments: boolean; payments: PaymentDraft[]; /** The person said so. Payments that are just empty are not known. */ nothingToPay: boolean };
 
 let seq = 0;
 const key = () => `k${++seq}`;
@@ -193,7 +194,7 @@ export function knownCostText(x: { knownCost: number; unitsWithoutCost: number }
 export function savedDiffers(sent: PurchaseEdit & { status: Purchase["status"] }, p: Purchase): boolean {
   const same = (a: { supplierName: string | null; status: string; orderDate: string; expectedArrivalDate: string | null; notes: string | null; lines: { variantId: string | null; title: string; units: number; unitCost: number | null }[] }) => JSON.stringify([a.supplierName, a.status, a.orderDate, a.expectedArrivalDate, a.notes || null, a.lines.map((l) => [l.variantId, l.title, l.units, l.unitCost])]);
   const paid = (list: { label: string; dueDate: string | null; amount: number }[]) => JSON.stringify(list.map((x) => [x.label, x.dueDate, x.amount]).sort());
-  return same(sent) !== same(p) || (sent.payments !== undefined && paid(sent.payments) !== paid(p.payments));
+  return same(sent) !== same(p) || (sent.vatAmount !== undefined && sent.vatAmount !== (p.vatAmount ?? null)) || (sent.payments !== undefined && paid(sent.payments) !== paid(p.payments));
 }
 /** No clear answer came back, so the write may or may not have been saved. */
 export const isUnsure = (e: unknown) => { const status = (e as { status?: number } | null)?.status; return status === undefined || status === 502 || status === 504; };

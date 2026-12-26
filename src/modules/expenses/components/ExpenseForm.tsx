@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
-import { CASH_FORECAST_FLAG } from "@/modules/shell/route-map";
+import { CASH_FORECAST_FLAG, VAT_FLAG } from "@/modules/shell/route-map";
 import { Button } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { createExpense, previewExpense, type Preview, type Repeat } from "../expenses.api";
@@ -42,7 +42,13 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
   const request = useRef({ of: "", id: "" });
   const set = (change: Partial<ExpenseDraft>) => setD((p) => ({ ...p, ...change }));
   const built = useMemo(() => buildExpense(d), [d]);
-  const asked = built.value ? JSON.stringify(built.value) : null;
+  const vatOn = useStoreFlag(VAT_FLAG);
+  const [vat, setVat] = useState<"" | "none" | "percent">(""), [rate, setRate] = useState(""), [where, setWhere] = useState<"" | "top" | "inside">("");
+  const percent = vat === "none" ? 0 : vat === "percent" && rate.trim() !== "" && Number(rate) >= 0 && Number(rate) <= 100 ? Number(rate) : null;
+  // A percent means nothing until it is said whether the amount already holds it, so there is no default.
+  const vatWrong = vatOn && vat === "percent" && (percent === null || (percent > 0 && !where));
+  const value = built.value && !vatWrong ? { ...built.value, ...(vatOn && percent !== null ? { vatPercent: percent, ...(percent > 0 ? { vatOnTop: where === "top" } : {}) } : {}) } : null;
+  const asked = value ? JSON.stringify(value) : null;
   useEffect(() => {
     setPreview(null); setPreviewError(null);
     if (!asked) return;
@@ -52,9 +58,9 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
   }, [asked, ctx.storeId]);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setTried(true);
-    if (!built.value || !asked) return;
+    if (!value || !asked) return;
     if (request.current.of !== asked) request.current = { of: asked, id: crypto.randomUUID() };
-    await save.run(() => createExpense(ctx.storeId, { ...built.value!, clientRequestId: request.current.id }), (x) => { ctx.changed(`"${x.name}" added.`); onDone(); });
+    await save.run(() => createExpense(ctx.storeId, { ...value, clientRequestId: request.current.id }), (x) => { ctx.changed(`"${x.name}" added.`); onDone(); });
   }
   const once = d.repeat === "ONCE", cash = d.kind === "CASH_ONLY", monthly = d.repeat === "MONTHLY";
   return (
@@ -65,6 +71,18 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
         <Field label="Currency"><input value={d.currency} maxLength={3} autoCapitalize="characters" autoComplete="off" onChange={(e) => set({ currency: e.target.value.toUpperCase() })} /></Field>
       </div>
       {cash ? null : <NameSelect of="groups" value={d.groupId} onChange={(groupId) => set({ groupId })} ctx={ctx} />}
+      {vatOn ? <div className="mx-exp-inline">
+        <Field label="VAT"><select value={vat} onChange={(e) => setVat(e.target.value as typeof vat)}><option value="">Not said</option><option value="none">No VAT</option><option value="percent">VAT %</option></select></Field>
+        {vat === "percent" ? <Field label="VAT percent" hint={tried && percent === null ? "Enter a percent from 0 to 100." : undefined}><input inputMode="decimal" autoComplete="off" value={rate} onChange={(e) => setRate(e.target.value)} /></Field> : null}
+      </div> : null}
+      {vatOn && vat === "percent" ? (
+        <fieldset className="mx-exp-choice">
+          <legend>Is the VAT in the amount above?</legend>
+          <label className="mx-exp-check"><input type="radio" name="vat-where" checked={where === "top"} onChange={() => setWhere("top")} /><span>No, it comes on top</span></label>
+          <label className="mx-exp-check"><input type="radio" name="vat-where" checked={where === "inside"} onChange={() => setWhere("inside")} /><span>Yes, it is inside</span></label>
+          {tried && percent !== null && percent > 0 && !where ? <p role="alert" className="mx-note">Choose one.</p> : null}
+        </fieldset>
+      ) : null}
       <div className="mx-exp-two">
         <Field label="How often"><select value={d.repeat} onChange={(e) => set({ repeat: e.target.value as Repeat })}>{REPEATS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></Field>
         <Field label={once ? "Payment date" : "First payment date"}><input type="date" value={d.first} onChange={(e) => set({ first: e.target.value })} /></Field>
