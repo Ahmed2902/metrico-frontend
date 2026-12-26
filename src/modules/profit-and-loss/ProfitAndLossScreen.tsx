@@ -80,7 +80,9 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
   const asNow = Boolean(p && nowMonth === p.month && closing.data?.status === "CLOSED");
   const live = useRead(async () => (asNow ? getProfitAndLoss(storeId, p!.month, demo, true) : null), `${storeId}:${asNow ? p!.month : ""}`, version);
   const statement = asNow ? live.data : p;
-  const changed = () => { setNowMonth(null); setVersion((v) => v + 1); };
+  // What another person did meanwhile, said above the month it was done to.
+  const [notice, setNotice] = useState<{ month: string; text: string } | null>(null);
+  const changed = (text?: string) => { setNotice(text && p ? { month: p.month, text } : null); setNowMonth(null); setVersion((v) => v + 1); };
   const closingProps = { storeId, demo, role, read: closing, asNow, setAsNow: (v: boolean) => setNowMonth(v && p ? p.month : null), done: changed };
   const choose = (m: string | null) => {
     const next = m === limits.last ? null : m;
@@ -108,6 +110,7 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
       {!p ? (read.error ? null : <Card title="Profit and loss"><LoadingState lines={8} /></Card>) : (
         <>
           <p className="mx-pl-paper">{storeName ? `${storeName}: ` : ""}profit and loss, {rangeText(p.range)}{p.closing && !asNow ? `, closed on ${closedDay(p.closing.closedAt, p.timezone)}` : ""}</p>
+          {notice && notice.month === p.month ? <p className="mx-note" role="status" data-testid="pnl-closing-notice">{notice.text}</p> : null}
           <MonthClosing {...closingProps} p={p} place="above" />
           {asNow && live.error ? <ReadError what="the figures of now" error={live.error} retry={live.reload} /> : null}
           {!statement ? (asNow && live.error ? null : <Card title="Profit and loss"><LoadingState lines={8} /></Card>) : (<>

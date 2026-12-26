@@ -45,16 +45,19 @@ function whyNot(role: string | null | undefined, demo: boolean, what: string) {
 }
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Try again in a moment.");
 
-function CloseCard({ storeId, demo, role, p, state, done }: { storeId: string; demo: boolean; role: string | null | undefined; p: ProfitAndLoss; state: MonthClosingState; done: () => void }) {
+function CloseCard({ storeId, demo, role, p, state, done }: { storeId: string; demo: boolean; role: string | null | undefined; p: ProfitAndLoss; state: MonthClosingState; done: (notice?: string) => void }) {
   const [accept, setAccept] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const items = state.checklist ?? [], missing = items.filter((i) => i.needsAccept), rest = items.filter((i) => !i.needsAccept), no = whyNot(role, demo, "close a month");
   async function run() {
     setBusy(true); setError("");
     try { await closeMonth(storeId, state.month, state.fingerprint!, state.needsAccept && accept); done(); }
     catch (e) {
-      // Only what was looked at is closed: read the list and the statement again, and ask again.
-      setAccept(false); done();
-      setError((e as { code?: string }).code === "MONTH_FIGURES_CHANGED" ? "The figures changed while you were looking. Check them and close the month again." : messageOf(e));
+      // Only what was looked at is closed: whatever was refused, the list and the statement are read again.
+      const code = (e as { code?: string }).code;
+      setAccept(false);
+      // Someone else closed it first: this card gives way to the closed one, so the words are kept above it.
+      if (code === "MONTH_ALREADY_CLOSED") done("Someone else closed this month a moment ago.");
+      else { done(); setError(code === "MONTH_FIGURES_CHANGED" ? "The figures changed while you were looking. Check them and close the month again." : messageOf(e)); }
     } finally { setBusy(false); }
   }
   return (
@@ -79,14 +82,17 @@ function CloseCard({ storeId, demo, role, p, state, done }: { storeId: string; d
   );
 }
 
-function ClosedCard({ storeId, demo, role, p, state, asNow, setAsNow, done }: { storeId: string; demo: boolean; role: string | null | undefined; p: ProfitAndLoss; state: MonthClosingState; asNow: boolean; setAsNow: (v: boolean) => void; done: () => void }) {
+function ClosedCard({ storeId, demo, role, p, state, asNow, setAsNow, done }: { storeId: string; demo: boolean; role: string | null | undefined; p: ProfitAndLoss; state: MonthClosingState; asNow: boolean; setAsNow: (v: boolean) => void; done: (notice?: string) => void }) {
   const [asking, setAsking] = useState(false), [reason, setReason] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const now = state.history.find((v) => v.reopenedAt === null), closing = p.closing, no = whyNot(role, demo, "open a month again");
   const changes = closing?.changes ?? [], decimals = decimalsOf(changes.flatMap((c) => [c.closed, c.now, c.difference])), text = (n: number | null) => (n === null ? "Unknown" : amount(n, decimals));
   async function run() {
     setBusy(true); setError("");
     try { await reopenMonth(storeId, state.month, reason.trim()); done(); }
-    catch (e) { setError(messageOf(e)); }
+    catch (e) {
+      if ((e as { code?: string }).code === "MONTH_NOT_CLOSED") done("Someone else opened this month again a moment ago.");
+      else setError(messageOf(e));
+    }
     finally { setBusy(false); }
   }
   return (
@@ -128,7 +134,7 @@ export function useMonthClosing(storeId: string, month: string | null, demo: boo
   return useRead(async () => (month ? getMonthClosing(storeId, month, demo) : null), `${storeId}:${month ?? ""}`, version);
 }
 
-export function MonthClosing({ storeId, demo, role, p, read, place, asNow, setAsNow, done }: { storeId: string; demo: boolean; role: string | null | undefined; p: ProfitAndLoss; read: ReturnType<typeof useMonthClosing>; place: "above" | "below"; asNow: boolean; setAsNow: (v: boolean) => void; done: () => void }) {
+export function MonthClosing({ storeId, demo, role, p, read, place, asNow, setAsNow, done }: { storeId: string; demo: boolean; role: string | null | undefined; p: ProfitAndLoss; read: ReturnType<typeof useMonthClosing>; place: "above" | "below"; asNow: boolean; setAsNow: (v: boolean) => void; done: (notice?: string) => void }) {
   if (read.status === 404) return null;
   if (read.error && !read.data) return place === "below" ? <ReadError what="the closing of this month" error={read.error} retry={read.reload} /> : null;
   const state = read.data;

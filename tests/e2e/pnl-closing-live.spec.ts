@@ -19,7 +19,7 @@ const changes = [{ key: "expense:util", label: "Utilities", section: "EXPENSES",
   { key: "netProfit", label: "Net profit", section: "EXPENSES", kind: "TOTAL", sign: 0, closed: null, closedState: "PARTIAL", now: 11_300, nowState: "KNOWN", difference: null }];
 const version = (n: number, over: { closedBy?: string | null; acceptedMissing?: boolean; reopenedAt?: string; reopenedBy?: string; reopenReason?: string } = {}) => ({ version: n, currency: "EGP", closedAt: `2026-04-0${n}T09:00:00.000Z`, closedBy: "Mona" as string | null, acceptedMissing: false, netSales: figure(86_000), netProfit: figure(12_000), reopenedAt: null as string | null, reopenedBy: null as string | null, reopenReason: null as string | null, ...over });
 
-function server({ closed = false, stale = false, label = {} as Record<string, unknown> } = {}) {
+function server({ closed = false, stale = false, raced = false, label = {} as Record<string, unknown> } = {}) {
   let history = closed ? [version(2), version(1, { closedBy: null, reopenedAt: "2026-04-01T12:00:00.000Z", reopenedBy: "Omar", reopenReason: "A bill came late" })] : [];
   const posts: unknown[] = [], asked: string[] = [];
   const isClosed = () => history.some((v) => v.reopenedAt === null);
@@ -37,14 +37,16 @@ function server({ closed = false, stale = false, label = {} as Record<string, un
     [`GET ${base}/closing`]: (r: Request) => ({ json: { ...state(new URL(r.url()).searchParams.get("month")!), ...label } }),
     [`POST ${base}/closing`]: (r: Request) => {
       posts.push(r.postDataJSON());
+      if (raced) { history = [version(1, { closedBy: "Omar" })]; return { status: 409, json: { error: { code: "MONTH_ALREADY_CLOSED", message: "Closed already." } } }; }
       if (stale && posts.length === 1) return { status: 409, json: { error: { code: "MONTH_FIGURES_CHANGED", message: "Changed." } } };
       history = [version(history.length + 1, { acceptedMissing: true }), ...history];
       return { status: 201, json: state("2026-03") };
     },
     [`POST ${base}/closing/reopen`]: (r: Request) => {
       posts.push(r.postDataJSON());
+      const opened = raced;
       history = history.map((v) => (v.reopenedAt ? v : { ...v, reopenedAt: "2026-04-05T10:00:00.000Z", reopenedBy: "Mona", reopenReason: (r.postDataJSON() as { reason: string }).reason }));
-      return { json: state("2026-03") };
+      return opened ? { status: 409, json: { error: { code: "MONTH_NOT_CLOSED", message: "Not closed." } } } : { json: state("2026-03") };
     },
   });
   return { ...s, posts, asked };
@@ -90,6 +92,33 @@ test("figures that changed while looking are read again and said", async ({ page
   await card(page).getByRole("button", { name: "Close this month" }).click();
   await expect(page.getByTestId("pnl-closed")).toBeVisible();
   expect((s.posts[1] as { fingerprint: string }).fingerprint).toBe("b".repeat(32));
+});
+
+test("when someone else closed it first, everything is read again and said", async ({ page }) => {
+  const s = server({ raced: true });
+  await open(page, s);
+  await card(page).getByLabel("Close it anyway. What is missing stays Unknown.").check();
+  const reads = s.asked.filter((m) => m === "2026-03").length;
+  await card(page).getByRole("button", { name: "Close this month" }).click();
+  await expect(page.getByTestId("pnl-closed")).toContainText("by Omar, version 1.");
+  await expect(page.getByTestId("pnl-closing-notice")).toHaveText("Someone else closed this month a moment ago.");
+  // The statement was asked for again, and the closed card has the changes that come with it.
+  expect(s.asked.filter((m) => m === "2026-03").length).toBeGreaterThan(reads);
+  await expect(page.locator('[data-change="expense:util"]')).toBeVisible();
+});
+
+test("when someone else opened it again first, everything is read again and said", async ({ page }) => {
+  const s = server({ closed: true, raced: true });
+  await open(page, s);
+  const closed = page.getByTestId("pnl-closed");
+  await closed.getByRole("button", { name: "Open again" }).click();
+  await closed.getByLabel("Why is it opened again?").fill("A refund");
+  const reads = s.asked.filter((m) => m === "2026-03").length;
+  await closed.getByRole("button", { name: "Open the month" }).click();
+  await expect(card(page)).toBeVisible();
+  await expect(page.getByTestId("pnl-closing-notice")).toHaveText("Someone else opened this month again a moment ago.");
+  expect(s.asked.filter((m) => m === "2026-03").length).toBeGreaterThan(reads);
+  await expect(closed).toHaveCount(0);
 });
 
 test("a closed month shows who closed it, what changed, the figures of now, and opens again with a reason", async ({ page }) => {
