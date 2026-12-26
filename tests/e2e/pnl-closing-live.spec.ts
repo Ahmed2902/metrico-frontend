@@ -17,7 +17,7 @@ const checklist = [
 ];
 const changes = [{ key: "expense:util", label: "Utilities", section: "EXPENSES", kind: "LINE", sign: -1, closed: 500, closedState: "KNOWN", now: 1200, nowState: "KNOWN", difference: 700 },
   { key: "netProfit", label: "Net profit", section: "EXPENSES", kind: "TOTAL", sign: 0, closed: null, closedState: "PARTIAL", now: 11_300, nowState: "KNOWN", difference: null }];
-const version = (n: number, over: Record<string, unknown> = {}) => ({ version: n, currency: "EGP", closedAt: `2026-04-0${n}T09:00:00.000Z`, closedBy: "Mona", acceptedMissing: false, netSales: figure(86_000), netProfit: figure(12_000), reopenedAt: null, reopenedBy: null, reopenReason: null, ...over });
+const version = (n: number, over: { closedBy?: string | null; acceptedMissing?: boolean; reopenedAt?: string; reopenedBy?: string; reopenReason?: string } = {}) => ({ version: n, currency: "EGP", closedAt: `2026-04-0${n}T09:00:00.000Z`, closedBy: "Mona" as string | null, acceptedMissing: false, netSales: figure(86_000), netProfit: figure(12_000), reopenedAt: null as string | null, reopenedBy: null as string | null, reopenReason: null as string | null, ...over });
 
 function server({ closed = false, stale = false, label = {} as Record<string, unknown> } = {}) {
   let history = closed ? [version(2), version(1, { closedBy: null, reopenedAt: "2026-04-01T12:00:00.000Z", reopenedBy: "Omar", reopenReason: "A bill came late" })] : [];
