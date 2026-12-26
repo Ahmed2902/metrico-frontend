@@ -32,7 +32,7 @@ export const itemName = (i: PaidItem) => i.name ?? (i.source === "PURCHASE" ? "P
 export const itemDate = (i: PaidItem, near: string) => (/^\d{4}-\d{2}$/.test(i.date) ? monthName(i.date) : dayText(i.date, near));
 /** What an item says about its VAT. */
 export const saidText = (i: PaidItem, currency: string, decimals: number) =>
-  i.missing === "NOT_SAID" ? "VAT not said" : i.vat === null ? "VAT Unknown: no exchange rate" : i.vatPercent === 0 || (i.vat === 0 && i.source !== "EXPENSE") ? "No VAT" : `${money(i.vat, currency, decimals)} VAT${i.vatPercent === null ? "" : ` (${percent(i.vatPercent)} inside)`}`;
+  i.missing === "NOT_SAID" ? "VAT not said" : i.vat === null ? "VAT Unknown: no exchange rate" : i.vatPercent === 0 || (i.vat === 0 && i.source !== "EXPENSE") ? "No VAT" : `${money(i.vat, currency, decimals)} VAT${i.vatPercent === null ? "" : ` (${percent(i.vatPercent)} ${i.vatOnTop ? "on top" : "inside"})`}`;
 const OUTSIDE: Record<string, string> = { AD_PLATFORMS: "ad platforms", COURIER: "the courier", PAYMENT_COMPANIES: "payment companies", CUSTOMS: "customs" };
 export function notSeenText(codes: string[]): string {
   const names = codes.map((c) => (Object.hasOwn(OUTSIDE, c) ? OUTSIDE[c]! : "others"));

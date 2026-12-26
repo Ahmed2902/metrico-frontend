@@ -74,6 +74,14 @@ test("a complete month says so, a negative difference is put in words, and a clo
   await expect(row(page, "Salaries")).toContainText("No VAT");
 });
 
+test("a row says whether the VAT is inside the amount or on top", async ({ page }) => {
+  const s = server();
+  Object.assign(s.routes, { [`GET ${base}`]: () => ({ json: { ...month(), paid: { ...month().paid, expenses: { knownAmount: 280, items: [item("EXPENSE", "Rent", { missing: null, vatPercent: 14, vat: 140 }), item("EXPENSE", "Tool", { missing: null, vatPercent: 14, vat: 140, vatOnTop: true, amount: 1000 })] } } } }) });
+  await open(page, s, { pick: false });
+  await expect(row(page, "Rent")).toContainText("EGP 140 VAT (14% inside)");
+  await expect(row(page, "Tool")).toContainText("EGP 140 VAT (14% on top)");
+});
+
 test("VAT is said in place: no VAT, a percent, the amount on a purchase invoice", async ({ page }) => {
   const s = server();
   await open(page, s);
@@ -81,6 +89,11 @@ test("VAT is said in place: no VAT, a percent, the amount on a purchase invoice"
   await row(page, "Salaries").getByRole("button", { name: "No VAT on Salaries" }).click();
   await expect.poll(() => s.sent.length).toBe(1);
   await row(page, "Software").getByLabel("VAT percent inside Software").fill("14");
+  // A percent is not saved until it is said whether the amount already holds it.
+  await row(page, "Software").getByRole("button", { name: "Save the VAT of Software" }).click();
+  await expect(row(page, "Software").getByRole("alert")).toHaveText("Choose whether the VAT is in the amount.");
+  expect(s.sent).toHaveLength(1);
+  await row(page, "Software").getByLabel("No, on top").check();
   await row(page, "Software").getByRole("button", { name: "Save the VAT of Software" }).click();
   await expect.poll(() => s.sent.length).toBe(2);
   await row(page, "p1").getByRole("textbox").fill("140");
@@ -89,7 +102,7 @@ test("VAT is said in place: no VAT, a percent, the amount on a purchase invoice"
   await row(page, "i1").getByRole("button", { name: "Remove the invoice of Meta" }).click();
   await expect.poll(() => s.sent.length).toBe(4);
   expect(s.sent).toEqual([
-    { method: "PATCH", path: "/costs/expenses/Salaries", body: { vatPercent: 0 } }, { method: "PATCH", path: "/costs/expenses/Software", body: { vatPercent: 14 } },
+    { method: "PATCH", path: "/costs/expenses/Salaries", body: { vatPercent: 0 } }, { method: "PATCH", path: "/costs/expenses/Software", body: { vatPercent: 14, vatOnTop: true } },
     { method: "PUT", path: "/inventory/purchases/p1/vat", body: { vatAmount: 140 } }, { method: "DELETE", path: "/business-performance/vat/invoices/i1", body: null },
   ]);
   await expect(row(page, "Old rent").getByRole("link", { name: "Enter it again in Expenses" })).toHaveAttribute("href", "/app/finance?tab=entries");
@@ -165,10 +178,16 @@ test("the expense form asks for the VAT inside the amount", async ({ page }) => 
   await form.getByLabel("Amount", { exact: false }).first().fill("114");
   await form.getByLabel("Group").selectOption({ label: "Salaries" });
   await form.getByLabel("First payment date").fill("2027-02-01");
-  await form.getByLabel("VAT inside this amount").selectOption("percent");
+  await expect(form).toContainText("If you get VAT back, enter the amount without VAT.");
+  await form.getByRole("combobox", { name: /^VAT/ }).selectOption("percent");
   await form.getByLabel("VAT percent").fill("14");
   await form.getByRole("button", { name: "Add expense", exact: true }).click();
-  await expect.poll(() => e.sent.filter((s) => s.path === "/expenses").map((s) => (s.body as { vatPercent?: number }).vatPercent)).toEqual([14]);
+  await expect(form.getByRole("alert").filter({ hasText: "Choose one." })).toBeVisible();
+  const created = () => e.sent.filter((s) => s.path === "/expenses").map((s) => s.body as { vatPercent?: number; vatOnTop?: boolean });
+  expect(created()).toEqual([]);
+  await form.getByLabel("Yes, it is inside").check();
+  await form.getByRole("button", { name: "Add expense", exact: true }).click();
+  await expect.poll(() => created().map((b) => [b.vatPercent, b.vatOnTop])).toEqual([[14, false]]);
 });
 
 test("on a phone nothing scrolls sideways and the controls are big enough", async ({ page }) => {

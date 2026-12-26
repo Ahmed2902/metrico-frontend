@@ -5,7 +5,7 @@ export type Figure = { amount: number | null; knownAmount: number };
 export type Sold = { sales: number; vat: number };
 export type ByRate = { rates: ({ title: string | null; rate: number } & Sold)[]; shipping: Sold | null; withoutVat: { sales: number }; notSplit: { orders: number; sales: number | null; vat: number } | null };
 export type PaidSource = "EXPENSE" | "OLD_MONTHLY_COST" | "OLD_ONE_OFF_COST" | "PURCHASE" | "INVOICE";
-export type PaidItem = { source: PaidSource; id: string; name: string | null; group: string | null; usuallyNoVat: boolean; /** A month for an old monthly cost. */ date: string; bills: number; amount: number | null; vatPercent: number | null; vat: number | null; missing: "NOT_SAID" | "NO_EXCHANGE_RATE" | null; canSay: boolean };
+export type PaidItem = { source: PaidSource; id: string; name: string | null; group: string | null; usuallyNoVat: boolean; /** A month for an old monthly cost. */ date: string; bills: number; amount: number | null; vatPercent: number | null; /** Expenses: VAT on top of the amount, not inside it. */ vatOnTop?: boolean; vat: number | null; missing: "NOT_SAID" | "NO_EXCHANGE_RATE" | null; canSay: boolean };
 export type PaidGroup = { knownAmount: number; items: PaidItem[] };
 export type Collected = Figure & { orders: number; unreadOrders: number; otherCurrencyOrders: number };
 export type Paid = Figure & { missing: string[]; notSaid: number };
@@ -25,7 +25,7 @@ export const getVatMonths = (storeId: string, from: string | null, to: string | 
   const q = new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) }).toString();
   return api<VatMonths>(`${base(storeId)}/months${q ? `?${q}` : ""}`, {}, mode(demo));
 };
-export const sayExpenseVat = (storeId: string, id: string, vatPercent: number | null) => api<unknown>(`/v1/stores/${storeId}/costs/expenses/${encodeURIComponent(id)}`, send("PATCH", { vatPercent }));
+export const sayExpenseVat = (storeId: string, id: string, vatPercent: number | null, vatOnTop?: boolean) => api<unknown>(`/v1/stores/${storeId}/costs/expenses/${encodeURIComponent(id)}`, send("PATCH", { vatPercent, ...(vatOnTop === undefined ? {} : { vatOnTop }) }));
 export const sayPurchaseVat = (storeId: string, id: string, vatAmount: number | null) => api<unknown>(`/v1/stores/${storeId}/inventory/purchases/${encodeURIComponent(id)}/vat`, send("PUT", { vatAmount }));
 export const addVatInvoice = (storeId: string, body: { clientRequestId: string; date: string; name: string; vatAmount: number }) => api<unknown>(`${base(storeId)}/invoices`, send("POST", body));
 export const removeVatInvoice = (storeId: string, id: string) => api<unknown>(`${base(storeId)}/invoices/${encodeURIComponent(id)}`, { method: "DELETE" });

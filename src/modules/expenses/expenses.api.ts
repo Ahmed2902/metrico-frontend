@@ -17,7 +17,8 @@ export type LastPayment = { date: string; lastCoveredMonth: string | null };
 export type ExpenseInput = {
   name: string; kind: ExpenseKind; amount: number; currencyCode?: string; groupId: string | null; departmentId: string | null; paidTo: string | null; notes: string | null;
   repeat: Repeat; payDay: number | null; coversMonth: "SAME" | "BEFORE"; startDate: string; endDate: string | null; trackPayments: boolean;
-  /** VAT percent inside the amount (docs/VAT.md). 0: none. Left out or null: not said. */ vatPercent?: number | null;
+  /** VAT percent of the amount (docs/VAT.md). 0: none. Left out or null: not said. */ vatPercent?: number | null;
+  /** True: the amount was entered without VAT and VAT comes on top. False: it is inside the amount. */ vatOnTop?: boolean;
 };
 export type Expense = ExpenseInput & {
   id: string; currencyCode: string; category: GroupCategory | null; groupName: string | null; departmentName: string | null; state: "ACTIVE" | "ENDED" | "REMOVED";

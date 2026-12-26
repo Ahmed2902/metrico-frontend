@@ -30,7 +30,9 @@ function useSaving(saved: () => void) {
 function Say({ ctx, item }: { ctx: Ctx; item: PaidItem }) {
   const expense = item.source === "EXPENSE", said = item.missing !== "NOT_SAID";
   const [open, setOpen] = useState(!said), [draft, setDraft] = useState(""), save = useSaving(ctx.saved), id = useId(), name = itemName(item);
-  const put = (value: number | null) => void save.run(() => (expense ? sayExpenseVat(ctx.storeId, item.id, value) : sayPurchaseVat(ctx.storeId, item.id, value)), () => { setDraft(""); setOpen(false); });
+  // Only what was saved before is filled in: there is no default for whether the amount already holds the VAT.
+  const [where, setWhere] = useState<"" | "top" | "inside">(item.vatPercent ? (item.vatOnTop ? "top" : "inside") : ""), group = useId();
+  const put = (value: number | null, onTop?: boolean) => void save.run(() => (expense ? sayExpenseVat(ctx.storeId, item.id, value, onTop) : sayPurchaseVat(ctx.storeId, item.id, value)), () => { setDraft(""); setOpen(false); });
   if (ctx.locked) return null;
   if (!open && said) return <div><Button variant="ghost" onClick={() => setOpen(true)} aria-label={`Change the VAT of ${name}`}>Change</Button></div>;
   const none = <Button variant={item.usuallyNoVat ? "primary" : "secondary"} disabled={save.busy} onClick={() => put(0)} aria-label={`No VAT on ${name}`}>No VAT</Button>;
@@ -39,11 +41,19 @@ function Say({ ctx, item }: { ctx: Ctx; item: PaidItem }) {
       e.preventDefault();
       const n = typed(draft);
       if (n === null || (expense && n > 100)) { save.setError(expense ? "Enter a percent from 0 to 100." : "Enter the VAT written on the invoice."); return; }
-      put(n);
+      if (expense && n > 0 && !where) { save.setError("Choose whether the VAT is in the amount."); return; }
+      put(n, expense && n > 0 ? where === "top" : undefined);
     }}>
       {item.usuallyNoVat ? none : null}
       <label className="mx-visually-hidden" htmlFor={id}>{expense ? `VAT percent inside ${name}` : `VAT on the invoice of ${name}, in ${ctx.currency}`}</label>
-      <input id={id} inputMode="decimal" autoComplete="off" placeholder={expense ? "Percent" : `VAT in ${ctx.currency}`} value={draft} onChange={(e) => setDraft(e.target.value)} />
+      <input id={id} inputMode="decimal" autoComplete="off" placeholder={expense ? "VAT %" : `VAT in ${ctx.currency}`} value={draft} onChange={(e) => setDraft(e.target.value)} />
+      {expense ? (
+        <span className="mx-vat-where" role="radiogroup" aria-label={`Is the VAT in the amount of ${name}?`}>
+          <span className="mx-note">Is the VAT in the amount?</span>
+          <label><input type="radio" name={group} checked={where === "top"} onChange={() => setWhere("top")} /> No, on top</label>
+          <label><input type="radio" name={group} checked={where === "inside"} onChange={() => setWhere("inside")} /> Yes, inside</label>
+        </span>
+      ) : null}
       <Button type="submit" disabled={save.busy} aria-label={`Save the VAT of ${name}`}>{save.busy ? "Saving…" : "Save"}</Button>
       {item.usuallyNoVat ? null : none}
       {said ? <Button variant="ghost" disabled={save.busy} onClick={() => put(null)} aria-label={`Mark the VAT of ${name} as not said`}>Not said</Button> : null}
