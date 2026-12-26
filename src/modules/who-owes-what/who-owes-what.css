@@ -1,0 +1,31 @@
+.mx-owe p, .mx-owe h3, .mx-owe h4 { margin: 0; }
+.mx-owe h3 { margin-block: 12px 6px; }
+.mx-owe-totals { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+.mx-owe-totals dd:not(.mx-note) { font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
+.mx-owe-totals dd.mx-note { font: 400 var(--mx-text-sm)/1.4 var(--mx-font); }
+.mx-owe-rows, .mx-owe-list { margin: 0; padding: 0; list-style: none; }
+.mx-owe-row { display: grid; gap: 6px; padding-block: 12px; border-block-end: 1px solid var(--mx-border); }
+.mx-owe-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; inline-size: 100%; min-block-size: 44px; }
+button.mx-owe-head { padding: 0; border: 0; background: transparent; color: var(--mx-text); font: inherit; text-align: start; cursor: pointer; }
+.mx-owe-head strong { font-size: var(--mx-text-lg); overflow-wrap: anywhere; }
+.mx-owe-panel { display: grid; gap: 14px; padding: 8px 0 4px; }
+.mx-owe-list li { display: flex; justify-content: space-between; gap: 12px; padding-block: 4px; }
+.mx-owe-list li > span:last-child { white-space: nowrap; }
+.mx-owe-pairs { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0; }
+.mx-owe-pairs dt { color: var(--mx-text-muted); font-size: var(--mx-text-sm); }
+.mx-owe-pairs dd { margin: 0; font-weight: 600; }
+.mx-owe-form { display: grid; gap: 6px; }
+.mx-owe-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mx-owe-inline input { min-block-size: 44px; inline-size: 170px; max-inline-size: 100%; padding-inline: 10px; border: 1px solid var(--mx-border-strong); border-radius: 10px; background: var(--mx-surface); color: var(--mx-text); font: inherit; }
+.mx-owe-pages { justify-content: center; margin-block-start: 10px; }
+
+/* A phone: each order is a small block. */
+@media (max-width: 720px) {
+  html body .mx-owe .mx-button { min-block-size: 44px; }
+  html body .mx-owe .mx-owe-orders, .mx-owe-orders tbody { display: block; inline-size: 100%; min-inline-size: 0; }
+  .mx-owe-orders thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  html body .mx-owe .mx-owe-orders tr[data-order] { display: block; block-size: auto; padding-block: 8px; border-block-end: 1px solid var(--mx-border); }
+  html body .mx-owe .mx-owe-orders tr[data-order] > th { display: block; block-size: auto; padding: 0 0 4px; border: 0; }
+  html body .mx-owe .mx-owe-orders tr[data-order] > td { display: flex; justify-content: space-between; gap: 12px; block-size: auto; min-block-size: 0; padding: 2px 0; border: 0; white-space: normal; text-align: end; }
+  .mx-owe-orders td::before { content: attr(data-label); color: var(--mx-text-muted); }
+}

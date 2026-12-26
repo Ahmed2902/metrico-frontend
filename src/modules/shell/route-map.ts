@@ -19,6 +19,8 @@ export const CASH_FORECAST_FLAG = "cash-forecast";
 
 /** The server's switch for the monthly profit and loss. Off for every store until it is ready. */
 export const PROFIT_AND_LOSS_FLAG = "profit-and-loss";
+/** Finance > Who owes what. */
+export const WHO_OWES_WHAT_FLAG = "who-owes-what";
 
 export type AreaId =
   | "home" | "advisor" | "brain" | "ads" | "business" | "finance" | "tracking"
@@ -67,6 +69,7 @@ export const AREAS: Area[] = [
     children: [
       { label: "Money in and out", href: "/app/finance" },
       { label: "Profit and loss", href: "/app/finance?tab=profit-and-loss", flag: PROFIT_AND_LOSS_FLAG },
+      { label: "Who owes what", href: "/app/finance?tab=who-owes-what", flag: WHO_OWES_WHAT_FLAG },
       { label: "Expenses", href: "/app/finance?tab=entries" },
       { label: "Returns", href: "/app/finance?tab=returns" },
       { label: "Cash forecast", href: "/app/finance?tab=cash", flag: CASH_FORECAST_FLAG },
