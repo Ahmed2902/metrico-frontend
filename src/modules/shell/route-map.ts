@@ -21,6 +21,8 @@ export const CASH_FORECAST_FLAG = "cash-forecast";
 export const PROFIT_AND_LOSS_FLAG = "profit-and-loss";
 /** Finance > Who owes what. */
 export const WHO_OWES_WHAT_FLAG = "who-owes-what";
+/** Finance > VAT, and the VAT fields of expenses and purchases. */
+export const VAT_FLAG = "vat-report";
 
 export type AreaId =
   | "home" | "advisor" | "brain" | "ads" | "business" | "finance" | "tracking"
@@ -70,6 +72,7 @@ export const AREAS: Area[] = [
       { label: "Money in and out", href: "/app/finance" },
       { label: "Profit and loss", href: "/app/finance?tab=profit-and-loss", flag: PROFIT_AND_LOSS_FLAG },
       { label: "Who owes what", href: "/app/finance?tab=who-owes-what", flag: WHO_OWES_WHAT_FLAG },
+      { label: "VAT", href: "/app/finance?tab=vat", flag: VAT_FLAG },
       { label: "Expenses", href: "/app/finance?tab=entries" },
       { label: "Returns", href: "/app/finance?tab=returns" },
       { label: "Cash forecast", href: "/app/finance?tab=cash", flag: CASH_FORECAST_FLAG },

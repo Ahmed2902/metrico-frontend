@@ -687,3 +687,16 @@ test("an order placed now leaves out items to order later, names them, and says 
   await expect(page.getByTestId("purchase-saved")).toBeVisible();
   expect((writes(calls)[0]!.body as { lines: unknown[] }).lines).toEqual([{ variantId: "v1", title: "Linen shirt (Small)", units: 94, unitCost: 120 }, { variantId: "v7", title: "Wool scarf", units: 11, unitCost: 80 }]);
 });
+
+test("a purchase takes the VAT on its invoice, only while the store has the VAT page", async ({ page }) => {
+  const calls = await open(page, { [`GET ${scope}/feature-flags`]: { json: { flags: { "vat-report": true } } }, [`POST ${scope}/inventory/purchases`]: { status: 201, json: purchase("new") } });
+  await group(page, "Nile Linen Co").getByRole("button", { name: /Create purchase/ }).click();
+  const form = page.getByRole("dialog", { name: "New purchase" });
+  await form.getByLabel("VAT on the invoice").fill("abc");
+  await form.getByRole("button", { name: "Save purchase" }).click();
+  await expect(form.getByRole("alert")).toContainText("Enter the VAT written on the invoice, or leave it empty.");
+  await form.getByLabel("VAT on the invoice").fill("1680");
+  await form.getByRole("button", { name: "Save purchase" }).click();
+  await expect(page.getByTestId("purchase-saved")).toBeVisible();
+  expect(writes(calls)[0]!.body).toMatchObject({ vatAmount: 1680 });
+});

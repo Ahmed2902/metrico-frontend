@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
+import { VAT_FLAG } from "@/modules/shell/route-map";
 import { Button } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -27,7 +29,8 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
   const [older, setOlder] = useState(false);
   const [saved, setSaved] = useState<Purchase | null>(null);
   const [pick, setPick] = useState("");
-  const list = useId();
+  const list = useId(), vatOn = useStoreFlag(VAT_FLAG);
+  const vatText = d.vat ?? (purchase?.vatAmount === null || purchase?.vatAmount === undefined ? "" : String(purchase.vatAmount));
   const left = choices.filter((c) => !d.lines.some((l) => l.variantId === c.variantId));
   const picked = left.find((c) => c.variantId === pick);
   const later = group ? laterItems(group).filter((i) => !d.lines.some((l) => l.variantId === i.variantId)) : [];
@@ -36,11 +39,15 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
   const line = (key: string, patch: Partial<LineDraft>) => set({ lines: d.lines.map((l) => (l.key === key ? { ...l, ...patch } : l)) });
   async function save() {
     const r = checkDraft(d, now(), purchase);
-    setErrors(r.errors ?? []); setTries((n) => n + 1);
-    if (!r.value) return;
+    // Only what was typed is sent: an untouched field leaves what the server has.
+    const typed = vatOn ? d.vat?.trim() : undefined, vatAmount = typed === undefined ? undefined : typed === "" ? null : Number(typed);
+    const vatWrong = typeof vatAmount === "number" && !(Number.isFinite(vatAmount) && vatAmount >= 0);
+    setErrors([...(r.errors ?? []), ...(vatWrong ? ["Enter the VAT written on the invoice, or leave it empty."] : [])]); setTries((n) => n + 1);
+    if (!r.value || vatWrong) return;
+    const body = vatAmount === undefined ? r.value : { ...r.value, vatAmount };
     setBusy(true); panel.saving(true);
     try {
-      const p = purchase ? await editPurchase(storeId, purchase.id, r.value) : await createPurchase(storeId, { ...r.value, status: d.status, clientRequestId: requestId! });
+      const p = purchase ? await editPurchase(storeId, purchase.id, body) : await createPurchase(storeId, { ...body, status: d.status, clientRequestId: requestId! });
       setOlder(!purchase && unsure && savedDiffers({ ...r.value, status: d.status }, p)); setSaved(p); panel.saved(); onSaved(p);
     } catch (e) {
       setErrors([refusedText(e)]); setTries((n) => n + 1);
@@ -92,6 +99,7 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
           <Button variant={d.ownPayments ? "ghost" : "secondary"} onClick={() => set({ ownPayments: !d.ownPayments, payments: purchase || d.payments.length || d.ownPayments ? d.payments : [blankPayment()] })}>{d.ownPayments ? (purchase ? "Leave the payments as they are" : "Do not enter my own payments") : purchase ? "Change the payments" : "Enter my own payments"}</Button>
         </div>
       </fieldset>
+      {vatOn ? <Field label={currency ? `VAT on the invoice (${currency})` : "VAT on the invoice"} hint="Leave empty if you do not know yet. 0 means no VAT."><input aria-label="VAT on the invoice" inputMode="decimal" value={vatText} onChange={(e) => set({ vat: e.target.value })} /></Field> : null}
       <Field label="Notes (optional)"><textarea aria-label="Notes" rows={3} value={d.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
       {errors.length ? <Focused key={tries}><FormErrors errors={errors} /></Focused> : null}
       <div className="mx-row"><Button variant="primary" type="submit">{busy ? "Saving…" : "Save purchase"}</Button></div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
-import { CASH_FORECAST_FLAG } from "@/modules/shell/route-map";
+import { CASH_FORECAST_FLAG, VAT_FLAG } from "@/modules/shell/route-map";
 import { Button } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { createExpense, previewExpense, type Preview, type Repeat } from "../expenses.api";
@@ -11,6 +11,8 @@ import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { NameSelect, useSave, type Ctx } from "./expense-kit";
 
 export const VAT_HINT = "If you get VAT back, enter the amount without VAT.";
+/* With the VAT field on the form the VAT has to be inside the amount, so the advice is the other one. */
+const WHOLE_HINT = "Enter what you pay. If VAT is inside it, say so below. Profit counts the amount as entered.";
 /** The server answers in the words of the expense: which dates, and what it changes in the past. */
 function PreviewBox({ preview, error, ctx, text }: { preview: Preview | null; error: string | null; ctx: Ctx; text: string | null }) {
   const past = preview?.pastMonths;
@@ -42,7 +44,12 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
   const request = useRef({ of: "", id: "" });
   const set = (change: Partial<ExpenseDraft>) => setD((p) => ({ ...p, ...change }));
   const built = useMemo(() => buildExpense(d), [d]);
-  const asked = built.value ? JSON.stringify(built.value) : null;
+  const vatOn = useStoreFlag(VAT_FLAG);
+  const [vat, setVat] = useState<"" | "none" | "percent">(""), [rate, setRate] = useState("");
+  const percent = vat === "none" ? 0 : vat === "percent" && rate.trim() !== "" && Number(rate) >= 0 && Number(rate) <= 100 ? Number(rate) : null;
+  const vatWrong = vatOn && vat === "percent" && percent === null;
+  const value = built.value && !vatWrong ? { ...built.value, ...(vatOn && percent !== null ? { vatPercent: percent } : {}) } : null;
+  const asked = value ? JSON.stringify(value) : null;
   useEffect(() => {
     setPreview(null); setPreviewError(null);
     if (!asked) return;
@@ -52,19 +59,23 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
   }, [asked, ctx.storeId]);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setTried(true);
-    if (!built.value || !asked) return;
+    if (!value || !asked) return;
     if (request.current.of !== asked) request.current = { of: asked, id: crypto.randomUUID() };
-    await save.run(() => createExpense(ctx.storeId, { ...built.value!, clientRequestId: request.current.id }), (x) => { ctx.changed(`"${x.name}" added.`); onDone(); });
+    await save.run(() => createExpense(ctx.storeId, { ...value, clientRequestId: request.current.id }), (x) => { ctx.changed(`"${x.name}" added.`); onDone(); });
   }
   const once = d.repeat === "ONCE", cash = d.kind === "CASH_ONLY", monthly = d.repeat === "MONTHLY";
   return (
     <form className="mx-exp-form" aria-label="Add an expense" noValidate onSubmit={(e) => void submit(e)}>
       <Field label="Name"><input value={d.name} maxLength={MAX_TEXT.name} autoComplete="off" placeholder="Salaries, rent, a tool you pay for" onChange={(e) => set({ name: e.target.value })} /></Field>
       <div className="mx-exp-two">
-        <Field label="Amount" hint={VAT_HINT}><input inputMode="decimal" autoComplete="off" value={d.amount} onChange={(e) => set({ amount: e.target.value })} /></Field>
+        <Field label="Amount" hint={vatOn ? WHOLE_HINT : VAT_HINT}><input inputMode="decimal" autoComplete="off" value={d.amount} onChange={(e) => set({ amount: e.target.value })} /></Field>
         <Field label="Currency"><input value={d.currency} maxLength={3} autoCapitalize="characters" autoComplete="off" onChange={(e) => set({ currency: e.target.value.toUpperCase() })} /></Field>
       </div>
       {cash ? null : <NameSelect of="groups" value={d.groupId} onChange={(groupId) => set({ groupId })} ctx={ctx} />}
+      {vatOn ? <div className="mx-exp-inline">
+        <Field label="VAT inside this amount"><select value={vat} onChange={(e) => setVat(e.target.value as typeof vat)}><option value="">Not said</option><option value="none">No VAT</option><option value="percent">A percent</option></select></Field>
+        {vat === "percent" ? <Field label="VAT percent" hint={tried && vatWrong ? "Enter a percent from 0 to 100." : undefined}><input inputMode="decimal" autoComplete="off" value={rate} onChange={(e) => setRate(e.target.value)} /></Field> : null}
+      </div> : null}
       <div className="mx-exp-two">
         <Field label="How often"><select value={d.repeat} onChange={(e) => set({ repeat: e.target.value as Repeat })}>{REPEATS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></Field>
         <Field label={once ? "Payment date" : "First payment date"}><input type="date" value={d.first} onChange={(e) => set({ first: e.target.value })} /></Field>

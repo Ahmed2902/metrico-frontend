@@ -61,7 +61,8 @@ export function totalReason(p: Pick<Purchase, "lines">): string {
 /* ---- The purchase form ---- */
 export type LineDraft = { key: string; variantId: string | null; title: string; units: string; unitCost: string; /** The day the plan's units are for. Shown, never sent. */ orderBy?: string | null };
 export type PaymentDraft = { key: string; id?: string; label: PaymentLabel; dueDate: string; amount: string; paidDate: string | null };
-export type PurchaseDraft = { supplierName: string; status: "PLANNED" | "ORDERED"; orderDate: string; expectedArrivalDate: string; notes: string; lines: LineDraft[]; /** Days from order to arrival that the arrival date follows until it is typed over. */ leadDays: number | null; /** Off: payments are left out of the request. */ ownPayments: boolean; payments: PaymentDraft[]; /** The person said so. Payments that are just empty are not known. */ nothingToPay: boolean };
+export type PurchaseDraft = {
+  /** VAT on the invoice as typed. Absent: not touched. */ vat?: string; supplierName: string; status: "PLANNED" | "ORDERED"; orderDate: string; expectedArrivalDate: string; notes: string; lines: LineDraft[]; /** Days from order to arrival that the arrival date follows until it is typed over. */ leadDays: number | null; /** Off: payments are left out of the request. */ ownPayments: boolean; payments: PaymentDraft[]; /** The person said so. Payments that are just empty are not known. */ nothingToPay: boolean };
 
 let seq = 0;
 const key = () => `k${++seq}`;
