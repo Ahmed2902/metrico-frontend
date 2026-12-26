@@ -45,15 +45,15 @@ function whyNot(role: string | null | undefined, demo: boolean, what: string) {
 }
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Try again in a moment.");
 
-function CloseCard({ storeId, demo, role, p, state, done, reload }: { storeId: string; demo: boolean; role: string | null | undefined; p: ProfitAndLoss; state: MonthClosingState; done: () => void; reload: () => void }) {
+function CloseCard({ storeId, demo, role, p, state, done }: { storeId: string; demo: boolean; role: string | null | undefined; p: ProfitAndLoss; state: MonthClosingState; done: () => void }) {
   const [accept, setAccept] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const items = state.checklist ?? [], missing = items.filter((i) => i.needsAccept), rest = items.filter((i) => !i.needsAccept), no = whyNot(role, demo, "close a month");
   async function run() {
     setBusy(true); setError("");
     try { await closeMonth(storeId, state.month, state.fingerprint!, state.needsAccept && accept); done(); }
     catch (e) {
-      // Only what was looked at is closed: read the list again and ask again.
-      setAccept(false); reload();
+      // Only what was looked at is closed: read the list and the statement again, and ask again.
+      setAccept(false); done();
       setError((e as { code?: string }).code === "MONTH_FIGURES_CHANGED" ? "The figures changed while you were looking. Check them and close the month again." : messageOf(e));
     } finally { setBusy(false); }
   }
@@ -136,5 +136,5 @@ export function MonthClosing({ storeId, demo, role, p, read, place, asNow, setAs
   if (state.status === "CLOSED") return place === "above" ? <ClosedCard key={state.month} storeId={storeId} demo={demo} role={role} p={p} state={state} asNow={asNow} setAsNow={setAsNow} done={done} /> : null;
   if (place === "above") return null;
   if (state.status === "NOT_OVER") return <p className="mx-note" data-testid="pnl-not-over">{monthName(state.month)} can be closed once it is over.</p>;
-  return <CloseCard key={state.month} storeId={storeId} demo={demo} role={role} p={p} state={state} done={done} reload={read.reload} />;
+  return <CloseCard key={state.month} storeId={storeId} demo={demo} role={role} p={p} state={state} done={done} />;
 }

@@ -80,7 +80,10 @@ test("figures that changed while looking are read again and said", async ({ page
   await open(page, s);
   const accept = card(page).getByLabel("Close it anyway. What is missing stays Unknown.");
   await accept.check();
+  const reads = s.asked.filter((m) => m === "2026-03").length;
   await card(page).getByRole("button", { name: "Close this month" }).click();
+  // The statement above is read again too, so it cannot show other figures than the list.
+  await expect.poll(() => s.asked.filter((m) => m === "2026-03").length).toBeGreaterThan(reads);
   await expect(page.getByTestId("pnl-close-error")).toHaveText("The figures changed while you were looking. Check them and close the month again.");
   await expect(accept).not.toBeChecked();
   await accept.check();
