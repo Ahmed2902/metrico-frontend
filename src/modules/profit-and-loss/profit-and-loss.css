@@ -58,6 +58,23 @@ html body .mx-pl .mx-pl-grid :is(.mx-pl-section, .mx-pl-category) > th { positio
 }
 .mx-pl-pages { justify-content: center; gap: 12px; }
 
+.mx-pl-checklist { display: grid; gap: 6px; margin: 6px 0 0; padding-inline-start: 18px; }
+.mx-pl-accept { display: flex; align-items: center; gap: 10px; min-block-size: 44px; }
+.mx-pl-closing .mx-segmented { align-self: flex-start; }
+.mx-pl-closing p { margin: 0; }
+.mx-pl-reason { align-items: stretch; flex-direction: column; max-inline-size: 420px; }
+.mx-pl-reason input { min-block-size: 44px; }
+.mx-pl-changes td { white-space: nowrap; }
+@media (max-width: 720px) {
+  html body .mx-pl .mx-table-wrap .mx-pl-changes, .mx-pl-changes tbody { display: block; inline-size: 100%; min-inline-size: 0; }
+  .mx-pl-changes thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  html body .mx-pl .mx-pl-changes tr[data-change] { display: block; block-size: auto; padding: 10px 12px; border-block-end: 1px solid var(--mx-border); }
+  html body .mx-pl .mx-pl-changes tr[data-change] > th { display: block; block-size: auto; padding: 0 0 4px; border: 0; }
+  html body .mx-pl .mx-pl-changes tr[data-change] > td { display: flex; justify-content: space-between; gap: 12px; block-size: auto; min-block-size: 0; padding: 2px 0; border: 0; }
+  .mx-pl-changes td::before { content: attr(data-label); color: var(--mx-text-muted); }
+}
+@media print { .mx-pl [data-testid="pnl-close"], .mx-pl [data-testid="pnl-closed"] .mx-segmented, .mx-pl [data-testid="pnl-closed"] button { display: none !important; } }
+
 /* A phone: each order is a small block, each figure beside its name. */
 @media (max-width: 720px) {
   .mx-pl .mx-segmented button { min-block-size: 44px; }

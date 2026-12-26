@@ -13,7 +13,7 @@ import type { Missing, ReportContent } from "../report-snapshots.api";
 import { ReviewSections, hasReview } from "./ReviewSections";
 import { Result, Statement, ToFix } from "@/modules/profit-and-loss/Statement";
 import type { ProfitAndLoss } from "@/modules/profit-and-loss/profit-and-loss.api";
-import { ordersText } from "@/modules/profit-and-loss/profit-and-loss.model";
+import { closedDay, ordersText } from "@/modules/profit-and-loss/profit-and-loss.model";
 import "@/modules/profit-and-loss/profit-and-loss.css";
 import { KvTable, ScoreBar, Tile, Tiles } from "./report-layout";
 import { SEVERITY_TEXT, sectionLabel, sectionStatus } from "../report-snapshots.model";
@@ -55,6 +55,7 @@ function Pnl({ data, links }: { data: ProfitAndLoss; links: boolean }) {
   if (!Array.isArray(data?.lines)) return <p className="mx-note" style={{ margin: 0 }}>This section has no view in this version of the app.</p>;
   return (
     <div className="mx-stack mx-pl" data-testid="pnl-section">
+      {data.closing ? <p className="mx-note" style={{ margin: 0 }}>These are the figures the month was closed with on {closedDay(data.closing.closedAt, data.timezone)}, version {data.closing.version}.</p> : null}
       <Result p={data} />
       <ToFix p={data} links={links} />
       <div className="mx-table-wrap mx-pl-wrap"><Statement p={data} links={links} /></div>

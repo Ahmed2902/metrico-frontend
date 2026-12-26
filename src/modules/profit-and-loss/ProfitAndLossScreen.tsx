@@ -12,10 +12,11 @@ import { isMonth, monthName } from "@/modules/expenses/expenses.model";
 import { isRateLimited, saveFile } from "@/modules/exports/exports.api";
 import { RATE_LIMIT_TEXT } from "@/modules/exports/exports.model";
 import { exportProfitAndLoss, getLineDetail, getPnlMonths, getProfitAndLoss, type PnlLine } from "./profit-and-loss.api";
-import { amount, byText, decimalsOf, FROM_ORDERS, ordersText, rangeText, rowLabel } from "./profit-and-loss.model";
+import { amount, byText, closedDay, decimalsOf, FROM_ORDERS, ordersText, rangeText, rowLabel } from "./profit-and-loss.model";
 import { Result, Statement, ToFix } from "./Statement";
 import { OverTime } from "./OverTime";
 import { MonthOrders } from "./MonthOrders";
+import { MonthClosing, useMonthClosing } from "./MonthClosing";
 import "@/modules/expenses/components/expenses.css";
 import "./profit-and-loss.css";
 
@@ -31,6 +32,7 @@ function Detail({ storeId, line, month, demo, near }: { storeId: string; line: P
   return (
     <div className="mx-stack">
       <p className="mx-note">{monthName(month)}, in {d.currency}</p>
+      {d.closed ? <p className="mx-note" data-testid="pnl-detail-closed">When the month was closed this line was {d.closed.amount === null ? "Unknown" : amount(d.closed.amount, decimalsOf([d.closed.amount]))}. The rows are as they are now.</p> : null}
       {returns}
       <table className="mx-table mx-table-compact mx-pl-detail" data-testid="pnl-detail">
         <thead><tr><th scope="col">{byText(d.by)}</th>{days ? <th scope="col" data-align="end">Days</th> : null}<th scope="col" data-align="end">Amount</th></tr></thead>
@@ -68,9 +70,20 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
   const [month, setMonth] = useState<string | null>(isMonth(asked) ? asked : null);
   const [line, setLine] = useState<PnlLine | null>(null);
   const [limits, setLimits] = useState<{ first: string | null; last: string | null }>({ first: null, last: null });
-  const read = useRead(async () => { const answer = await getProfitAndLoss(storeId, month, demo); setLimits({ first: answer.firstMonth, last: answer.currentMonth }); return answer; }, `${storeId}:${month ?? "now"}`, 0);
+  // Raised when a month is closed or opened again: everything that was read is read once more.
+  const [version, setVersion] = useState(0), [nowMonth, setNowMonth] = useState<string | null>(null);
+  const read = useRead(async () => { const answer = await getProfitAndLoss(storeId, month, demo); setLimits({ first: answer.firstMonth, last: answer.currentMonth }); return answer; }, `${storeId}:${month ?? "now"}`, version);
   const close = useCallback(() => setLine(null), []);
   const p = read.data, shown = month ?? p?.month ?? null;
+  const closing = useMonthClosing(storeId, p?.month ?? null, demo, version);
+  // A closed month can also be looked at as it is now. The choice is for that month only.
+  const asNow = Boolean(p && nowMonth === p.month && closing.data?.status === "CLOSED");
+  const live = useRead(async () => (asNow ? getProfitAndLoss(storeId, p!.month, demo, true) : null), `${storeId}:${asNow ? p!.month : ""}`, version);
+  const statement = asNow ? live.data : p;
+  // What another person did meanwhile, said above the month it was done to.
+  const [notice, setNotice] = useState<{ month: string; text: string } | null>(null);
+  const changed = (text?: string) => { setNotice(text && p ? { month: p.month, text } : null); setNowMonth(null); setVersion((v) => v + 1); };
+  const closingProps = { storeId, demo, role, read: closing, asNow, setAsNow: (v: boolean) => setNowMonth(v && p ? p.month : null), done: changed };
   const choose = (m: string | null) => {
     const next = m === limits.last ? null : m;
     setMonth(next);
@@ -96,14 +109,22 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
         : read.error ? <ReadError what="your profit and loss" error={read.error} retry={read.reload} /> : null}
       {!p ? (read.error ? null : <Card title="Profit and loss"><LoadingState lines={8} /></Card>) : (
         <>
-          <p className="mx-pl-paper">{storeName ? `${storeName}: ` : ""}profit and loss, {rangeText(p.range)}</p>
-          <Result p={p} />
-          <ToFix p={p} />
-          <Card title={p.complete ? monthName(p.month) : `${monthName(p.month)}, so far`} money>
-            <div className="mx-table-wrap mx-pl-wrap"><Statement p={p} open={setLine} /></div>
+          <p className="mx-pl-paper">{storeName ? `${storeName}: ` : ""}profit and loss, {rangeText(p.range)}{p.closing && !asNow ? `, closed on ${closedDay(p.closing.closedAt, p.timezone)}` : ""}</p>
+          {notice && notice.month === p.month ? <p className="mx-note" role="status" data-testid="pnl-closing-notice">{notice.text}</p> : null}
+          <MonthClosing {...closingProps} p={p} place="above" />
+          {asNow && live.error ? <ReadError what="the figures of now" error={live.error} retry={live.reload} /> : null}
+          {!statement ? (asNow && live.error ? null : <Card title="Profit and loss"><LoadingState lines={8} /></Card>) : (<>
+          <Result p={statement} />
+          <ToFix p={statement} />
+          <Card title={statement.complete ? monthName(statement.month) : `${monthName(statement.month)}, so far`} money>
+            <div className="mx-table-wrap mx-pl-wrap"><Statement p={statement} open={setLine} /></div>
           </Card>
+          </>)}
           {has ? <div><Button variant="ghost" onClick={() => look("orders")}>See the orders of {monthName(p.month)}</Button></div> : null}
+          <MonthClosing {...closingProps} p={p} place="below" />
           <div className="mx-pl-notes" data-testid="pnl-notes">
+            {statement?.comparison === "RULES_CHANGED" ? <p className="mx-note">The two months were worked out with different rules, so no change between them is shown.</p> : null}
+            {statement?.previousClosed ? <p className="mx-note">The month before is closed, and its column shows the figures it was closed with.</p> : null}
             {p.complete ? null : <p className="mx-note">This month is not over. It counts {rangeText(p.range)}, and today is only part of a day. It stands beside the same days of the month before.</p>}
             {p.complete ? null : <p className="mx-note">Expenses here count the days up to today. The Expenses page shows the cost of the whole month, so the two are the same once the month is over.</p>}
             <p className="mx-note">A sale counts on the day the order was placed, and a refund lowers that same day. So a month that is over can still change when you refund one of its orders.</p>
