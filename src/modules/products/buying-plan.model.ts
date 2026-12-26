@@ -194,7 +194,7 @@ export function knownCostText(x: { knownCost: number; unitsWithoutCost: number }
 export function savedDiffers(sent: PurchaseEdit & { status: Purchase["status"] }, p: Purchase): boolean {
   const same = (a: { supplierName: string | null; status: string; orderDate: string; expectedArrivalDate: string | null; notes: string | null; lines: { variantId: string | null; title: string; units: number; unitCost: number | null }[] }) => JSON.stringify([a.supplierName, a.status, a.orderDate, a.expectedArrivalDate, a.notes || null, a.lines.map((l) => [l.variantId, l.title, l.units, l.unitCost])]);
   const paid = (list: { label: string; dueDate: string | null; amount: number }[]) => JSON.stringify(list.map((x) => [x.label, x.dueDate, x.amount]).sort());
-  return same(sent) !== same(p) || (sent.payments !== undefined && paid(sent.payments) !== paid(p.payments));
+  return same(sent) !== same(p) || (sent.vatAmount !== undefined && sent.vatAmount !== (p.vatAmount ?? null)) || (sent.payments !== undefined && paid(sent.payments) !== paid(p.payments));
 }
 /** No clear answer came back, so the write may or may not have been saved. */
 export const isUnsure = (e: unknown) => { const status = (e as { status?: number } | null)?.status; return status === undefined || status === 502 || status === 504; };

@@ -48,7 +48,7 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
     setBusy(true); panel.saving(true);
     try {
       const p = purchase ? await editPurchase(storeId, purchase.id, body) : await createPurchase(storeId, { ...body, status: d.status, clientRequestId: requestId! });
-      setOlder(!purchase && unsure && savedDiffers({ ...r.value, status: d.status }, p)); setSaved(p); panel.saved(); onSaved(p);
+      setOlder(!purchase && unsure && savedDiffers({ ...body, status: d.status }, p)); setSaved(p); panel.saved(); onSaved(p);
     } catch (e) {
       setErrors([refusedText(e)]); setTries((n) => n + 1);
       if (isUnsure(e)) { onUnsure(); if (!purchase) { setUnsure(true); onKeep(d); panel.saved(); } }
