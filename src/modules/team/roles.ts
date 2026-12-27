@@ -23,7 +23,8 @@ const TABLE: Record<Role, Capability[]> = {
   VIEWER: ["viewStore"],
 };
 
-const READS: Capability[] = ["viewStore", "viewMoney", "viewAudit"];
+/** Files are made from the real store, and connections are the real store's, so the demo has neither, whoever is looking. Its other controls are there to be seen, disabled where they are drawn. */
+const NOT_IN_DEMO: Capability[] = ["exportData", "manageConnections"];
 /** Why a control is locked. */
 export const lockedReason = (reason = "Only owners and admins can change this.") => (demoDataOn() ? "Demo data cannot be changed." : reason);
 
@@ -36,8 +37,7 @@ export function normalizeRole(role: string | null | undefined): Role | null {
 }
 /** Can this role use the capability? An unknown or missing role may try: the server decides. */
 export function can(role: string | null | undefined, capability: Capability): boolean {
-  // Nothing can be changed in the demo store, whoever is looking.
-  if (demoDataOn() && !READS.includes(capability)) return false;
+  if (demoDataOn() && NOT_IN_DEMO.includes(capability)) return false;
   const r = normalizeRole(role);
   return r === null ? true : TABLE[r].includes(capability);
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { demoDataOn } from "@/shared/lib/demo-guard";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -119,7 +120,7 @@ export function ReturnsToCheck({ storeId, role }: { storeId: string; role: strin
   const [done, setDone] = useState<Record<string, Done>>({});
   const [saving, setSaving] = useState(0);
   const track: Track = async (work) => { setSaving((n) => n + 1); try { return await work(); } finally { setSaving((n) => n - 1); } };
-  const more = useSave(), canEdit = can(role, "editCosts");
+  const more = useSave(), canEdit = !demoDataOn() && can(role, "editCosts");
   useEffect(() => { if (first.data) { setList({ orders: first.data.orders, hasMore: first.data.hasMore }); setDone({}); } }, [first.data]);
   const open = list.orders.filter((o) => !done[o.orderId]).length;
   const showMore = () => more.run(() => getOpenReturns(storeId, { ...range, limit: LIMIT, page: nextPage(open, LIMIT) }), (r) => setList((l) => ({ orders: addOrders(l.orders, r.orders), hasMore: r.hasMore })));

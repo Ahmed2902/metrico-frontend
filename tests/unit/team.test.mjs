@@ -92,14 +92,14 @@ test('invite validation and words never invent a value', () => {
   assert.match(model.inviteDone('a@x.co', false), /did not go out/);
 });
 
-test('in the demo store nobody can change anything, and the reason says why', () => {
+test('the demo store has no files and no connections, and a locked control says why', () => {
   try {
     demoOn = true;
-    for (const c of ['editCosts', 'editSettings', 'shareReports', 'createReports', 'exportData', 'manageTeam']) assert.equal(roles.can('OWNER', c), false, c);
+    for (const c of ['exportData', 'manageConnections']) assert.equal(roles.can('OWNER', c), false, c);
     assert.equal(roles.can('OWNER', 'viewMoney'), true);
     assert.equal(roles.can('VIEWER', 'viewMoney'), false);
     assert.equal(roles.lockedReason(), 'Demo data cannot be changed.');
   } finally { demoOn = false; }
-  assert.equal(roles.can('OWNER', 'editCosts'), true);
+  assert.equal(roles.can('OWNER', 'exportData'), true);
   assert.equal(roles.lockedReason(), 'Only owners and admins can change this.');
 });
