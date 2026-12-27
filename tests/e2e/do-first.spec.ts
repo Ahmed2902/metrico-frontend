@@ -17,10 +17,11 @@ async function open(page: Page, to: string, answer: (r: Asked) => unknown) {
 for (const [name, to, area, all] of [["Products", "/app/business?tab=products", "PRODUCTS", "for products"], ["Ads", "/app/ads", "ADS", "for ads"], ["Money", "/app/finance?tab=money", "MONEY", "for money"]] as const) {
   test(`${name} opens with the first thing to do for its own area`, async ({ page }) => {
     const asked: string[] = [];
-    await open(page, to, (r) => { asked.push(new URL(r.url()).searchParams.get("area") ?? ""); return { json: { ...feed([finding(1, { title: "Winter sale loses money", nextCheck: "Lower its budget by half." })]), total: 4 } }; });
+    await open(page, to, (r) => { asked.push(new URL(r.url()).searchParams.get("area") ?? ""); return { json: { ...feed([finding(1, { title: "Winter sale loses money", suggestion: "Lower its budget by half, from 400 to 200 a day.", nextCheck: "Look again after the next sync." })]), total: 4 } }; });
     const box = page.getByTestId("do-first");
     await expect(box).toContainText("Winter sale loses money");
-    await expect(box).toContainText("Lower its budget by half.");
+    await expect(box).toContainText("Lower its budget by half, from 400 to 200 a day.");
+    await expect(box).not.toContainText("Look again");
     await expect(box.getByRole("link", { name: "See why and what to do" })).toHaveAttribute("href", `/app/advisor?finding=${finding(1, {}).id}`);
     await expect(box.getByRole("link", { name: `All 4 ${all}` })).toHaveAttribute("href", `/app/advisor?area=${area}`);
     expect(asked).toContain(area);
@@ -51,4 +52,20 @@ test("a store with no Shopify connection starts on the demo, and its requests as
   await expect(page.getByTestId("do-first")).toBeVisible();
   expect(modes.length).toBeGreaterThan(0);
   expect(new Set(modes)).toEqual(new Set(["demo"]));
+});
+
+test("advice with no decision and no amount still says what to do and opens its product", async ({ page }) => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const pair = finding(1, { area: "PRODUCTS", ruleId: "product_bought_together", severity: "LOW", subject: { type: "PRODUCT", id, name: "Desk lamp" }, title: "Desk lamp and Spare bulbs are bought together", decision: null, suggestion: "Offer Spare bulbs on the Desk lamp page.", nextCheck: "Metrico looks again next week." });
+  await open(page, "/app/advisor?area=PRODUCTS", () => ({ json: feed([pair]) }));
+  const card = page.getByTestId(`finding-${pair.id}`);
+  await expect(card.getByTestId(`suggestion-${pair.id}`)).toHaveText("What to do: Offer Spare bulbs on the Desk lamp page.");
+  await expect(card).toContainText("Next check: Metrico looks again next week.");
+  await expect(card.getByRole("link", { name: "Open the product" })).toHaveAttribute("href", new RegExp(`productId=${id}`));
+  await expect(card.getByTestId(`decision-${pair.id}`)).toHaveCount(0);
+});
+
+test("without a suggestion the next check is what is said", async ({ page }) => {
+  await open(page, "/app/ads", () => ({ json: feed([finding(1, { suggestion: null, nextCheck: "Check the tracking." })]) }));
+  await expect(page.getByTestId("do-first")).toContainText("Check the tracking.");
 });

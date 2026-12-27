@@ -63,11 +63,15 @@ test("a server without report emails shows no card", async ({ page }) => {
 
 test("a merchant can see the email before it is sent, in a frame where nothing can run", async ({ page }) => {
   const asked: string[] = [];
-  await open(page, { [`GET ${path}`]: { json: state({ emails: ["me@example.com"], weekly: on }) }, [`GET ${path}/preview`]: (r: { url(): string }) => { asked.push(new URL(r.url()).search); return { json: { report: "weekly", period: { from: "2026-12-07", to: "2026-12-13" }, subject: "Your week: 3 things to do", text: "x", html: "<h1>Hello store</h1><script>parent.document.title='x'</script>", content: {} } }; } });
+  await open(page, { [`GET ${path}`]: { json: state({ emails: ["me@example.com"], weekly: on }) }, [`GET ${path}/preview`]: (r: { url(): string }) => { asked.push(new URL(r.url()).search); return { json: { report: "weekly", period: { from: "2026-12-07", to: "2026-12-13" }, subject: "Your week: 3 things to do", text: "x", html: "<h1>Hello store</h1><a href='/app/settings' target='_self'>Open Metrico</a><script>parent.document.title='x'</script>", content: {} } }; } });
   await page.getByRole("button", { name: "See the weekly email" }).click();
   const d = page.getByRole("dialog", { name: "Your weekly email" });
   await expect(d).toContainText("Your week: 3 things to do");
   await expect(d.locator("iframe")).toHaveAttribute("sandbox", "");
+  await expect(d.frameLocator("iframe").getByRole("heading")).toHaveText("Hello store");
+  // A link in it does nothing: the email stays.
+  await d.frameLocator("iframe").getByRole("link", { name: "Open Metrico" }).click();
+  await page.waitForTimeout(400);
   await expect(d.frameLocator("iframe").getByRole("heading")).toHaveText("Hello store");
   await expect(d).toContainText("Nothing was sent");
   expect(asked[0]).toBe("?report=weekly");

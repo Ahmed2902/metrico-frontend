@@ -56,7 +56,11 @@ export type Finding = {
 export type HomeMetrics = Partial<Record<"netRevenue" | "grossSales" | "discounts" | "refunds" | "taxInPrices" | "shippingCharged" | "returnLoss" | "otherCosts" | "fixedCosts" | "oneOffExpenses" | "cogs" | "shippingCost" | "paymentFees" | "adSpend" | "contributionAfterAds" | "netProfit" | "profitPerOrder" | "roasOnDelivered" | "orders" | "aov" | "blendedRoas" | "codCollected" | "rtoExposure" | "deliveredShare" | "courierFees", import("@/shared/design-system/kit").Metric>>;
 /** Sales by channel for the Home donut: orders per source from the first-party attribution, with the orders that have no touch kept apart as Not attributed. */
 export type HomeChannels = { items: { key: string; label: string; orders: number; share: number | null }[]; notAttributed: number };
+/** Why net profit moved, with the dates it was compared with. */
+export type ProfitWhy = { from: string; to: string; lines: string[] };
 export type HomeData = {
+  /** Why net profit moved against the period before, in the server's sentences. */
+  why?: ProfitWhy | null;
   /** Up to which day ad spend is known. Absent when the store does not check it. */
   adFreshness?: import("@/modules/business-performance/ad-freshness.model").AdFreshness;
   kpis: { revenue: Num; orders: Num; adSpend: Num; netProfit: Num; /** Profit after variable costs and ads, before fixed costs. */ contribution: Num; roas: Num };
@@ -296,6 +300,8 @@ export type CostBoard = {
   perOrder: { total: import("@/shared/design-system/kit").Metric; parts: { key: string; label: string; metric: import("@/shared/design-system/kit").Metric }[] };
 };
 export type MoneyData = {
+  /** Why net profit moved against the period before, in the server's sentences. */
+  why?: ProfitWhy | null;
   /** The new Money layout's cost numbers. Absent on an older server. */
   costBoard?: CostBoard;
   /** Real data: the store currency. The demo store is in EGP. */

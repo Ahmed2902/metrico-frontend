@@ -1,6 +1,6 @@
 import type { MoneyLine, MoneyResponse, MoneyStatement } from "@/modules/business-performance/money-statement.api";
 import { adFreshness } from "@/modules/business-performance/ad-freshness.model";
-import type { MoneyData, MoneyRow, Num, WaterfallStep } from "./types";
+import type { MoneyData, MoneyRow, Num, ProfitWhy, WaterfallStep } from "./types";
 
 /* Maps the backend Money in & out statement (AHM-184) onto the shapes the Money screen already renders.
    Rules: amount null means Unknown (never 0), the known part is kept as `atLeast`, coverage is carried through,
@@ -73,6 +73,12 @@ export function moneyDataFromResponse(res: MoneyResponse): MoneyData {
     live: true,
   };
 }
+
+/** Null from a server that does not say why, or has nothing to say. */
+export const whyOf = (res: Pick<MoneyResponse, "comparison"> | null | undefined): ProfitWhy | null => {
+  const c = res?.comparison;
+  return c?.why?.length ? { from: c.range.from, to: c.range.to, lines: c.why } : null;
+};
 
 const ROW_KEYS = [
   ["gross", (s: MoneyStatement) => s.revenue.grossSales], ["discounts", (s: MoneyStatement) => s.revenue.discounts], ["refunds", (s: MoneyStatement) => s.revenue.refunds],

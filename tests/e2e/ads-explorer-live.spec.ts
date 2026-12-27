@@ -49,7 +49,8 @@ test("the campaigns tab starts with a chart of all campaigns by day and asks to 
   await expect(chart.getByRole("heading", { name: "All campaigns by day" }).first()).toBeVisible();
   await expect(chart.getByTestId("chart-all")).toBeVisible();
   await expect(chart.getByTestId("chart-all")).toContainText("USD 420");
-  expect(dailyReqs(reqs)[0]!.query.get("provider")).toBe("ALL");
+  // Each platform is asked for at the same moment, so which request arrives first says nothing.
+  expect(dailyReqs(reqs).map((r) => r.query.get("provider"))).toContain("ALL");
   await expect(page.getByTestId("select-a-campaign")).toBeVisible();
   await expect(page.getByTestId("selected-campaign")).toHaveCount(0);
 });

@@ -1,6 +1,7 @@
 import { storeApi } from "@/shared/lib/store-api";
 import type { ForecastList } from "./forecast.api";
 import type { UnifiedProductAdsDetail } from "@/modules/analytics/unified-analytics.types";
+import type { ProductDelivery, RevenueBasis } from "./product-delivery.model";
 import type { WithReasons } from "./unknown-reason";
 
 /* Demo products from the server's demo data (backend AHM-267): GET /analytics/products/leaderboard. The server answers from its own simulated dataset while the store is on
@@ -10,13 +11,16 @@ export type LeaderboardMetrics = {
   orderCount: number; soldUnits: number; refundedUnits: number; netUnits: number;
   productRevenue: number | null; refunds: number | null; netProductRevenue: number | null;
   cogs: number | null; costCoverage: number | null; contributionBeforeAds: number | null; marginPct: number | null; recalculating?: boolean;
+  /** Only with a courier: what counted, what is on its way and what was not delivered. The money and `netUnits` are those of the counted units. */
+  delivery?: ProductDelivery | null;
 } & WithReasons;
 /** The server's total over the whole filter, not only the rows sent. Null as soon as one line could not be read. Absent on an older server. */
-export type LeaderboardTotals = { netProductRevenue: number | null; reason: string | null; unknownRevenueLines: number; recalculating: boolean };
+export type LeaderboardTotals = { netProductRevenue: number | null; reason: string | null; unknownRevenueLines: number; recalculating: boolean; /** The figures of the chosen dates. `delivery` only with a courier. */ current?: { delivery?: ProductDelivery | null } };
 export type LeaderboardItem = { rank: number; product: { id: string; title: string; handle?: string | null; status?: string | null; imageUrl?: string | null }; current: LeaderboardMetrics };
 export type Leaderboard = {
   window: { from?: string; to?: string; days?: number; current?: { from: string; to: string } };
   currency: string;
+  revenueBasis?: RevenueBasis;
   ranking: { sort: string; windowActiveProducts: number; unknownMarginProducts: number };
   totals?: LeaderboardTotals;
   items: LeaderboardItem[];

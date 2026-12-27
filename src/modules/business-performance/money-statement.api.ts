@@ -47,7 +47,7 @@ export type MoneyResponse = {
   /** `totalCosts` is null when a cost of the period is Unknown. */
   buckets: { from: string; to: string; statement: MoneyStatement; totalCosts?: number | null }[];
   total: MoneyStatement;
-  comparison: { range: { from: string; to: string }; total: MoneyStatement; changes: Record<string, { absolute: number; percent: number | null } | null> } | null;
+  comparison: { range: { from: string; to: string }; total: MoneyStatement; changes: Record<string, { absolute: number; percent: number | null } | null>; /** What moved net profit, as ready sentences in order. Absent on an older server. */ why?: string[] } | null;
   dataQuality: MoneyDataQualityItem[];
   /** Null while the store does not check it; absent on an older server. */
   adChannels?: AdChannelRead[] | null;

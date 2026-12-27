@@ -4,7 +4,7 @@ import { createDemoClient } from "./client";
 import { getCostPerOrder } from "@/modules/business-performance/cost-per-order.api";
 import { adFreshness } from "@/modules/business-performance/ad-freshness.model";
 import { getMoneyStatement } from "@/modules/business-performance/money-statement.api";
-import { moneyDataFromResponse, moneyRowsFromResponse } from "./live-money";
+import { moneyDataFromResponse, moneyRowsFromResponse, whyOf } from "./live-money";
 import { getDeliveryOverview } from "@/modules/orders/delivery.api";
 import { getFindingsFeed, getTopRecommendations, type FindingItem } from "@/modules/advisor/advisor-feed.api";
 import { getAdsOverview } from "@/modules/ads/ads-read.api";
@@ -38,15 +38,15 @@ export function createLiveClient(storeId?: string | null): DemoClient {
   return {
     ...base,
     async money(range, options) {
-      const res = await getMoneyStatement(needStore(), { from: range.from, to: range.to, groupBy: "day", compare: false, basis: options?.basis });
-      return { data: moneyDataFromResponse(res), meta: { ...liveMeta(range, res.currency, res.range.timezone), scenario: res.courier.connected ? "bosta" : "no-courier" } };
+      const res = await getMoneyStatement(needStore(), { from: range.from, to: range.to, groupBy: "day", compare: true, basis: options?.basis });
+      return { data: { ...moneyDataFromResponse(res), why: whyOf(res) }, meta: { ...liveMeta(range, res.currency, res.range.timezone), scenario: res.courier.connected ? "bosta" : "no-courier" } };
     },
     async home(range) {
       const id = needStore();
       // Money is the page: without it there is nothing to show. Delivery and findings fail on their own and say so.
       const [res, delivery, feed, top, overview, attribution] = await Promise.all([
         // A role that may not see money gets a refusal here: Home still loads, with every money figure Not available for your role.
-        getMoneyStatement(id, { from: range.from, to: range.to, groupBy: "day", compare: false }).catch((e: unknown) => { if ((e as { code?: string })?.code === "MONEY_RESTRICTED") return null; throw e; }),
+        getMoneyStatement(id, { from: range.from, to: range.to, groupBy: "day", compare: true }).catch((e: unknown) => { if ((e as { code?: string })?.code === "MONEY_RESTRICTED") return null; throw e; }),
         getDeliveryOverview(id, { from: range.from, to: range.to }).catch(() => null),
         getFindingsFeed(id, { status: "OPEN", pageSize: 50 }).then((f) => ({ items: f.items.filter((i): i is FindingItem => i.kind === "FINDING") })).catch((e: unknown) => ({ error: e instanceof Error ? e.message : "Could not load the findings." })),
         // A server that does not have the endpoint yet answers 404: Home then keeps its plain findings list.
@@ -72,6 +72,7 @@ export function createLiveClient(storeId?: string | null): DemoClient {
         findingsError: "error" in feed ? feed.error : undefined,
         recommendations: top === null ? undefined : "top" in top ? { items: top.top.items, totalWithDecision: top.top.totalWithDecision, checking: top.top.generation !== undefined && top.top.generation.lastSucceededAt === null && top.top.items.length === 0 } : { items: [], totalWithDecision: 0, checking: false, error: top.error },
         currency: res?.currency,
+        why: whyOf(res),
         adFreshness: res ? adFreshness(res) : undefined,
         courierConnected: res ? res.courier.connected : delivery?.courierMode === "bosta",
         partial: t ? { revenue: t.revenue.netRevenue.state === "PARTIAL", adSpend: t.adSpend.state === "PARTIAL", contribution: t.contributionAfterAds.state === "PARTIAL" } : undefined,

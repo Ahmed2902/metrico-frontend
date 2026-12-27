@@ -43,6 +43,9 @@ function EmailsCard({ storeId, role, timeZone, demo }: { storeId: string; role: 
 
 type Which = "weekly" | "monthly";
 
+/** Every link is pointed at a new window, which the closed frame does not allow, so a click does nothing instead of replacing the email. A target set on a link itself is dropped. */
+const inert = (html: string) => `<base target="_blank">${html.replace(/(<a\b[^>]*?)\starget\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "$1")}`;
+
 /** The email itself, as it would go out now. It is drawn in a closed frame: nothing in it can run or reach the page. */
 function Preview({ storeId, which, demo }: { storeId: string; which: Which; demo: boolean }) {
   const load = useCallback(() => previewReportEmail(storeId, which, demo), [storeId, which, demo]);
@@ -52,7 +55,7 @@ function Preview({ storeId, which, demo }: { storeId: string; which: Which; demo
   return (
     <div className="mx-stack mx-email-preview">
       <p><span className="mx-note">Subject</span> <strong>{read.data.subject}</strong></p>
-      <iframe title={read.data.subject} sandbox="" srcDoc={read.data.html} />
+      <iframe title={read.data.subject} sandbox="" srcDoc={inert(read.data.html)} />
       <p className="mx-note">This is what would be sent now. Nothing was sent, and links do not open from here.</p>
     </div>
   );

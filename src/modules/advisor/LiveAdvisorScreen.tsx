@@ -191,7 +191,7 @@ function FindingRow({ f, currency, timeZone, context, onOpen, onAsk }: { f: Find
   const seasons = f.seasonIds.map((id) => context.seasons.find((s) => s.id === id)?.name).filter(Boolean) as string[];
   return (
     <FindingCard
-      id={f.id} status={f.status} severity={f.severity} icon={iconSeverity(f.severity)} tone={SEVERITY_TONE[f.severity]} title={f.title} why={f.why} nextCheck={f.nextCheck}
+      id={f.id} status={f.status} severity={f.severity} icon={iconSeverity(f.severity)} tone={SEVERITY_TONE[f.severity]} title={f.title} why={f.why} suggestion={f.suggestion} nextCheck={f.nextCheck}
       statusBadge={{ tone: f.status === "NEW" ? "info" : "neutral", text: `${STATUS_LABEL[f.status]}${f.status === "SNOOZED" && f.snoozedUntil ? ` until ${formatStoreDate(f.snoozedUntil, timeZone)}` : ""}` }}
       decision={f.decision ? <DecisionBlock decision={f.decision} currency={currency} testid={`decision-${f.id}`} outcome={f.outcome} /> : null}
       impactTestid={`impact-${f.id}`} impactKnown={impact.known}

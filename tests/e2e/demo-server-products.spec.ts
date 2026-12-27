@@ -39,6 +39,7 @@ const PLAN_DEMO: Record<string, object> = {
   "buying-plan": { currency: "EGP", today: "2026-12-06", coverDays: 30, totals: { suggestedCost: 0, knownCost: 0, unitsWithoutCost: 0, openPurchases: 0, dueNext30Days: 0, dueNext30DaysReason: null }, suppliers: [], notPlanned: [] },
   purchases: { currency: "EGP", items: [], pagination: { page: 1, limit: 10, total: 0 } },
   suppliers: { suppliers: [] },
+  planning: { defaults: { leadTimeDays: 14, safetyBufferDays: 7, supplierName: null, lowStockThreshold: 5, slowMovingDays: 90, merchantConfirmed: true, reviewedAt: null }, overrides: [], resolutionOrder: [] },
 };
 
 /* Products in demo opens the board built on this device: no wait on the server's demo pool, so a busy or missing server cannot break the list or the product drawer. */
@@ -47,8 +48,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const requested: string[] = [], asked = new Set<string>();
     await setupApproved(page, {});
     await page.route(/\/v1\/stores\/[^/]+\/(analytics\/products|inventory)\//, async (route) => {
-      const part = /\/inventory\/(buying-plan|purchases|suppliers)(?:\?|$)/.exec(route.request().url())?.[1];
-      // The buying plan is the one part of this page the server's demo answers. Everything else is busy, and must not be asked.
+      const part = /\/inventory\/(buying-plan|purchases|suppliers|planning)(?:\?|$)/.exec(route.request().url())?.[1];
+      // The buying plan and the days for stock to arrive are what the server's demo answers on this page. Everything else is busy, and must not be asked.
       if (part) { asked.add(part); await route.fulfill({ contentType: "application/json", body: JSON.stringify({ ...envelope(scenario), ...PLAN_DEMO[part] }) }); return; }
       requested.push(route.request().url());
       await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ message: "Demo data is busy.", code: "DEMO_BUSY" }) });
@@ -65,7 +66,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(dialog).not.toContainText("Could not load");
     await expect(page.getByTestId("buying-totals")).toContainText("Nothing to order right now");
     await expect(page.getByText("Could not load")).toHaveCount(0);
-    expect([...asked].sort()).toEqual(["buying-plan", "purchases", "suppliers"]);
+    expect([...asked].sort()).toEqual(["buying-plan", "planning", "purchases", "suppliers"]);
     expect(requested).toEqual([]);
   });
 }

@@ -103,7 +103,7 @@ export function rowFromLeaderboard(item: LeaderboardItem, currency: string): Per
   const amount = (n: number | null): Amount => (n === null ? { kind: "unknown" } : { kind: "known", value: n });
   return {
     key: item.product.id, productId: item.product.id, title: item.product.title, linked: true,
-    unitsSold: c.soldUnits, unitsRefunded: c.refundedUnits, netUnits: c.netUnits,
+    unitsSold: c.soldUnits, unitsRefunded: c.refundedUnits, netUnits: c.netUnits, delivery: c.delivery,
     revenue: amount(c.netProductRevenue), cogs: amount(c.cogs), contribution: amount(c.contributionBeforeAds),
     mixedCurrencies: false, currency, returnRate: c.soldUnits > 0 ? c.refundedUnits / c.soldUnits : null, marginPct: c.marginPct,
     why: { revenue: c.unknownReasons?.netProductRevenue, cogs: c.unknownReasons?.cogs, contribution: c.unknownReasons?.contributionBeforeAds, margin: c.unknownReasons?.marginPct }, unknownRevenueLines: c.unknownRevenueLines,
