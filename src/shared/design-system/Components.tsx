@@ -3,7 +3,7 @@ import { HideInEmbed } from "./embed";
 import { HeaderBadge } from "./HeaderBadge";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
-import { PreviewDataBadge, Value } from "./ValueStates";
+import { Value } from "./ValueStates";
 import { describeValue, type ValueState } from "./value-state";
 import { RestrictedState, RestrictedValue } from "./Restricted";
 import { TableDensityToggle } from "./TableDensityToggle";

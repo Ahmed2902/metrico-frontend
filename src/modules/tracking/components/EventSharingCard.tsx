@@ -66,10 +66,3 @@ export function LiveEventSharing({ storeId, canEdit }: { storeId: string; canEdi
   }
   return <EventSharingView rows={rows} canEdit={canEdit} busy={busy} error={error} onToggle={(p, n) => void toggle(p, n)} />;
 }
-
-/** Sample data: the switches work on this page only and change nothing. */
-export function DemoEventSharing() {
-  const [off, setOff] = useState<Set<AdProvider>>(new Set());
-  const rows: SharingRow[] = PROVIDERS.map((p) => ({ provider: p, name: providerNames[p], on: !off.has(p) }));
-  return <EventSharingView rows={rows} canEdit busy={null} error={null} onToggle={(p, n) => setOff((s) => { const x = new Set(s); if (n) x.delete(p); else x.add(p); return x; })} />;
-}

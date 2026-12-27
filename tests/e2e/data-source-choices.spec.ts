@@ -44,7 +44,7 @@ test("choice 1, Demo · no courier: labelled Demo, demo numbers, no courier outc
   expect(t.writes).toEqual([]);
 });
 
-test("choice 2, Demo · courier (Bosta): labelled Demo, delivery outcomes appear, the setup checklist and Settings follow the courier, no real reads, no writes", async ({ page }) => {
+test("choice 2, Demo · courier (Bosta): labelled Demo, delivery outcomes appear, Connections follows the courier, no real reads, no writes", async ({ page }) => {
   const t = track(page);
   await setupApproved(page, {});
   await page.goto("/app/orders?tab=delivery");
@@ -52,12 +52,11 @@ test("choice 2, Demo · courier (Bosta): labelled Demo, delivery outcomes appear
   await expect(page.getByTestId("data-source-menu")).toHaveAttribute("data-choice", "demo-courier");
   await expect(page.locator(".mx-demo-label:visible").first()).toBeVisible();
   await expect(page.getByText("Connect a courier to see this")).toHaveCount(0);
-  // Home and the setup checklist follow the courier.
+  // Home follows the courier.
   await page.goto("/app");
   await menu(page).selectOption("bosta");
   await expect(page.getByTestId("home-screen")).toBeVisible();
-  await page.getByRole("button", { name: "Show checklist" }).click();
-  await expect(page.getByTestId("setup-checklist").locator('li[data-step="courier"]')).toHaveAttribute("data-status", "done");
+  await expect(page.getByRole("tab", { name: /^COD collected/ })).toContainText(/EGP/);
   // Connections shows the demo status, not the real cards, and the Bosta row is connected.
   await page.goto("/app/integrations");
   await menu(page).selectOption("bosta");

@@ -17,11 +17,9 @@ import { useCurrentInView } from "@/shared/hooks/useCurrentInView";
 import { useSession } from "@/modules/session/SessionProvider";
 import { storeToday } from "@/shared/lib/store-time";
 import { SettingsScreen } from "./SettingsScreen";
-import { BrainTab } from "./BrainTab";
 import { LiveBrainTab } from "./LiveBrainTab";
 import { LiveShippingTab } from "./LiveShippingTab";
 import { LiveCostsTab } from "./LiveCostsTab";
-import { CostsTab } from "./CostsTab";
 import { ShippingTab } from "./ShippingTab";
 import { TeamTab } from "./TeamBillingTabs";
 import { LiveTeamTab } from "@/modules/team/LiveTeamTab";
@@ -123,8 +121,6 @@ export function DemoTabs({ tab, embedded = false }: { tab: Exclude<TabId, "gener
       {embedded ? null : <div className="mx-row"><PreviewDataBadge /><ScenarioSwitch live={tab === "brain" || tab === "shipping"} /></div>}
       {detail.error ? <EmptyState title="Could not load settings" description={detail.error} /> : !detail.data ? <LoadingState /> : (
         <>
-          {tab === "brain" ? <BrainTab key={storeKey} seed={detail.data.brain} storeKey={storeKey} author={user?.name ?? "You"} /> : null}
-          {tab === "costs" ? <CostsTab key={storeKey} detail={detail.data} storeKey={storeKey} today={today} courierConnected={courier} /> : null}
           {tab === "shipping" ? <ShippingTab key={storeKey} detail={detail.data} storeKey={storeKey} today={today} courierConnected={courier} /> : null}
           {tab === "shipping" ? <DemoCourierFees key={`fees:${storeKey}`} scenario={detail.scenario} today={today} timeZone={store?.ianaTimezone ?? "UTC"} /> : null}
           {tab === "team" ? <TeamTab key={storeKey} seed={detail.data.team} storeKey={storeKey} /> : null}

@@ -65,7 +65,7 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
   // Capture the mode before token refresh/async work, preventing a late live response from
   // being interpreted as demo (or the reverse) during a toggle.
   if (mode === "demo" && !onlyAsks(method, path) && !["GET", "HEAD", "OPTIONS"].includes(method)) {
-    return Promise.reject(new ApiRequestError("Demo data is read-only. Switch to Live Data to make changes.", 409, "DEMO_READ_ONLY"));
+    return Promise.reject(new ApiRequestError("Demo data cannot be changed. Switch to Real data to make changes.", 409, "DEMO_READ_ONLY"));
   }
   if (mode === "demo") {
     const headers = new Headers(init.headers);
@@ -81,7 +81,7 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
       const envelope = result as { items?: unknown; dataMode?: { mode?: string; simulated?: boolean; readOnly?: boolean; responseShape?: string } } | null;
       const metadata = envelope?.dataMode;
       if (metadata?.mode !== "DEMO" || metadata.simulated !== true || metadata.readOnly !== true) {
-        throw new ApiRequestError("The server did not return labeled demo data. Switch to Live Data or retry after the backend is updated.", 502, "DEMO_RESPONSE_REQUIRED");
+        throw new ApiRequestError("The demo data could not be read. Try again in a moment.", 502, "DEMO_RESPONSE_REQUIRED");
       }
       // Demo array endpoints carry their label in an envelope. Preserve the live API's
       // array contract without unwrapping ordinary paginated reports that also have items.
