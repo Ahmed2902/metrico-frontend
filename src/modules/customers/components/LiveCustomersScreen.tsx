@@ -8,9 +8,12 @@ import { GaugeCard, LineIcon } from "@/shared/design-system/kit";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { CustomersBoardView } from "./CustomersBoard";
+import { ComparisonShown } from "@/shared/design-system/kit/comparison";
+import { ComparedPage, ComparisonNote, useComparison } from "@/shared/filters/Comparison";
+import { compareQuery, comparisonNoteOf } from "@/shared/filters/compare";
 import { customersBoardFromSummary } from "../customers-board.model";
 import { getCustomers, type BreakdownGroup, type CustomersResponse, type Sum } from "../customers.api";
-import { averageRetention, changeText, cohortCell, cohortHeat, describePer, describeSum, monthLabel, money, percent, type CohortMeasure } from "../customers.model";
+import { averageRetention, changeText, cohortCell, cohortHeat, describePer, describeSum, monthLabel, money, percent, withoutPreviousCustomers, type CohortMeasure } from "../customers.model";
 
 /* The real Customers screen: counts, rates and amounts only. No customer is ever shown (no names, emails, phones or ids).
    A missing number is Unknown, never 0. A cohort month that has not happened yet is a dash. */
@@ -38,11 +41,11 @@ export function LiveCustomersScreen({ storeId }: { storeId: string }) {
   useEffect(() => {
     let cancelled = false;
     setData(null); setError(null);
-    getCustomers(storeId, { from: filters.from, to: filters.to, compare: true })
+    getCustomers(storeId, { from: filters.from, to: filters.to, ...compareQuery(filters.compare) })
       .then((d) => { if (!cancelled) setData(d); })
       .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load Customers."); });
     return () => { cancelled = true; };
-  }, [storeId, filters.from, filters.to, attempt]);
+  }, [storeId, filters.from, filters.to, filters.compare, attempt]);
 
   return (
     <div className="mx-page" data-testid="customers-screen">
@@ -59,7 +62,12 @@ function sumState(sum: Sum, assumed: boolean): ValueState {
   return assumed ? { kind: "assumed", value: sum.amount } : { kind: "number", value: sum.amount, source: "shopify" };
 }
 
-function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: CohortMeasure; setMeasure(m: CohortMeasure): void }) {
+function Body({ d: answer, measure, setMeasure }: { d: CustomersResponse; measure: CohortMeasure; setMeasure(m: CohortMeasure): void }) {
+  const { on, note, compare } = useComparison({ comparedWith: answer.previous?.range, comparisonNote: comparisonNoteOf(answer.dataQuality) });
+  const d = on ? answer : withoutPreviousCustomers(answer);
+  // The reason there is no change is said at the top of the page, so it is not said again below.
+  const quality = d.dataQuality.filter((q) => q.message !== note);
+  const against = compare === "year" ? "the same dates last year" : "previous period";
   const cur = d.currency;
   const p = d.period, prev = d.previous;
   const captured = d.identity.state !== "NOT_CAPTURED";
@@ -86,21 +94,22 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
 
   const board = d.summary ? customersBoardFromSummary(d.summary, d.cohorts.items) : null;
   return (
-    <>
+    <ComparisonShown.Provider value={on}><ComparedPage>
+      <ComparisonNote text={note} />
       <section aria-label="Key numbers">
         <div className="mx-kpis4">
           {captured ? (
             <>
-              <KpiTile icon={<LineIcon name="userPlus" />} label="New customers" state={{ kind: "number", value: p.newCustomers, source: "shopify" }} hint="First order in this period" delta={prev ? changeText(p.newCustomers, prev.newCustomers, "count") ?? undefined : undefined} />
-              <KpiTile icon={<LineIcon name="users" />} label="Returning customers" state={{ kind: "number", value: p.returningCustomers, source: "shopify" }} hint="Ordered before this period" delta={prev ? changeText(p.returningCustomers, prev.returningCustomers, "count") ?? undefined : undefined} />
-              <KpiTile icon={<LineIcon name="repeat" />} label="Repeat rate" state={p.repeatRate === null ? { kind: "unknown" } : { kind: "number", value: p.repeatRate, source: "shopify" }} format={percent} hint="Customers with more than one order" delta={prev ? changeText(p.repeatRate, prev.repeatRate, "points") ?? undefined : undefined} />
+              <KpiTile icon={<LineIcon name="userPlus" />} label="New customers" state={{ kind: "number", value: p.newCustomers, source: "shopify" }} hint="First order in this period" delta={prev ? changeText(p.newCustomers, prev.newCustomers, "count", against) ?? undefined : undefined} />
+              <KpiTile icon={<LineIcon name="users" />} label="Returning customers" state={{ kind: "number", value: p.returningCustomers, source: "shopify" }} hint="Ordered before this period" delta={prev ? changeText(p.returningCustomers, prev.returningCustomers, "count", against) ?? undefined : undefined} />
+              <KpiTile icon={<LineIcon name="repeat" />} label="Repeat rate" state={p.repeatRate === null ? { kind: "unknown" } : { kind: "number", value: p.repeatRate, source: "shopify" }} format={percent} hint="Customers with more than one order" delta={prev ? changeText(p.repeatRate, prev.repeatRate, "points", against) ?? undefined : undefined} />
               <KpiTile icon={<LineIcon name="cart" />} label="Orders per customer" state={p.ordersPerCustomer === null ? { kind: "unknown" } : { kind: "number", value: p.ordersPerCustomer, source: "shopify" }} format={(n) => n.toFixed(2)} />
               <KpiTile icon={<LineIcon name="clock" />} label="Average time to second order" state={p.daysToSecondOrder.average === null ? { kind: "unknown" } : { kind: "number", value: p.daysToSecondOrder.average, source: "shopify" }} format={(n) => `${n.toFixed(1)} days`} hint={p.daysToSecondOrder.customers ? `${p.daysToSecondOrder.customers} customers` : "No second orders in this period"} />
             </>
           ) : (
             <>
-              <KpiTile icon={<LineIcon name="userPlus" />} label="New orders" state={{ kind: "number", value: p.newOrders, source: "shopify" }} hint="Customer’s first order" delta={prev ? changeText(p.newOrders, prev.newOrders, "count") ?? undefined : undefined} />
-              <KpiTile icon={<LineIcon name="users" />} label="Returning orders" state={{ kind: "number", value: p.returningOrders, source: "shopify" }} hint="Customer had ordered before" delta={prev ? changeText(p.returningOrders, prev.returningOrders, "count") ?? undefined : undefined} />
+              <KpiTile icon={<LineIcon name="userPlus" />} label="New orders" state={{ kind: "number", value: p.newOrders, source: "shopify" }} hint="Customer’s first order" delta={prev ? changeText(p.newOrders, prev.newOrders, "count", against) ?? undefined : undefined} />
+              <KpiTile icon={<LineIcon name="users" />} label="Returning orders" state={{ kind: "number", value: p.returningOrders, source: "shopify" }} hint="Customer had ordered before" delta={prev ? changeText(p.returningOrders, prev.returningOrders, "count", against) ?? undefined : undefined} />
               <KpiTile icon={<LineIcon name="help" />} label="Orders Shopify did not classify" state={{ kind: "number", value: p.unknownOrders, source: "shopify" }} hint="New or returning is not known" />
             </>
           )}
@@ -233,13 +242,13 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
             <li><strong>Revenue.</strong> {d.basis.revenue}</li>
             <li><strong>Contribution.</strong> {d.basis.contribution}</li>
           </ul>
-          {d.dataQuality.length ? (
+          {quality.length ? (
             <ul className="mx-plain" data-testid="customers-data-quality" aria-label="Data quality notes">
-              {d.dataQuality.map((q) => <li key={q.code}><Badge tone={q.severity === "WARNING" ? "warning" : "neutral"}>{q.severity === "WARNING" ? "Check" : "Note"}</Badge> {q.message}{q.count ? ` (${q.count})` : ""}</li>)}
+              {quality.map((q) => <li key={q.code}><Badge tone={q.severity === "WARNING" ? "warning" : "neutral"}>{q.severity === "WARNING" ? "Check" : "Note"}</Badge> {q.message}{q.count ? ` (${q.count})` : ""}</li>)}
             </ul>
           ) : null}
         </div>
       </Card>
-    </>
+    </ComparedPage></ComparisonShown.Provider>
   );
 }

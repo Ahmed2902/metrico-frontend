@@ -15,7 +15,7 @@ import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
 import { homeMoney } from "@/modules/demo-data/live-home";
 import { LiveSetupChecklist } from "./LiveSetupChecklist";
 import { useSession } from "@/modules/session/SessionProvider";
-import { LastYearNote } from "@/shared/filters/LastYearNote";
+import { ComparedPage, ComparisonNote, useComparison } from "@/shared/filters/Comparison";
 import { DoFirst } from "@/modules/advisor/DoFirst";
 import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
 import { SyncHealthView } from "@/modules/business-performance/components/SyncHealthPanel";
@@ -56,8 +56,10 @@ export function HomeScreen() {
   const { timeZone, filters } = useSharedFilters();
   const params = useSearchParams();
   const link = (href: string) => carryFilters(href, params);
-  const home = useAreaData<HomeData>("home", (c, r) => c.home(r));
-  const prior = useAreaData<HomeData>("home", (c, _r, cmp) => c.home(cmp ?? _r));
+  const home = useAreaData<HomeData>("home", (c, r) => c.home(r, { compare: filters.compare }), filters.compare);
+  // The server compares by itself. Only an older one, which sends no changes, needs its earlier dates read as well.
+  const olderServer = !!home.data && !home.data.metrics;
+  const prior = useAreaData<HomeData>("home", (c, _r, cmp) => (olderServer && cmp ? c.home(cmp) : Promise.resolve(null)), olderServer ? "before" : "none");
   const ads = useAreaData<AdsData>("ads", (c, r) => c.ads({ from: new Date(Date.parse(`${r.to}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10), to: r.to }));
   const products = useAreaData<ProductsData>("products", (c, r) => c.products(r));
   const health = useAreaData<SyncHealth>("home", (c) => c.syncHealth());
@@ -65,6 +67,7 @@ export function HomeScreen() {
   const regions = useAreaData<RegionsData>("orders", (c, r) => c.regions(r));
   const tracking = useAreaData<TrackingDetail>("tracking", (c, r) => c.trackingDetail(r));
   const data = home.data;
+  const { on: compareOn, note: compareNote } = useComparison(data);
   const before = filters.comparison ? prior.data?.kpis : undefined;
   const live = home.isLive;
   const cashOn = useStoreFlag(CASH_FORECAST_FLAG);
@@ -155,9 +158,9 @@ export function HomeScreen() {
               </ul>
             </Card>
           ) : null}
-          {useNew ? <LastYearNote /> : null}
+          {useNew ? <ComparisonNote text={compareNote ?? (live && filters.compare === "year" ? "MER and orders have no change against last year here yet." : null)} /> : null}
           {useNew ? (
-            <HomeOverview data={data} fmt={fmt} courier={bosta} live={live} compare={filters.compare === "previous"} timeZone={timeZone} link={link} products={products.data} regions={regions.data} funnel={tracking.data?.funnel.total ?? null} liveHome={liveHome} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} />
+            <ComparedPage><HomeOverview data={data} fmt={fmt} courier={bosta} live={live} compare={compareOn} timeZone={timeZone} link={link} products={products.data} regions={regions.data} funnel={tracking.data?.funnel.total ?? null} liveHome={liveHome} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} /></ComparedPage>
           ) : (
           <section aria-label="Key numbers">
             <div className="mx-grid mx-grid-kpis">

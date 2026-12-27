@@ -30,6 +30,7 @@ function load(p) {
     if (id === '@/modules/analytics/analytics.api') return { getOverviewAnalytics: async () => { throw new Error('no network in unit tests'); } };
     if (id === '@/modules/tracking/storefront.api') return { getAttribution: async () => { throw new Error('no network in unit tests'); } };
     if (id === '@/modules/home/home-metrics') return load('src/modules/home/home-metrics.ts');
+    if (id === '@/shared/filters/compare') return load('src/shared/filters/compare.ts');
     if (id === './live-money') return load('src/modules/demo-data/live-money.ts');
     if (id === '@/modules/business-performance/cost-per-order.api') return { getCostPerOrder: async () => { throw new Error('no network in unit tests'); } };
     if (id === '@/modules/business-performance/money-statement.api') return { getMoneyStatement: async () => { throw new Error('no network in unit tests'); } };

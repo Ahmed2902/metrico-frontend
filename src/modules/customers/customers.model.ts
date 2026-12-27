@@ -1,5 +1,5 @@
 import { guardMoney } from "@/shared/lib/money-access";
-import type { Cohort, CohortMonth, PeriodMetrics, Sum } from "./customers.api";
+import type { Cohort, CohortMonth, CustomersResponse, CustomersSummary, PeriodMetrics, Sum } from "./customers.api";
 
 /* Showing the Customers numbers honestly: Unknown is never 0, a partial sum shows what is known as "at least". Pure functions. */
 
@@ -17,18 +17,26 @@ export function describeSum(sum: Sum, currency: string): { text: string; known: 
 /** A per-customer value: null means Unknown. */
 export const describePer = (value: number | null, currency: string) => (value === null ? "Unknown" : money(value, currency));
 
-/** Change against the previous period, or null when either side is missing or the earlier value is 0. */
-export function changeText(current: number | null, previous: number | null, kind: "count" | "points"): { text: string; direction: "up" | "down" | "flat" } | null {
+/** Change against the period it is compared with, or null when either side is missing or the earlier value is 0. */
+export function changeText(current: number | null, previous: number | null, kind: "count" | "points", against = "previous period"): { text: string; direction: "up" | "down" | "flat" } | null {
   if (current === null || previous === null) return null;
   if (kind === "points") {
     const diff = (current - previous) * 100;
-    if (Math.abs(diff) < 0.05) return { text: "no change vs previous period", direction: "flat" };
-    return { text: `${num(Math.abs(diff), 1)} points vs previous period`, direction: diff > 0 ? "up" : "down" };
+    if (Math.abs(diff) < 0.05) return { text: `no change vs ${against}`, direction: "flat" };
+    return { text: `${num(Math.abs(diff), 1)} points vs ${against}`, direction: diff > 0 ? "up" : "down" };
   }
   if (previous === 0) return null;
   const pct = ((current - previous) / previous) * 100;
-  if (Math.abs(pct) < 0.05) return { text: "no change vs previous period", direction: "flat" };
-  return { text: `${num(Math.abs(pct), 1)}% vs previous period`, direction: pct > 0 ? "up" : "down" };
+  if (Math.abs(pct) < 0.05) return { text: `no change vs ${against}`, direction: "flat" };
+  return { text: `${num(Math.abs(pct), 1)}% vs ${against}`, direction: pct > 0 ? "up" : "down" };
+}
+
+/** The same answer with nothing to compare it with: no earlier values, no changes, no earlier days on the charts. Nothing is worked out again. */
+export function withoutPreviousCustomers(d: CustomersResponse): CustomersResponse {
+  const { summary } = d;
+  if (!summary) return { ...d, previous: null };
+  const figures = Object.fromEntries(Object.entries(summary).map(([key, f]) => [key, f && typeof f === "object" && "change" in f ? { ...f, previous: null, change: null } : f])) as CustomersSummary;
+  return { ...d, previous: null, summary: { ...figures, repeatSplit: { ...summary.repeatSplit, previous: null }, series: { ...summary.series, previous: [] } } };
 }
 
 /** Orders by newness. New and returning orders work even when customer identity is not collected. */

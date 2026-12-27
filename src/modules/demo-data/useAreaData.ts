@@ -8,8 +8,8 @@ import { useDataSource, useDemoScenario } from "./scenario";
 import { AREA_SOURCES, LIVE_AREAS, clientForArea, isDemoArea } from "./sources";
 import type { ApiResult, AreaKey, DemoClient, Scenario } from "./types";
 
-/** The one hook screens use to load an area's data. Source (demo or live) is decided per area in sources.ts. */
-export function useAreaData<T>(area: AreaKey, load: (client: DemoClient, range: { from: string; to: string }, comparison: { from: string; to: string } | null) => Promise<ApiResult<T>>, extraKey = "") {
+/** The one hook screens use to load an area's data. A `load` with nothing to ask answers null. Source (demo or live) is decided per area in sources.ts. */
+export function useAreaData<T>(area: AreaKey, load: (client: DemoClient, range: { from: string; to: string }, comparison: { from: string; to: string } | null) => Promise<ApiResult<T> | null>, extraKey = "") {
   const { store } = useSession();
   const { filters, timeZone } = useSharedFilters();
   const [scenario, setScenario] = useDemoScenario(store?.id);

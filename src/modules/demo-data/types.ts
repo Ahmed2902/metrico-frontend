@@ -61,6 +61,9 @@ export type ProfitWhy = { from: string; to: string; lines: string[] };
 export type HomeData = {
   /** Why net profit moved against the period before, in the server's sentences. */
   why?: ProfitWhy | null;
+  /** Real data: the dates the changes are against, and the server's reason when there are none. */
+  comparedWith?: Range | null;
+  comparisonNote?: string | null;
   /** Up to which day ad spend is known. Absent when the store does not check it. */
   adFreshness?: import("@/modules/business-performance/ad-freshness.model").AdFreshness;
   kpis: { revenue: Num; orders: Num; adSpend: Num; netProfit: Num; /** Profit after variable costs and ads, before fixed costs. */ contribution: Num; roas: Num };
@@ -302,6 +305,9 @@ export type CostBoard = {
 export type MoneyData = {
   /** Why net profit moved against the period before, in the server's sentences. */
   why?: ProfitWhy | null;
+  /** Real data: the dates the changes are against, and the server's reason when there are none. */
+  comparedWith?: Range | null;
+  comparisonNote?: string | null;
   /** The new Money layout's cost numbers. Absent on an older server. */
   costBoard?: CostBoard;
   /** Real data: the store currency. The demo store is in EGP. */
@@ -335,7 +341,7 @@ export type MoneyData = {
 };
 /** The ways to count revenue that can be asked for. */
 export type MoneyBasisChoice = RevenueBasisKey;
-export type MoneyReadOptions = { basis?: MoneyBasisChoice };
+export type MoneyReadOptions = { basis?: MoneyBasisChoice; /** What the page compares with; the period before when left out. */ compare?: import("@/shared/filters/shared-filters").ComparePeriod };
 export type ShopifyStatus = "unfulfilled" | "fulfilled" | "partially fulfilled" | "cancelled" | "refunded";
 export type OrderListRow = {
   id: string; date: string; total: number; status: ShopifyStatus; payment: string; region: string; source: string;
@@ -434,7 +440,7 @@ export type SettingsDetail = {
 export type SettingsData = { shippingCostSource: string; paymentFeeRules: { gateway: string; rule: string; label: ValueSource }[]; roles: { role: string; members: number }[]; plan: string };
 
 export interface DemoClient {
-  home(range: Range): Promise<ApiResult<HomeData>>;
+  home(range: Range, options?: Pick<MoneyReadOptions, "compare">): Promise<ApiResult<HomeData>>;
   advisor(range: Range): Promise<ApiResult<AdvisorData>>;
   ads(range: Range): Promise<ApiResult<AdsData>>;
   regions(range: Range): Promise<ApiResult<RegionsData>>;
@@ -448,7 +454,7 @@ export interface DemoClient {
   money(range: Range, options?: MoneyReadOptions): Promise<ApiResult<MoneyData>>;
   moneyTable(range: Range, granularity: Granularity, options?: MoneyReadOptions): Promise<ApiResult<MoneyRow[]>>;
   /** Cost per delivered order. The comparison is the previous period of the same length, worked out by whoever answers. */
-  costPerOrder(range: Range, compare: boolean): Promise<ApiResult<CostPerOrderResponse>>;
+  costPerOrder(range: Range, compare: import("@/shared/filters/shared-filters").ComparePeriod): Promise<ApiResult<CostPerOrderResponse>>;
   orders(range: Range): Promise<ApiResult<OrdersData>>;
   ordersList(range: Range): Promise<ApiResult<OrderListRow[]>>;
   orderDetail(id: string): Promise<ApiResult<OrderDetailData | null>>;

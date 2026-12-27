@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button, EmptyState, LoadingState } from "@/shared/design-system";
 import type { Metric } from "@/shared/design-system/kit";
+import { PreviousPeriodOnly } from "@/shared/filters/Comparison";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import type { FunnelBoard } from "@/modules/demo-data/types";
 import { getDeliveryOverview, type DeliveryOverview } from "@/modules/orders/delivery.api";
@@ -86,5 +87,5 @@ export function LiveFunnelBoard({ storeId, link }: { storeId: string; link: (hre
   }, [storeId, filters.from, filters.to, n]);
   if (error) return <EmptyState title="Could not load the funnel summary" description={error} action={<Button onClick={() => setN((v) => v + 1)}>Reload the summary</Button>} />;
   if (!read) return <LoadingState lines={2} compact />;
-  return <FunnelBoardView board={read.board} link={link} lostCard={<LiveLostCard storeId={storeId} leaks={read.leaks} error={read.leaksError} onRetry={() => setN((v) => v + 1)} />} />;
+  return <PreviousPeriodOnly><FunnelBoardView board={read.board} link={link} lostCard={<LiveLostCard storeId={storeId} leaks={read.leaks} error={read.leaksError} onRetry={() => setN((v) => v + 1)} />} /></PreviousPeriodOnly>;
 }

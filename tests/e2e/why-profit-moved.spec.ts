@@ -4,6 +4,7 @@ import { goLive } from "./helpers/live";
 import { testStore } from "./helpers/mock-api";
 import { money } from "./helpers/home-live-fixture";
 
+/* An older server compares with the period before whatever it is asked: last-year-live.spec.ts covers one that can compare with last year. */
 /* "Why profit moved" on Money and Home: the server's sentences, as they come, for the two periods they are about. */
 const LINES = ["Net profit fell by 3,100 USD against the period before.", "Ad spend rose by 2,500 USD.", "Product cost fell by 400 USD, which made up for some of it."];
 const metric = (value: number) => ({ value, knownValue: value, state: "MEASURED", previous: value * 0.8, change: { absolute: value * 0.2, percent: 25 }, goodWhen: "up", series: null, share: null, sources: ["SHOPIFY"], coverage: null });

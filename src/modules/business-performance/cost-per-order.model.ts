@@ -50,14 +50,14 @@ export function basisLabel(b: DeliveredBasis): { label: "Assumed" | "Partly cour
 }
 
 /** Change against the previous period, as the server worked it out. Lower is better for a cost. Null change means one side had no known value, which is said, never shown as 0. */
-export function changeLine(cmp: CostPerOrderResponse["comparison"], fmt: (n: number) => string): { text: string; tone: "success" | "warning" | "neutral" } | null {
+export function changeLine(cmp: CostPerOrderResponse["comparison"], fmt: (n: number) => string, against = "the previous period"): { text: string; tone: "success" | "warning" | "neutral" } | null {
   if (!cmp) return null;
   if (!cmp.change) return { text: "No change to show: one of the two periods has no fully known cost per delivered order.", tone: "neutral" };
   const { absolute, percent } = cmp.change;
-  if (absolute === 0) return { text: "Unchanged from the previous period.", tone: "neutral" };
+  if (absolute === 0) return { text: `Unchanged from ${against}.`, tone: "neutral" };
   const dir = absolute < 0 ? "Down" : "Up";
   const pct = percent === null ? "" : ` (${Math.abs(percent).toLocaleString("en-US", { maximumFractionDigits: 1 })}%)`;
-  return { text: `${dir} ${fmt(Math.abs(absolute))}${pct} from the previous period.`, tone: absolute < 0 ? "success" : "warning" };
+  return { text: `${dir} ${fmt(Math.abs(absolute))}${pct} from ${against}.`, tone: absolute < 0 ? "success" : "warning" };
 }
 
 export type GroupRow = { value?: number | null; key: string; label: string; delivered: string; figure: string; partial: boolean; none: boolean; fewOrders: boolean; missing: string | null };

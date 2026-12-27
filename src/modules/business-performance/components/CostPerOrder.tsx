@@ -6,6 +6,8 @@ import { Badge, Button, Card, EmptyState, PreviewDataBadge } from "@/shared/desi
 import { MoneyGate, useCanViewMoney } from "@/shared/components/MoneyGate";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { guardMoney } from "@/shared/lib/money-access";
+import { useSharedFilters } from "@/shared/filters/useSharedFilters";
+import { useComparison } from "@/shared/filters/Comparison";
 import { LineIcon, type LineIconName } from "@/shared/design-system/kit";
 import type { CostPerOrderResponse } from "../cost-per-order.api";
 import { changeLine, componentRows, groupRows, sharedGap, headline, moneyText } from "../cost-per-order.model";
@@ -15,7 +17,8 @@ import { changeLine, componentRows, groupRows, sharedGap, headline, moneyText } 
    missing; with nothing delivered it says so. Delivery is Assumed (Shopify says fulfilled) until a courier confirms it. */
 
 function useCostPerOrder() {
-  return useAreaData<CostPerOrderResponse>("money", (c, range, comparison) => c.costPerOrder(range, Boolean(comparison)));
+  const { filters } = useSharedFilters();
+  return useAreaData<CostPerOrderResponse>("money", (c, range) => c.costPerOrder(range, filters.compare), filters.compare);
 }
 
 function Figure({ d }: { d: CostPerOrderResponse }) {
@@ -43,8 +46,10 @@ function Bar({ value, max, color, children }: { value: number | null | undefined
 }
 
 function CardBody({ d, isDemo }: { d: CostPerOrderResponse; isDemo: boolean }) {
+  const lastYear = useSharedFilters().filters.compare === "year";
   const fmt = guardMoney((n: number) => moneyText(n, d.currency));
-  const change = changeLine(d.comparison, fmt);
+  const { on } = useComparison({ comparedWith: d.comparison?.range });
+  const change = on ? changeLine(d.comparison, fmt, lastYear ? "the same dates last year" : undefined) : null;
   const showParts = d.total.state !== "NO_DELIVERED_ORDERS";
   const components = showParts ? componentRows(d.total, fmt) : [];
   return (
