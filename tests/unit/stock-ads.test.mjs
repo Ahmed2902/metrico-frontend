@@ -53,6 +53,12 @@ test('lead time says where it came from and when it is only a default; none is U
   assert.equal(m.leadTimeOf(item('a', 'S', {}, {}, null)).supplier, null);
 });
 
+test('an out-of-stock variant sets the advice before one that still has stock', () => {
+  assert.equal(m.coverDays(item('a', 'S', { state: 'OUT_OF_STOCK', daysOfCover: null })), 0);
+  assert.equal(m.coverDays(item('a', 'S', { state: 'NOT_ENOUGH_HISTORY', daysOfCover: null })), Infinity);
+  assert.equal(m.coverDays(item('a', 'S', { daysOfCover: 4 })), 4);
+});
+
 test('the order advice says when to order in time, and nothing when the forecast gives none', () => {
   const day = (d) => `day ${d}`;
   assert.deepEqual(m.orderAdvice(item('a', 'S', { status: 'REORDER_NOW', reorderDate: '2026-12-01', stockOutBeforeRestock: true }), day), { label: 'Order now', text: 'The last day to order in time: day 2026-12-01. Stock is expected to run out before a new order could arrive.', tone: 'danger' });

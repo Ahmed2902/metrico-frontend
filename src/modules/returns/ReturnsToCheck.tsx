@@ -131,7 +131,7 @@ export function ReturnsToCheck({ storeId, role }: { storeId: string; role: strin
   return (
     <ReportPage testId="returns-to-check" busy={first.loading} className="mx-exp mx-ret">
       <p>A customer returned something from these orders. Until you say what happened to it, what the return cost you is not known, and neither is your net profit.</p>
-      {month ? <p className="mx-note" data-testid="returns-month">Orders placed in {monthName(month)}. <Link className="mx-card-link" href="/app/finance?tab=returns">Show every month</Link></p> : null}
+      {month ? <p className="mx-note" data-testid="returns-month">Returns in {monthName(month)}. <Link className="mx-card-link" href="/app/finance?tab=returns">Show every month</Link></p> : null}
       {first.data ? (
         <KpiRow testId="returns-figures">
           <FigureCard icon="help" label="Waiting for your answer" value={left.toLocaleString("en-US")} notes={[left ? "Return losses and net profit are not known until then." : null]} />

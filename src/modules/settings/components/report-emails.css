@@ -8,5 +8,7 @@
 .mx-report-emails-field input::placeholder { color: var(--mx-text-muted); }
 .mx-report-email-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-block-size: 44px; }
 .mx-report-email-row > div { display: grid; flex: 1 1 200px; min-inline-size: 0; }
+.mx-email-preview p { margin: 0; }
+.mx-email-preview iframe { inline-size: 100%; block-size: max(420px, 68vh); border: 1px solid var(--mx-border); border-radius: 12px; background: #fff; }
 .mx-report-emails-error { color: var(--mx-danger); }
 @media (max-width: 720px) { .mx-report-emails-field input { font-size: 16px; } html body .mx-report-emails .mx-button { min-block-size: 44px; } }

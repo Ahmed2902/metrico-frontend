@@ -29,13 +29,13 @@ function Days({ label, value, placeholder, note, locked, onChange }: { label: st
 }
 
 /** One product's own days. An empty box follows the store default. */
-export function ProductLeadTimes({ storeId, productId, role, demo, variantsWithOwn, onSaved }: { storeId: string; productId: string; role: string | null | undefined; demo: boolean; /** Variants that have their own days, which a change here does not touch. */ variantsWithOwn: number; onSaved: () => void }) {
+export function ProductLeadTimes({ storeId, productId, role, demo, variantIds, onSaved }: { storeId: string; productId: string; role: string | null | undefined; demo: boolean; /** Every variant of the product: one with its own days is not touched by a change here. */ variantIds: string[]; onSaved: () => void }) {
   const [version, setVersion] = useState(0);
   const load = useCallback(() => getPlanning(storeId, demo), [storeId, demo]);
   const read = useRead(load, version, "Could not load the days."), own = read.data?.overrides.find((o) => o.productId === productId && o.variantId === null) ?? null;
   if (read.missing) return null;
   if (!read.data) return read.error ? <p className="mx-note" role="alert">{read.error} <Button variant="ghost" onClick={read.retry}>Try again</Button></p> : <LoadingState lines={2} compact />;
-  return <ProductForm key={`${own?.leadTimeDays}|${own?.safetyBufferDays}`} storeId={storeId} productId={productId} own={own} defaults={read.data.defaults} locked={lockText(role, demo)} variantsWithOwn={variantsWithOwn} saved={() => { setVersion((v) => v + 1); onSaved(); }} />;
+  return <ProductForm key={`${own?.leadTimeDays}|${own?.safetyBufferDays}`} storeId={storeId} productId={productId} own={own} defaults={read.data.defaults} locked={lockText(role, demo)} variantsWithOwn={read.data.overrides.filter((o) => o.variantId !== null && variantIds.includes(o.variantId) && (o.leadTimeDays !== null || o.safetyBufferDays !== null)).length} saved={() => { setVersion((v) => v + 1); onSaved(); }} />;
 }
 
 function ProductForm({ storeId, productId, own, defaults, locked, variantsWithOwn, saved }: { storeId: string; productId: string; own: PlanningOverride | null; defaults: PlanningDefaults; locked: string | null; variantsWithOwn: number; saved: () => void }) {

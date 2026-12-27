@@ -60,3 +60,21 @@ test("a server without report emails shows no card", async ({ page }) => {
   await open(page, { [`GET ${path}`]: { status: 404, json: { message: "Not found", code: "NOT_FOUND" } } });
   await expect(page.getByTestId("report-emails-card")).toHaveCount(0);
 });
+
+test("a merchant can see the email before it is sent, in a frame where nothing can run", async ({ page }) => {
+  const asked: string[] = [];
+  await open(page, { [`GET ${path}`]: { json: state({ emails: ["me@example.com"], weekly: on }) }, [`GET ${path}/preview`]: (r: { url(): string }) => { asked.push(new URL(r.url()).search); return { json: { report: "weekly", period: { from: "2026-12-07", to: "2026-12-13" }, subject: "Your week: 3 things to do", text: "x", html: "<h1>Hello store</h1><script>parent.document.title='x'</script>", content: {} } }; } });
+  await page.getByRole("button", { name: "See the weekly email" }).click();
+  const d = page.getByRole("dialog", { name: "Your weekly email" });
+  await expect(d).toContainText("Your week: 3 things to do");
+  await expect(d.locator("iframe")).toHaveAttribute("sandbox", "");
+  await expect(d.frameLocator("iframe").getByRole("heading")).toHaveText("Hello store");
+  await expect(d).toContainText("Nothing was sent");
+  expect(asked[0]).toBe("?report=weekly");
+});
+
+test("a viewer cannot see money, so there is no email to open", async ({ page }) => {
+  await open(page, { [`GET ${path}`]: { json: state({ weekly: on }) } }, "VIEWER");
+  await expect(page.getByTestId("report-emails-card")).toBeVisible();
+  await expect(page.getByRole("button", { name: /See the .* email/ })).toHaveCount(0);
+});

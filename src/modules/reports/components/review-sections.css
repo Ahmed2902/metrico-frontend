@@ -1,0 +1,11 @@
+.mx-review-actions { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.mx-review-actions > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px; border: 1px solid var(--mx-border); border-radius: 12px; background: var(--mx-surface); }
+.mx-review-actions > li > div:first-child { flex: 1 1 260px; min-inline-size: 0; }
+.mx-review-actions p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.mx-review-action-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.mx-review-profit { max-inline-size: 640px; margin: 0; padding: 0; list-style: none; }
+.mx-review-profit > li { display: grid; grid-template-columns: minmax(0, 1fr) auto 7.5rem; align-items: baseline; gap: 4px 12px; padding-block: 10px; border-block-end: 1px solid var(--mx-border); font-variant-numeric: tabular-nums; }
+.mx-review-profit > li > :last-child { text-align: end; }
+.mx-review-profit > [data-net] { border-block-end: 0; font-size: 1.08em; font-weight: 600; }
+.mx-review-profit ~ p { margin: 8px 0 0; }
+@media (max-width: 720px) { .mx-review-profit > li { grid-template-columns: minmax(0, 1fr) auto; } .mx-review-profit > li > :last-child { grid-column: 1 / -1; } .mx-review-action-end { inline-size: 100%; justify-content: space-between; } html body .mx-review-actions .mx-button { min-block-size: 44px; } }

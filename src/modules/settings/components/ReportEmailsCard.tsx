@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useCallback, useId, useState } from "react";
 import { ReportPanel } from "@/shared/components/merchant/Workspace";
-import { Badge, Button, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Drawer, LoadingState } from "@/shared/design-system";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { useRead } from "@/modules/products/components/useRead";
 import { can } from "@/modules/team/roles";
-import { getReportEmails, saveReportEmails, type ReportEmails, type ReviewEmail } from "@/modules/reports/report-emails.api";
+import { getReportEmails, previewReportEmail, saveReportEmails, type ReportEmails, type ReviewEmail } from "@/modules/reports/report-emails.api";
 import { scheduleErrorText } from "@/modules/reports/report-schedules.api";
 import { MAX_EXTERNAL, parseEmails, resultView } from "@/modules/reports/report-schedules.model";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -24,6 +24,7 @@ export function ReportEmailsCard() {
 function EmailsCard({ storeId, role, timeZone, demo }: { storeId: string; role: string | null | undefined; timeZone: string; demo: boolean }) {
   const load = useCallback(() => getReportEmails(storeId, demo), [storeId, demo]);
   const read = useRead(load, 0, "Could not load your report emails."), [said, setSaid] = useState("");
+  const [seen, setSeen] = useState<Which | null>(null), close = useCallback(() => setSeen(null), []);
   if (read.missing) return null;
   const locked = demo ? "Demo data cannot be changed. On your own store you type your email here." : can(role, "shareReports") ? null : "Only owners and admins can change this.";
   return (
@@ -31,15 +32,33 @@ function EmailsCard({ storeId, role, timeZone, demo }: { storeId: string; role: 
       <div className="mx-stack mx-report-emails" data-testid="report-emails-card">
         <p>Get your weekly and monthly review by email: what happened in the store, why, and what to do next.</p>
         {!read.data ? (read.error ? <p className="mx-note" role="alert">{read.error} <Button variant="ghost" onClick={read.retry}>Try again</Button></p> : <LoadingState lines={3} compact />)
-          : <EmailsForm key={JSON.stringify([read.data.emails, read.data.weekly.on, read.data.monthly.on])} data={read.data} locked={locked} timeZone={timeZone} storeId={storeId} edited={() => setSaid("")} saved={(d) => { read.update(() => d); setSaid(d.weekly.on || d.monthly.on ? "Saved." : "Saved. No report is emailed now."); }} />}
+          : <EmailsForm key={JSON.stringify([read.data.emails, read.data.weekly.on, read.data.monthly.on])} data={read.data} locked={locked} timeZone={timeZone} storeId={storeId} see={can(role, "viewMoney") ? setSeen : null} edited={() => setSaid("")} saved={(d) => { read.update(() => d); setSaid(d.weekly.on || d.monthly.on ? "Saved." : "Saved. No report is emailed now."); }} />}
         <p role="status" className="mx-note">{said}</p>
         <p className="mx-note">Both go to the same people. <Link className="mx-card-link" href="/app/reports?tab=scheduled">See the day, the time and what was sent in Reports</Link></p>
       </div>
+      <Drawer open={seen !== null} onClose={close} title={seen === "monthly" ? "Your monthly email" : "Your weekly email"}>{seen ? <Preview key={seen} storeId={storeId} which={seen} demo={demo} /> : null}</Drawer>
     </ReportPanel>
   );
 }
 
-function EmailsForm({ data, locked, timeZone, storeId, saved, edited }: { data: ReportEmails; locked: string | null; timeZone: string; storeId: string; saved: (d: ReportEmails) => void; edited: () => void }) {
+type Which = "weekly" | "monthly";
+
+/** The email itself, as it would go out now. It is drawn in a closed frame: nothing in it can run or reach the page. */
+function Preview({ storeId, which, demo }: { storeId: string; which: Which; demo: boolean }) {
+  const load = useCallback(() => previewReportEmail(storeId, which, demo), [storeId, which, demo]);
+  const read = useRead(load, 0, "Could not make the email.");
+  if (read.missing) return <p className="mx-note">The email cannot be shown here yet.</p>;
+  if (!read.data) return read.error ? <p className="mx-note" role="alert">{read.error} <Button variant="ghost" onClick={read.retry}>Try again</Button></p> : <LoadingState lines={6} />;
+  return (
+    <div className="mx-stack mx-email-preview">
+      <p><span className="mx-note">Subject</span> <strong>{read.data.subject}</strong></p>
+      <iframe title={read.data.subject} sandbox="" srcDoc={read.data.html} />
+      <p className="mx-note">This is what would be sent now. Nothing was sent, and links do not open from here.</p>
+    </div>
+  );
+}
+
+function EmailsForm({ see, data, locked, timeZone, storeId, saved, edited }: { /** Opens the email; null for a role that cannot see money. */ see: ((which: Which) => void) | null; data: ReportEmails; locked: string | null; timeZone: string; storeId: string; saved: (d: ReportEmails) => void; edited: () => void }) {
   const id = useId();
   const [text, setText] = useState(data.emails.join(", ")), [weekly, setWeekly] = useState(data.weekly.on), [monthly, setMonthly] = useState(data.monthly.on);
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
@@ -55,13 +74,14 @@ function EmailsForm({ data, locked, timeZone, storeId, saved, edited }: { data: 
     try { const d = await saveReportEmails(storeId, { emails, weekly, monthly }); setBusy(false); setText(d.emails.join(", ")); saved(d); }
     catch (e) { setError(`Not saved. ${scheduleErrorText(e)}`); setBusy(false); }
   }
-  const row = (label: string, on: boolean, set: (v: boolean) => void, now: ReviewEmail, name: string) => {
+  const row = (label: string, on: boolean, set: (v: boolean) => void, now: ReviewEmail, name: Which) => {
     const last = now.lastResult ? resultView(now.lastResult, null) : null;
     return (
       <div className="mx-report-email-row" data-testid={`report-emails-${name}`}>
         <button type="button" role="switch" aria-checked={on} aria-label={label} className="mx-switch" disabled={off} onClick={() => { edited(); set(!on); }}><span aria-hidden="true" /></button>
         <div><strong>{label}</strong><span className="mx-note">{on !== now.on ? (on ? "Will be on after you save." : "Will be off after you save.") : !on ? "Off" : !data.canSend ? "On" : now.nextSendAt ? `Next one: ${formatStoreDate(now.nextSendAt, timeZone, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}, store time` : "On"}</span></div>
         {last ? <span className="mx-report-email-last"><span className="mx-note">Last one</span> <Badge tone={last.tone}>{last.text}</Badge></span> : null}
+        {see ? <Button type="button" variant="secondary" onClick={() => see(name)} aria-label={`See the ${name} email`}>See the email</Button> : null}
       </div>
     );
   };

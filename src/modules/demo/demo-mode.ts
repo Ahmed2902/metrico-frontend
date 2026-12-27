@@ -27,17 +27,21 @@ export function demoScenario(storeId?: string | null): "courier" | "no-courier" 
   if (!storeId || typeof window === "undefined") return "no-courier";
   return read(`metrico:demo-scenario:${storeId}`, sourceFallback) === "bosta" ? "courier" : "no-courier";
 }
-/** Whether this store is on the demo data source right now (a person's explicit choice). */
+/** What the screens show for a store when that is not simply the stored choice: a store with no Shopify store connected starts on demo data, and a real store never shows it. The
+    screens note it here, so a request follows what is on screen. */
+const shownSource = new Map<string, DataMode>();
+export const noteShownSource = (storeId: string, source: DataMode) => { shownSource.set(storeId, source); };
+/** Whether this store is on the demo data source right now. */
 export function isDemoSource(storeId?: string | null): boolean {
   if (!storeId || typeof window === "undefined") return false;
-  return read(`metrico:data-source:${storeId}`, sourceFallback) === "demo";
+  return (shownSource.get(storeId) ?? read(`metrico:data-source:${storeId}`, sourceFallback)) === "demo";
 }
 export function requestDataMode(path: string): DataMode {
   const storeId = /^\/v1\/stores\/([^/?]+)/.exec(path)?.[1];
   // Findings and ads follow the demo data source too: the server answers them from simulated data.
-  if (storeId && typeof window !== "undefined" && isServerDemoRoute(path) && read(`metrico:data-source:${storeId}`, sourceFallback) === "demo") return "demo";
+  if (storeId && typeof window !== "undefined" && isServerDemoRoute(path) && isDemoSource(storeId)) return "demo";
   return dataMode(storeId);
 }
 export function supportsDemoRead(path: string) {
-  return isServerDemoRoute(path) || /^\/v1\/stores\/[^/]+\/(?:analytics(?:\/|\?|$)|advisor(?:\/|\?|$)|business-performance\/(?:vat(?:\/months)?|who-owes-what(?:\/orders)?|month-pace|price-changes|cash-forecast|cash-settings|cash-balances|profit-and-loss(?:\/lines\/[^/?]+|\/months|\/orders|\/closing)?)(?:\?|$)|customers(?:\/|\?|$)|intelligence(?:\/|\?|$)|commerce(?:\/|\?|$)|costs\/(?:expenses|expense-groups|expense-departments|salaries)(?:\/|\?|$)|inventory(?:\/|\?|$)|report-schedules\/emails(?:\?|$)|pixel\/(?:analytics|attribution|sessions|journeys)(?:\/|\?|$)|integrations\/(?:bosta\/status|payment-gateways)(?:\?|$)|integrations\/shopify\/(?:summary|products|inventory|orders|locations)(?:\/|\?|$))/.test(path);
+  return isServerDemoRoute(path) || /^\/v1\/stores\/[^/]+\/(?:analytics(?:\/|\?|$)|advisor(?:\/|\?|$)|business-performance\/(?:vat(?:\/months)?|who-owes-what(?:\/orders)?|month-pace|price-changes|cash-forecast|cash-settings|cash-balances|profit-and-loss(?:\/lines\/[^/?]+|\/months|\/orders|\/closing)?)(?:\?|$)|customers(?:\/|\?|$)|intelligence(?:\/|\?|$)|commerce(?:\/|\?|$)|costs\/(?:expenses|expense-groups|expense-departments|salaries)(?:\/|\?|$)|inventory(?:\/|\?|$)|report-schedules\/emails(?:\/preview)?(?:\?|$)|pixel\/(?:analytics|attribution|sessions|journeys)(?:\/|\?|$)|integrations\/(?:bosta\/status|payment-gateways)(?:\?|$)|integrations\/shopify\/(?:summary|products|inventory|orders|locations)(?:\/|\?|$))/.test(path);
 }

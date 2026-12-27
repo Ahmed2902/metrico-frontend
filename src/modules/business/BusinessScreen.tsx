@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { DsPageHeader, EmbedPage } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
-import { useDataSource } from "@/modules/demo-data/scenario";
+import { DoFirst } from "@/modules/advisor/DoFirst";
+import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
 import { useSession as useSessionForHeader } from "@/modules/session/SessionProvider";
 import { HomeScreen } from "@/modules/home/HomeScreen";
 import { ProductsHubScreen, PRODUCT_SECTION_ANCHOR } from "@/modules/products/components/ProductsHubScreen";
@@ -51,7 +52,7 @@ export function BusinessScreen() {
   const raw = useSearchParams().get("tab");
   const tab: Tab = (BUSINESS_TABS as readonly { id: string }[]).some((t) => t.id === raw) ? (raw as Tab) : "overview";
   const { store } = useSessionForHeader();
-  const [source] = useDataSource(store?.id);
+  const [source] = useDataSource(store?.id), [scenario] = useDemoScenario(store?.id);
   const title = { overview: "Business overview", products: "Products", customers: "Customers", funnel: "Funnel analysis", delivery: "Delivery" }[tab];
   return (
     <div className="mx-page" data-testid="business-screen" data-tab={tab}>
@@ -59,7 +60,7 @@ export function BusinessScreen() {
       <DsPageHeader title={title} preview={source !== "live"} actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
       <div data-testid={`business-${tab}`}>
         {tab === "overview" ? <EmbedPage pin={null}><HomeScreen /></EmbedPage> : null}
-        {tab === "products" ? <ProductsOnePage /> : null}
+        {tab === "products" ? <>{store ? <DoFirst key={store.id} storeId={store.id} area="PRODUCTS" scope={`${source}|${scenario}`} /> : null}<ProductsOnePage /></> : null}
         {tab === "customers" ? <EmbedPage pin={null}><CustomersScreen /></EmbedPage> : null}
         {tab === "funnel" ? <EmbedPage pin="funnel"><TrackingHubScreen /></EmbedPage> : null}
         {tab === "delivery" ? <EmbedPage pin="delivery"><OrdersHubScreen /></EmbedPage> : null}

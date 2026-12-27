@@ -212,3 +212,13 @@ test("a save the server refuses keeps what was typed", async ({ page }) => {
   await expect(form.getByRole("alert")).toHaveText("Not saved. Only owners and admins can change this.");
   await expect(form.getByLabel("Safety days")).toHaveValue("10");
 });
+
+test("a variant with its own days is said, and one that is out of stock sets the advice", async ({ page }) => {
+  await open(page, all({
+    [`GET ${scope}/inventory/planning`]: { json: planning([{ ...own(40, null), id: "o2", scope: "VARIANT", variantId: V2 }]) },
+    [`GET ${scope}/inventory/forecast/${V1}`]: { json: forecast(V1, "Small", { status: "OK", reorderDate: "2026-12-20" }) },
+    [`GET ${scope}/inventory/forecast/${V2}`]: { json: forecast(V2, "Large", { state: "OUT_OF_STOCK", daysOfCover: null, status: "REORDER_NOW", reorderDate: null, stockOutBeforeRestock: true }) },
+  }));
+  await expect(page.getByTestId("variants-own-days")).toHaveText("One variant has its own days and keeps them.");
+  await expect(page.getByTestId("stock-order-advice")).toContainText("Order now");
+});

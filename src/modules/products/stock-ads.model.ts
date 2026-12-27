@@ -38,6 +38,9 @@ export function coverOf(items: ForecastItem[]): CoverView {
   return { days, text: worst.forecast.state === "OUT_OF_STOCK" ? "Out of stock now" : fmtDays(days), missing: null, worst: items.length > 1 ? nameOf(worst.variant as never) : null, variants };
 }
 
+/** Days of cover for picking the variant that runs out first: one that is out of stock comes before all, one that is not known comes last. */
+export const coverDays = (i: ForecastItem): number => (i.forecast.state === "OUT_OF_STOCK" ? 0 : i.forecast.daysOfCover ?? Infinity);
+
 /** What the days lead to: when to order, for the variant that runs out first. Null when the forecast gives no advice. */
 export function orderAdvice(item: ForecastItem | null | undefined, day: (d: string) => string): { label: string; text: string; tone: "danger" | "warning" | "success" } | null {
   const f = item?.forecast;
