@@ -8,7 +8,11 @@ export type FeeRule = { id?: string; gatewayKey: string; gatewayName: string; pe
 export type FeeRuleInput = { gatewayName: string; percent: number; fixedAmount?: number; currencyCode?: string; effectiveFrom?: string };
 export type FeeGateway = { gatewayKey?: string; gatewayName: string; hasRule?: boolean; orders?: number; [key: string]: unknown };
 
-export const listFeeRules = (storeId: string) => api<{ rules: FeeRule[] }>(`${costsBase(storeId)}/payment-fees/rules`);
+/** A stored rule carries its name as `displayName`; without one the key is still better than nothing. */
+export const listFeeRules = async (storeId: string) => {
+  const { rules } = await api<{ rules: (Omit<FeeRule, "gatewayName"> & { gatewayName?: string; displayName?: string })[] }>(`${costsBase(storeId)}/payment-fees/rules`);
+  return { rules: rules.map((r): FeeRule => ({ ...r, gatewayName: r.displayName ?? r.gatewayName ?? r.gatewayKey } as FeeRule)) };
+};
 export const putFeeRule = (storeId: string, input: FeeRuleInput) => api<FeeRule>(`${costsBase(storeId)}/payment-fees/rules`, jsonInit("PUT", input));
 export const feeRuleHistory = (storeId: string, gatewayKey: string) => api<{ versions: FeeRule[] }>(`${costsBase(storeId)}/payment-fees/rules/${gatewayKey}/history`);
 export const endFeeRule = (storeId: string, gatewayKey: string, effectiveUntil?: string) => api<FeeRule>(`${costsBase(storeId)}/payment-fees/rules/${gatewayKey}/end`, jsonInit("POST", { effectiveUntil }));

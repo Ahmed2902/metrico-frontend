@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { FigureCard, KpiRow, PageNotes, ReportPage, RowSheet } from "@/shared/design-system/kit";
 import { can } from "@/modules/team/roles";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { ReadError, useRead, useSave } from "@/modules/expenses/components/expense-kit";
@@ -128,25 +129,28 @@ export function ReturnsToCheck({ storeId, role }: { storeId: string; role: strin
   const answeredUnknown = list.orders.filter((o) => done[o.orderId] && o.state !== "BY_SETTING").length;
   const left = first.data ? Math.max(0, (first.data.counts?.unknown ?? first.data.total) - answeredUnknown) : 0;
   return (
-    <div className="mx-stack mx-exp mx-ret" data-testid="returns-to-check" aria-busy={first.loading}>
-      <div>
-        <p>A customer returned something from these orders. Until you say what happened to it, what the return cost you is not known, and neither is your net profit.</p>
-        {canEdit ? null : <p className="mx-note">Only owners and admins can answer.</p>}
-      </div>
+    <ReportPage testId="returns-to-check" busy={first.loading} className="mx-exp mx-ret">
+      <p>A customer returned something from these orders. Until you say what happened to it, what the return cost you is not known, and neither is your net profit.</p>
       {month ? <p className="mx-note" data-testid="returns-month">Orders placed in {monthName(month)}. <Link className="mx-card-link" href="/app/finance?tab=returns">Show every month</Link></p> : null}
-      <Setting storeId={storeId} canEdit={canEdit} onChanged={() => setVersion((v) => v + 1)} />
+      {first.data ? (
+        <KpiRow testId="returns-figures">
+          <FigureCard icon="help" label="Waiting for your answer" value={left.toLocaleString("en-US")} notes={[left ? "Return losses and net profit are not known until then." : null]} />
+          {first.data.counts ? <FigureCard icon="box" label="Counted as back in stock by your setting" value={bySetting.toLocaleString("en-US")} /> : null}
+        </KpiRow>
+      ) : null}
       {first.error ? <ReadError what="your returned orders" error={first.error} retry={first.reload} /> : null}
       {!first.data ? (first.error ? null : <Card title="Returned orders"><LoadingState lines={5} /></Card>) : first.data.orders.length === 0 ? (
         <EmptyState title="No return needs an answer" description={month ? `Every returned order of ${monthName(month)} has an answer.` : "When a customer returns something, the order shows here."} />
       ) : (
-        <Card title={left === 0 ? (bySetting ? "No return needs an answer" : "Every return has an answer") : `${left.toLocaleString("en-US")} returned ${left === 1 ? "order needs" : "orders need"} an answer`}>
-          {bySetting ? <p className="mx-note" data-testid="by-setting-count">{bySetting.toLocaleString("en-US")} {bySetting === 1 ? "order counts" : "orders count"} as back in stock by your setting.</p> : null}
-          <ul className="mx-ret-list">{list.orders.map((o) => <ReturnRow key={o.orderId} storeId={storeId} order={o} canEdit={canEdit} locked={more.busy} track={track} done={done[o.orderId]} onDone={(d) => setDone((all) => ({ ...all, [o.orderId]: d }))} />)}</ul>
+        <Card title={left === 0 ? (bySetting ? "No return needs an answer" : "Every return has an answer") : `${left.toLocaleString("en-US")} returned ${left === 1 ? "order needs" : "orders need"} an answer`} padded={false}>
+          {bySetting ? <p className="mx-note mx-sheet-note" data-testid="by-setting-count">{bySetting.toLocaleString("en-US")} {bySetting === 1 ? "order counts" : "orders count"} as back in stock by your setting.</p> : null}
+          <RowSheet head={["Order", "What happened"]}><ul className="mx-ret-list">{list.orders.map((o) => <ReturnRow key={o.orderId} storeId={storeId} order={o} canEdit={canEdit} locked={more.busy} track={track} done={done[o.orderId]} onDone={(d) => setDone((all) => ({ ...all, [o.orderId]: d }))} />)}</ul></RowSheet>
           <FormErrors errors={more.errors} />
           {list.hasMore ? <div className="mx-ret-more"><Button disabled={more.busy || saving > 0} onClick={() => void showMore()}>{more.busy ? "Loading…" : "Show more"}</Button></div> : null}
         </Card>
       )}
-      <p className="mx-note">Your answer changes the numbers in Metrico only. It does not change your stock in Shopify.</p>
-    </div>
+      <Setting storeId={storeId} canEdit={canEdit} onChanged={() => setVersion((v) => v + 1)} />
+      <PageNotes>{canEdit ? null : <p className="mx-note">Only owners and admins can answer.</p>}<p className="mx-note">Your answer changes the numbers in Metrico only. It does not change your stock in Shopify.</p></PageNotes>
+    </ReportPage>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { ReportPage } from "@/shared/design-system/kit";
 import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { ReadError, useRead } from "@/modules/expenses/components/expense-kit";
 import { MonthPicker } from "@/modules/expenses/components/MonthPicker";
@@ -27,7 +28,7 @@ function Export({ storeId, query }: { storeId: string; query: OrderQuery & { mon
 }
 
 /* Every order the month counts, with its sales, costs and profit. Totals are of the whole month, whatever is shown. */
-export function MonthOrders({ storeId, demo, month, first, current, canExport, choose }: { storeId: string; demo: boolean; month: string; first: string | null; current: string; canExport: boolean; choose: (m: string) => void }) {
+export function MonthOrders({ views, storeId, demo, month, first, current, canExport, choose }: { views: ReactNode; storeId: string; demo: boolean; month: string; first: string | null; current: string; canExport: boolean; choose: (m: string) => void }) {
   const [show, setShow] = useState<OrderShow>("all"), [order, setOrder] = useState<keyof typeof SORTS>("newest"), [at, setAt] = useState({ month, page: 1 });
   const page = at.month === month ? at.page : 1, [, sort, direction] = SORTS[order];
   const query = { month, show, sort, direction, page };
@@ -39,11 +40,9 @@ export function MonthOrders({ storeId, demo, month, first, current, canExport, c
   const text = (n: number | null | undefined) => (n === null || n === undefined ? "Unknown" : amount(n, decimals));
   const counts = d?.counts, countOf = (s: OrderShow) => (counts ? (s === "all" ? counts.counted : counts[s]) : null);
   return (
-    <div className="mx-stack" data-testid="pnl-orders" aria-busy={read.loading}>
-      <div className="mx-exp-top mx-pl-controls">
-        <MonthPicker month={month} current={current} first={first} last={current} choose={(m) => { go(1); choose(m); }} />
-        {d && canExport && !demo ? <div className="mx-row"><Export storeId={storeId} query={query} /></div> : null}
-      </div>
+    <ReportPage testId="pnl-orders" busy={read.loading}
+      controls={<>{views}<MonthPicker month={month} current={current} first={first} last={current} choose={(m) => { go(1); choose(m); }} /></>}
+      actions={d && canExport && !demo ? <Export storeId={storeId} query={query} /> : null}>
       {read.error ? <ReadError what="the orders" error={read.error} retry={read.reload} /> : null}
       {!d ? (read.error ? null : <Card title="Orders"><LoadingState lines={8} /></Card>) : d.truncated ? (
         <EmptyState title="Too many orders to list" description={`${monthName(month)} has more orders than Metrico can list at once, so they are not shown and there are no totals.`} />
@@ -59,10 +58,10 @@ export function MonthOrders({ storeId, demo, month, first, current, canExport, c
             <div className="mx-segmented" role="group" aria-label="Orders shown">{SHOWS.map(([id, label]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => { setShow(id); go(1); }}>{label} ({(countOf(id) ?? 0).toLocaleString("en-US")})</button>)}</div>
             <label className="mx-filter-field"><span>Order by</span><select aria-label="Order by" value={order} onChange={(e) => { setOrder(e.target.value as keyof typeof SORTS); go(1); }}>{Object.entries(SORTS).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}</select></label>
           </div>
-          <Card title="Orders" money>
-            {d.orders.length === 0 ? <p className="mx-note">{show === "all" ? `No orders are counted in ${monthName(month)}.` : "No order of this month is in this list."}</p> : (
+          <Card title="Orders" padded={false} money>
+            {d.orders.length === 0 ? <p className="mx-note mx-sheet-note" style={{ paddingBlockEnd: 16 }}>{show === "all" ? `No orders are counted in ${monthName(month)}.` : "No order of this month is in this list."}</p> : (
               <div className="mx-table-wrap mx-pl-orders-wrap">
-                <table role="table" className="mx-table mx-pl-orders" data-testid="pnl-orders-table">
+                <table role="table" className="mx-table mx-table-blocks mx-pl-orders" data-testid="pnl-orders-table">
                   <caption className="mx-visually-hidden">Orders of {monthName(month)}, in {d.currency}</caption>
                   <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Order</th>{keys.map((k) => <th role="columnheader" key={k} scope="col" data-col={k} data-align="end">{ORDER_AMOUNT_LABEL[k]}</th>)}</tr></thead>
                   <tbody role="rowgroup">{d.orders.map((o) => (
@@ -83,6 +82,6 @@ export function MonthOrders({ storeId, demo, month, first, current, canExport, c
           </Card>
         </>
       )}
-    </div>
+    </ReportPage>
   );
 }

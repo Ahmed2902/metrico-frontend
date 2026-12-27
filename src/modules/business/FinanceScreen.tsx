@@ -122,7 +122,7 @@ export function FinanceScreen() {
             {tab === "entries" ? <Expenses /> : null}
             {tab === "returns" ? <Returns /> : null}
             {tab === "cash" ? <Cash /> : null}
-            {tab === "costs" ? <EmbedPage pin={null}><DemoTabs tab="costs" /></EmbedPage> : null}
+            {tab === "costs" ? <EmbedPage pin={null}><DemoTabs tab="costs" embedded /></EmbedPage> : null}
             {tab === "economics" ? <Economics /> : null}
           </>
         )}

@@ -276,3 +276,12 @@ test("the Costs tab points here instead of keeping a second list", async ({ page
   await page.getByTestId("expenses-link").getByRole("link", { name: "Open Expenses" }).click();
   await expect(page.getByTestId("to-pay")).toBeVisible();
 });
+
+test("what is to pay is drawn by group and by department, as the server added it up", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("region", { name: "January" }).locator(".mx-metric")).toHaveCount(3);
+  const groups = page.getByRole("list", { name: "To pay in January, by group" });
+  await expect(groups.getByRole("listitem").filter({ hasText: "Rent" })).toContainText("EGP 9,000");
+  await expect(groups.getByRole("listitem").filter({ hasText: "Software" })).toContainText("Unknown");
+  await expect(page.getByRole("list", { name: "To pay in January, by department" }).getByRole("listitem").filter({ hasText: "Packing" })).toContainText("EGP 5,200");
+});

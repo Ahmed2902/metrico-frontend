@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { PageControls, PageNotes, ReportPage } from "@/shared/design-system/kit";
 import { Drawer } from "@/shared/design-system/Interactive";
 import { can } from "@/modules/team/roles";
 import { ReadError, useRead } from "@/modules/expenses/components/expense-kit";
@@ -94,17 +95,17 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
   const has = probe.status !== 404 && Boolean(probe.data || probe.error), settled = probe.status === 404 || has;
   const view: View = has ? wanted : "statement";
   const look = (v: View) => { setView(v); setLine(null); remember("view", v === "statement" ? null : v); };
+  const views = has ? <div className="mx-segmented" role="group" aria-label="View">{VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => look(id)}>{label}</button>)}</div> : null;
   return (
-    <div className="mx-stack mx-exp mx-pl" data-testid="profit-and-loss" aria-busy={read.loading}>
-      {has ? <div className="mx-segmented mx-pl-views" role="group" aria-label="View">{VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => look(id)}>{label}</button>)}</div> : null}
-      {view === "months" && limits.last ? <OverTime storeId={storeId} demo={demo} current={limits.last} openMonth={(m) => { choose(m); look("statement"); }} />
-        : view === "orders" && limits.last && shown ? <MonthOrders storeId={storeId} demo={demo} month={shown} first={limits.first} current={limits.last} canExport={can(role, "exportData")} choose={choose} />
+    <ReportPage testId="profit-and-loss" busy={read.loading} className="mx-exp mx-pl">
+      {view === "months" && limits.last ? <OverTime views={views} storeId={storeId} demo={demo} current={limits.last} openMonth={(m) => { choose(m); look("statement"); }} />
+        : view === "orders" && limits.last && shown ? <MonthOrders views={views} storeId={storeId} demo={demo} month={shown} first={limits.first} current={limits.last} canExport={can(role, "exportData")} choose={choose} />
         // Opened on another view: wait to know whether it is there before showing the statement in its place.
         : wanted !== "statement" && !settled && !read.error ? <Card title="Profit and loss"><LoadingState lines={8} /></Card> : (<>
-      <div className="mx-exp-top mx-pl-controls">
-        {shown ? <MonthPicker month={shown} current={limits.last} first={limits.first} last={limits.last} choose={choose} /> : <span />}
-        {p ? <div className="mx-row">{can(role, "exportData") && !demo ? <Csv storeId={storeId} month={p.month} /> : null}<Button onClick={() => window.print()}>Print</Button></div> : null}
-      </div>
+      <PageControls actions={p ? <>{can(role, "exportData") && !demo ? <Csv storeId={storeId} month={p.month} /> : null}<Button onClick={() => window.print()}>Print</Button></> : null}>
+        {views}
+        {shown ? <MonthPicker month={shown} current={limits.last} first={limits.first} last={limits.last} choose={choose} /> : null}
+      </PageControls>
       {read.code === "PROFIT_AND_LOSS_BAD_MONTH" ? <EmptyState title="There is no statement for this month" description="It is before your first order, or it has not started yet." action={<Button onClick={() => choose(null)}>Show this month</Button>} />
         : read.error ? <ReadError what="your profit and loss" error={read.error} retry={read.reload} /> : null}
       {!p ? (read.error ? null : <Card title="Profit and loss"><LoadingState lines={8} /></Card>) : (
@@ -116,13 +117,13 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
           {!statement ? (asNow && live.error ? null : <Card title="Profit and loss"><LoadingState lines={8} /></Card>) : (<>
           <Result p={statement} />
           <ToFix p={statement} />
-          <Card title={statement.complete ? monthName(statement.month) : `${monthName(statement.month)}, so far`} money>
+          <Card title={statement.complete ? monthName(statement.month) : `${monthName(statement.month)}, so far`} padded={false} money actions={has ? <Button variant="ghost" onClick={() => look("orders")}>See the orders of {monthName(p.month)}</Button> : null}>
             <div className="mx-table-wrap mx-pl-wrap"><Statement p={statement} open={setLine} /></div>
           </Card>
           </>)}
-          {has ? <div><Button variant="ghost" onClick={() => look("orders")}>See the orders of {monthName(p.month)}</Button></div> : null}
           <MonthClosing {...closingProps} p={p} place="below" />
-          <div className="mx-pl-notes" data-testid="pnl-notes">
+          <PageNotes testId="pnl-notes">
+            {closing.data?.status === "NOT_OVER" && closing.data.month === p.month ? <p className="mx-note" data-testid="pnl-not-over">{monthName(p.month)} can be closed once it is over.</p> : null}
             {statement?.comparison === "RULES_CHANGED" ? <p className="mx-note">The two months were worked out with different rules, so no change between them is shown.</p> : null}
             {statement?.previousClosed ? <p className="mx-note">The month before is closed, and its column shows the figures it was closed with.</p> : null}
             {p.complete ? null : <p className="mx-note">This month is not over. It counts {rangeText(p.range)}, and today is only part of a day. It stands beside the same days of the month before.</p>}
@@ -130,13 +131,13 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
             <p className="mx-note">A sale counts on the day the order was placed, and a refund lowers that same day. So a month that is over can still change when you refund one of its orders.</p>
             {p.revenue.assumed && p.revenue.note ? <p className="mx-note">{p.revenue.note}</p> : null}
             <p className="mx-note">{ordersText(p.orders)}</p>
-          </div>
+          </PageNotes>
         </>
       )}
       </>)}
       <Drawer open={line !== null} onClose={close} title={line?.label ?? ""}>
         {line && p ? <div className="mx-exp"><Detail key={line.key} storeId={storeId} line={line} month={p.month} demo={demo} near={p.range.to} />{has && FROM_ORDERS.has(line.key) ? <Button variant="ghost" onClick={() => look("orders")}>See these orders</Button> : null}</div> : null}
       </Drawer>
-    </div>
+    </ReportPage>
   );
 }

@@ -223,3 +223,65 @@ button.mx-ranked-row:focus-visible { outline: 2px solid var(--mx-focus); outline
 /* With no shares to show, the amounts end at the edge of the card. */
 .mx-gauge-share:empty { display: none; }
 .mx-gauge-legend:not(:has(.mx-gauge-share:not(:empty))) li { grid-template-columns: 10px minmax(0, 1fr) auto; }
+
+/* ---- The Finance pages: one skeleton (ReportPage) ---- */
+.mx-kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+@media (max-width: 1180px) { .mx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mx-kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.mx-kpis > * { container-type: inline-size; }
+.mx-kpis .mx-metric-value:not(:has(.mx-unknown)) { font-size: clamp(16px, 15.5cqi, 24px); }
+/* The sources of a number sit beside its icon, so they never squeeze its name onto two lines. */
+.mx-kpis .mx-metric .mx-sources { position: absolute; inset-block-start: 16px; inset-inline-end: 14px; }
+.mx-metric-value[data-below] { color: var(--mx-danger); }
+.mx-split, .mx-halves { display: grid; gap: 14px; grid-template-columns: minmax(0, 2.05fr) minmax(300px, 1fr); }
+.mx-halves { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+@media (max-width: 1100px) { .mx-split { grid-template-columns: minmax(0, 1fr); } }
+.mx-controls, .mx-controls-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-inline-size: 0; }
+.mx-controls { justify-content: space-between; }
+.mx-notes { display: grid; gap: 6px; max-inline-size: 90ch; }
+.mx-notes p, .mx-rows p { margin: 0; }
+.mx-sheet-note { margin: 0; padding: 4px 18px 0; }
+.mx-rows + .mx-sheet-note, .mx-table-wrap + .mx-sheet-note { padding: 0 18px 16px; }
+
+.mx-rows { margin: 8px 12px 12px; border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); color: var(--mx-text); overflow: hidden; }
+.mx-rows ul { margin: 0; padding: 0; list-style: none; }
+.mx-rows > ul > li, .mx-rows > section > ul > li { display: grid; gap: 8px; min-inline-size: 0; padding: 12px 16px; border-block: 1px solid var(--mx-border); border-block-end: 0; }
+.mx-rows > .mx-rows-head + ul > li:first-child { border-block-start: 0; }
+.mx-rows > section > h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin: 0; padding: 12px 16px; border-block-start: 1px solid var(--mx-border); background: color-mix(in srgb, var(--mx-surface-muted) 45%, var(--mx-surface)); font: 600 13px/1.35 var(--mx-font); color: var(--mx-text); }
+.mx-rows > .mx-rows-head + section > h3 { border-block-start: 0; }
+.mx-rows > section > .mx-note, .mx-rows > .mx-note { padding: 10px 16px; }
+.mx-rows-head { padding: 12px 16px; border-block-end: 1px solid var(--mx-border-strong); color: var(--mx-text-muted); font: 500 12.5px/1.3 var(--mx-font); }
+.mx-cells { display: grid; grid-template-columns: var(--mx-cols, minmax(0, 1fr) auto); align-items: center; gap: 4px 16px; }
+.mx-cells > * { min-inline-size: 0; overflow-wrap: anywhere; }
+.mx-cells > :last-child { text-align: end; justify-self: end; }
+
+/* A phone: each row of a table or a sheet is a small block, each figure beside its name. */
+@media (max-width: 720px) {
+  .mx-rows-head.mx-cells { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .mx-cells { grid-template-columns: minmax(0, 1fr); }
+  .mx-cells > :last-child { text-align: start; justify-self: start; }
+  .mx-controls-group > .mx-segmented { inline-size: 100%; }
+  .mx-controls-group > .mx-segmented button { flex: 1; }
+  .mx-controls .mx-button, .mx-controls .mx-segmented button, .mx-rows .mx-button { min-block-size: 44px; }
+  html body .mx-table.mx-table-blocks, .mx-table-blocks :is(tbody, tfoot) { display: block; inline-size: 100%; min-inline-size: 0; }
+  .mx-table-blocks thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  html body .mx-table.mx-table-blocks tr { display: block; block-size: auto; padding: 10px 14px; border-block-end: 1px solid var(--mx-border); }
+  html body .mx-table.mx-table-blocks tbody:last-child tr:last-child, html body .mx-table.mx-table-blocks tfoot tr:last-child { border-block-end: 0; }
+  html body .mx-table.mx-table-blocks tr > th { position: static; display: block; inline-size: auto; block-size: auto; padding: 0 0 4px; border: 0; background: transparent; }
+  html body .mx-table.mx-table-blocks tr > td { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; block-size: auto; min-block-size: 0; padding: 2px 0; border: 0; white-space: normal; text-align: end; }
+  .mx-table-blocks td[data-label]::before { content: attr(data-label); color: var(--mx-text-muted); text-align: start; }
+  .mx-table-blocks td:not([data-label]) { display: none; }
+}
+html body .mx-table.mx-table-total tfoot :is(th, td) { background: transparent; color: var(--mx-text); font-size: var(--mx-text-base); font-weight: 700; text-transform: none; letter-spacing: 0; }
+.mx-chart-keys { display: grid; gap: 10px; }
+.mx-chart-keys p { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; }
+.mx-chart-keys .mx-swatch { display: inline-block; inline-size: 10px; block-size: 10px; padding: 0; border: 0; border-radius: 3px; vertical-align: -1px; }
+.mx-sheet-end { padding-block-end: 16px; }
+/* A name, then what is set for it: the header stands over the same two columns. */
+.mx-rows-costs > .mx-rows-head { grid-template-columns: min(220px, 40%) minmax(0, 1fr); }
+.mx-rows-costs > .mx-rows-head > :last-child { justify-self: start; text-align: start; }
+.mx-cost-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.mx-cost-row > strong { flex: 0 0 min(220px, 40%); font-weight: 500; overflow-wrap: anywhere; }
+.mx-cost-row > strong + span { flex: 1 1 50%; min-inline-size: 0; }
+@media (max-width: 720px) { .mx-cost-row > strong { flex-basis: 100%; } }
+.mx-variant-costs { display: grid; gap: 12px; padding: 8px 12px 16px; min-inline-size: 0; }
+html body .mx-card .mx-variant-costs .mx-table-wrap { margin: 0; }

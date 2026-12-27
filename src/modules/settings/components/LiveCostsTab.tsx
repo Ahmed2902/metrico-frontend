@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { RowSheet } from "@/shared/design-system/kit";
 import { Drawer } from "@/shared/design-system/Interactive";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import {
@@ -40,10 +41,10 @@ function useLoad<T>(fn: () => Promise<T>, deps: unknown[]): Load<T> {
 
 type Ctx = { storeId: string; currency: string; timeZone: string; today: string; canEdit: boolean; say: (text: string) => void; message: string | null };
 
-function Block<T>({ title, load, money: isMoney, children }: { title: string; load: Load<T>; money?: boolean; children: (data: T) => ReactNode }) {
+function Block<T>({ title, load, money: isMoney, action, children }: { title: string; load: Load<T>; money?: boolean; /** The button that adds to the list, beside the title. */ action?: ReactNode; children: (data: T) => ReactNode }) {
   return (
-    <Card title={title} money={isMoney}>
-      {load.error ? <EmptyState title={`Could not load ${title.toLowerCase()}`} description={load.error} action={<Button onClick={load.reload}>Try again</Button>} /> : load.data === null ? <LoadingState lines={2} compact /> : children(load.data)}
+    <Card title={title} money={isMoney} padded={false} actions={load.data === null ? null : action}>
+      {load.error ? <EmptyState title={`Could not load ${title.toLowerCase()}`} description={load.error} action={<Button onClick={load.reload}>Try again</Button>} /> : load.data === null ? <div className="mx-card-body"><LoadingState lines={2} compact /></div> : children(load.data)}
     </Card>
   );
 }
@@ -55,7 +56,7 @@ function FormDrawer({ label, title, message, ask = 0, children }: { label: strin
   useEffect(() => { if (ask > 0) setOpen(true); }, [ask]);
   return (
     <>
-      <div className="mx-row"><Button onClick={() => setOpen(true)}>{label}</Button></div>
+      <Button onClick={() => setOpen(true)}>{label}</Button>
       <Drawer open={open} onClose={() => setOpen(false)} title={title}>{children}</Drawer>
     </>
   );
@@ -121,22 +122,7 @@ function OverridesCard({ ctx }: { ctx: Ctx }) {
   const act = useAction(ctx);
   const titleOf = (o: CogsOverride) => (o.scopeType === "PRODUCT" ? names.data?.find((p) => p.id === o.scopeId)?.title : undefined) ?? (o.scopeType === "VARIANT" ? "A variant" : "A product");
   return (
-    <Block title="Cost of goods per product" load={load} money>
-      {({ overrides }) => (
-        <div className="mx-stack" data-testid="cogs-overrides">
-          <p className="mx-note" style={{ margin: 0 }}>A product&apos;s cost comes from Shopify. An override here replaces it from the date you choose. A product with no cost at all is Unknown, never 0.</p>
-          {overrides.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No overrides yet. Every product uses its Shopify cost.</p> : (
-            <ul className="mx-finding-list">
-              {overrides.map((o) => (
-                <li key={o.id} data-override={o.id}>
-                  <strong>{titleOf(o)}</strong> <span className="mx-note">{o.scopeType === "VARIANT" ? "one variant · " : ""}{money(o.amount, o.currencyCode)} per unit · from {since(o.effectiveFrom, ctx.timeZone)}{o.effectiveUntil ? ` · ended ${since(o.effectiveUntil, ctx.timeZone)}` : ""}{o.note ? ` · ${o.note}` : ""}</span>
-                  {ctx.canEdit && !o.effectiveUntil ? <> <button type="button" className="mx-link-button" disabled={act.busy} aria-label={`End override for ${titleOf(o)}`} onClick={() => act.run(() => endCogsOverride(ctx.storeId, o.id), "Override ended. The product goes back to its Shopify cost.", load.reload)}>End override</button></> : null}
-                </li>
-              ))}
-            </ul>
-          )}
-          <FormErrors errors={act.errors} />
-          {ctx.canEdit ? (
+    <Block title="Cost of goods per product" load={load} money action={ctx.canEdit ? (
             <FormDrawer label="New override" title="Set a product cost" message={ctx.message}>
             <form className="mx-stack" aria-label="Add a cost override" onSubmit={async (e) => {
               e.preventDefault();
@@ -158,7 +144,21 @@ function OverridesCard({ ctx }: { ctx: Ctx }) {
               <div className="mx-row"><Button variant="primary" type="submit" disabled={act.busy}>{act.busy ? "Saving…" : "Save override"}</Button></div>
             </form>
             </FormDrawer>
-          ) : null}
+          ) : null}>
+      {({ overrides }) => (
+        <div data-testid="cogs-overrides">
+          <p className="mx-note mx-sheet-note">A product&apos;s cost comes from Shopify. An override here replaces it from the date you choose. A product with no cost at all is Unknown, never 0.</p>
+          {overrides.length === 0 ? <p className="mx-note mx-sheet-note mx-sheet-end">No overrides yet. Every product uses its Shopify cost.</p> : (
+            <RowSheet variant="costs" head={["Product", "Cost and dates"]}><ul>
+              {overrides.map((o) => (
+                <li key={o.id} data-override={o.id}>
+                  <div className="mx-cost-row"><strong>{titleOf(o)}</strong> <span className="mx-note">{o.scopeType === "VARIANT" ? "one variant · " : ""}{money(o.amount, o.currencyCode)} per unit · from {since(o.effectiveFrom, ctx.timeZone)}{o.effectiveUntil ? ` · ended ${since(o.effectiveUntil, ctx.timeZone)}` : ""}{o.note ? ` · ${o.note}` : ""}</span>
+                  {ctx.canEdit && !o.effectiveUntil ? <> <button type="button" className="mx-link-button" disabled={act.busy} aria-label={`End override for ${titleOf(o)}`} onClick={() => act.run(() => endCogsOverride(ctx.storeId, o.id), "Override ended. The product goes back to its Shopify cost.", load.reload)}>End override</button></> : null}</div>
+                </li>
+              ))}
+            </ul></RowSheet>
+          )}
+          <FormErrors errors={act.errors} />
         </div>
       )}
     </Block>
@@ -185,13 +185,13 @@ function ItemRow({ item, ctx, reload }: { item: CostItem; ctx: Ctx; reload: () =
   }
   return (
     <li data-item={item.itemKey}>
-      <strong>{item.name}</strong> <span className="mx-note">{CATEGORY_LABEL[item.category]} · {itemAmountText(item, ctx.currency)} · {SCOPE_LABEL[item.scopeType]} · from {since(item.effectiveFrom, ctx.timeZone)}{item.effectiveUntil ? ` · ${ended ? "ended" : "ends"} ${since(item.effectiveUntil, ctx.timeZone)}` : ""} · version {item.version}</span>
+      <div className="mx-cost-row"><strong>{item.name}</strong> <span className="mx-note">{CATEGORY_LABEL[item.category]} · {itemAmountText(item, ctx.currency)} · {SCOPE_LABEL[item.scopeType]} · from {since(item.effectiveFrom, ctx.timeZone)}{item.effectiveUntil ? ` · ${ended ? "ended" : "ends"} ${since(item.effectiveUntil, ctx.timeZone)}` : ""} · version {item.version}</span>
       {ctx.canEdit && !ended ? (
         <>
           {" "}<button type="button" className="mx-link-button" aria-expanded={open} aria-label={`Change ${item.name}`} onClick={() => setOpen(!open)}>Change</button>
           {" "}<button type="button" className="mx-link-button" disabled={act.busy} aria-label={`End ${item.name}`} onClick={() => act.run(() => endCostItem(ctx.storeId, item.itemKey), `"${item.name}" ended.`, reload)}>End</button>
         </>
-      ) : null}
+      ) : null}</div>
       {open ? (
         <div className="mx-stack mx-cohort-note">
           <div className="mx-row">
@@ -214,11 +214,7 @@ function ItemsCard({ ctx }: { ctx: Ctx }) {
   const [errors, setErrors] = useState<string[]>([]);
   const act = useAction(ctx);
   return (
-    <Block title="Custom cost items" load={load} money>
-      {({ items }) => (
-        <div className="mx-stack" data-testid="cost-items">
-          {items.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No custom costs yet.</p> : <ul className="mx-finding-list">{items.map((i) => <ItemRow key={i.id} item={i} ctx={ctx} reload={load.reload} />)}</ul>}
-          {ctx.canEdit ? (
+    <Block title="Custom cost items" load={load} money action={ctx.canEdit ? (
             <FormDrawer label="New custom cost" title="Add a custom cost" message={ctx.message}>
             <form className="mx-stack" aria-label="Add a custom cost" onSubmit={async (e) => {
               e.preventDefault();
@@ -243,7 +239,10 @@ function ItemsCard({ ctx }: { ctx: Ctx }) {
               <div className="mx-row"><Button variant="primary" type="submit" disabled={act.busy}>{act.busy ? "Saving…" : "Add cost"}</Button></div>
             </form>
             </FormDrawer>
-          ) : null}
+          ) : null}>
+      {({ items }) => (
+        <div data-testid="cost-items">
+          {items.length === 0 ? <p className="mx-note mx-sheet-note mx-sheet-end">No custom costs yet.</p> : <RowSheet variant="costs" head={["Cost", "Amount and dates"]}><ul>{items.map((i) => <ItemRow key={i.id} item={i} ctx={ctx} reload={load.reload} />)}</ul></RowSheet>}
         </div>
       )}
     </Block>
@@ -261,27 +260,7 @@ function FeesCard({ ctx }: { ctx: Ctx }) {
   const act = useAction(ctx);
   const missing = (gateways.data?.gateways ?? []).filter((g) => !g.hasRule && !g.actualFeesApply && g.gatewayName);
   return (
-    <Block title="Payment fee rules" load={rules} money>
-      {({ rules: list }) => (
-        <div className="mx-stack" data-testid="fee-rules">
-          <p className="mx-note" style={{ margin: 0 }}>Fees Shopify Payments charged are taken from Shopify as they are. A rule here covers every other way a customer pays, and its fees are labelled Estimated. With a courier connected, cash-on-delivery fees come from the courier&apos;s own COD fee. A payment method with no rule and no fee data has an Unknown fee, never 0.</p>
-          {missing.length ? (
-            <div data-testid="fee-gateways-missing">
-              <p className="mx-note" style={{ margin: 0 }}>Payment methods your orders use that have no rule yet:</p>
-              <ul className="mx-plain">{missing.map((g) => <li key={g.gatewayKey ?? g.gatewayName}>{g.gatewayName}{g.orders ? <span className="mx-note"> · {g.orders} orders</span> : null}{ctx.canEdit ? <> <button type="button" className="mx-link-button" aria-label={`Set a rule for ${g.gatewayName}`} onClick={() => { setD({ ...d, gatewayName: g.gatewayName }); setAsk((n) => n + 1); }}>Set a rule</button></> : null}</li>)}</ul>
-            </div>
-          ) : null}
-          {list.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No fee rules yet.</p> : (
-            <ul className="mx-finding-list">
-              {list.map((r: FeeRule) => (
-                <li key={r.gatewayKey} data-gateway={r.gatewayKey}>
-                  <strong>{r.gatewayName}</strong> <span className="mx-note">{r.percent}% + {money(r.fixedAmount, r.currencyCode ?? ctx.currency)} per order · from {since(r.effectiveFrom, ctx.timeZone)}{r.effectiveUntil ? ` · ended ${since(r.effectiveUntil, ctx.timeZone)}` : ""} · Estimated</span>
-                  {ctx.canEdit && !r.effectiveUntil ? <> <button type="button" className="mx-link-button" disabled={act.busy} aria-label={`End rule for ${r.gatewayName}`} onClick={() => act.run(() => endFeeRule(ctx.storeId, r.gatewayKey), `Rule for ${r.gatewayName} ended.`, () => { rules.reload(); gateways.reload(); })}>End rule</button></> : null}
-                </li>
-              ))}
-            </ul>
-          )}
-          {ctx.canEdit ? (
+    <Block title="Payment fee rules" load={rules} money action={ctx.canEdit ? (
             <FormDrawer label="New fee rule" title="Set a payment fee rule" message={ctx.message} ask={ask}>
             <form className="mx-stack" aria-label="Set a payment fee rule" onSubmit={async (e) => {
               e.preventDefault();
@@ -301,7 +280,26 @@ function FeesCard({ ctx }: { ctx: Ctx }) {
               <div className="mx-row"><Button variant="primary" type="submit" disabled={act.busy}>{act.busy ? "Saving…" : "Save fee rule"}</Button></div>
             </form>
             </FormDrawer>
+          ) : null}>
+      {({ rules: list }) => (
+        <div data-testid="fee-rules">
+          <p className="mx-note mx-sheet-note">Fees Shopify Payments charged are taken from Shopify as they are. A rule here covers every other way a customer pays, and its fees are labelled Estimated. With a courier connected, cash-on-delivery fees come from the courier&apos;s own COD fee. A payment method with no rule and no fee data has an Unknown fee, never 0.</p>
+          {missing.length ? (
+            <div className="mx-sheet-note" data-testid="fee-gateways-missing">
+              <p className="mx-note" style={{ margin: 0 }}>Payment methods your orders use that have no rule yet:</p>
+              <ul className="mx-plain">{missing.map((g) => <li key={g.gatewayKey ?? g.gatewayName}>{g.gatewayName}{g.orders ? <span className="mx-note"> · {g.orders} orders</span> : null}{ctx.canEdit ? <> <button type="button" className="mx-link-button" aria-label={`Set a rule for ${g.gatewayName}`} onClick={() => { setD({ ...d, gatewayName: g.gatewayName }); setAsk((n) => n + 1); }}>Set a rule</button></> : null}</li>)}</ul>
+            </div>
           ) : null}
+          {list.length === 0 ? <p className="mx-note mx-sheet-note mx-sheet-end">No fee rules yet.</p> : (
+            <RowSheet variant="costs" head={["Payment method", "Fee and dates"]}><ul>
+              {list.map((r: FeeRule) => (
+                <li key={r.gatewayKey} data-gateway={r.gatewayKey}>
+                  <div className="mx-cost-row"><strong>{r.gatewayName}</strong> <span className="mx-note">{r.percent}% + {money(r.fixedAmount, r.currencyCode ?? ctx.currency)} per order · from {since(r.effectiveFrom, ctx.timeZone)}{r.effectiveUntil ? ` · ended ${since(r.effectiveUntil, ctx.timeZone)}` : ""} · Estimated</span>
+                  {ctx.canEdit && !r.effectiveUntil ? <> <button type="button" className="mx-link-button" disabled={act.busy} aria-label={`End rule for ${r.gatewayName}`} onClick={() => act.run(() => endFeeRule(ctx.storeId, r.gatewayKey), `Rule for ${r.gatewayName} ended.`, () => { rules.reload(); gateways.reload(); })}>End rule</button></> : null}</div>
+                </li>
+              ))}
+            </ul></RowSheet>
+          )}
         </div>
       )}
     </Block>
@@ -328,13 +326,13 @@ function FixedRow({ cost, ctx, reload }: { cost: FixedCost; ctx: Ctx; reload: ()
   }
   return (
     <li data-fixed={cost.costKey}>
-      <strong>{cost.name}</strong> <span className="mx-note">{money(cost.amount, cost.currencyCode ?? ctx.currency)} a month · from {cost.startMonth}{cost.endMonth ? ` to ${cost.endMonth}` : ""}</span>
+      <div className="mx-cost-row"><strong>{cost.name}</strong> <span className="mx-note">{money(cost.amount, cost.currencyCode ?? ctx.currency)} a month · from {cost.startMonth}{cost.endMonth ? ` to ${cost.endMonth}` : ""}</span>
       {ctx.canEdit && !ended ? (
         <>
           {" "}<button type="button" className="mx-link-button" aria-expanded={open} aria-label={`Change ${cost.name}`} onClick={() => setOpen(!open)}>Change</button>
           {" "}<button type="button" className="mx-link-button" disabled={act.busy} aria-label={`End ${cost.name}`} onClick={() => act.run(() => endFixedCost(ctx.storeId, cost.costKey, monthOf(ctx.today)), `"${cost.name}" ends after ${monthOf(ctx.today)}.`, reload)}>End after this month</button>
         </>
-      ) : null}
+      ) : null}</div>
       {open ? (
         <div className="mx-stack mx-cohort-note">
           <div className="mx-row">
@@ -356,11 +354,7 @@ function FixedCard({ ctx }: { ctx: Ctx }) {
   const [errors, setErrors] = useState<string[]>([]);
   const act = useAction(ctx);
   return (
-    <Block title="Monthly fixed costs" load={load} money>
-      {({ costs }) => (
-        <div className="mx-stack" data-testid="fixed-costs">
-          {costs.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No monthly costs yet.</p> : <ul className="mx-plain">{costs.map((c) => <FixedRow key={c.costKey} cost={c} ctx={ctx} reload={load.reload} />)}</ul>}
-          {ctx.canEdit ? (
+    <Block title="Monthly fixed costs" load={load} money action={ctx.canEdit ? (
             <FormDrawer label="New monthly cost" title="Add a monthly cost" message={ctx.message}>
             <form className="mx-stack" aria-label="Add a monthly fixed cost" onSubmit={async (e) => {
               e.preventDefault();
@@ -377,7 +371,10 @@ function FixedCard({ ctx }: { ctx: Ctx }) {
               <div className="mx-row"><Button variant="primary" type="submit" disabled={act.busy}>{act.busy ? "Saving…" : "Add monthly cost"}</Button></div>
             </form>
             </FormDrawer>
-          ) : null}
+          ) : null}>
+      {({ costs }) => (
+        <div data-testid="fixed-costs">
+          {costs.length === 0 ? <p className="mx-note mx-sheet-note mx-sheet-end">No monthly costs yet.</p> : <RowSheet variant="costs" head={["Cost", "Amount and months"]}><ul>{costs.map((c) => <FixedRow key={c.costKey} cost={c} ctx={ctx} reload={load.reload} />)}</ul></RowSheet>}
         </div>
       )}
     </Block>
@@ -390,17 +387,7 @@ function OneOffCard({ ctx }: { ctx: Ctx }) {
   const [errors, setErrors] = useState<string[]>([]);
   const act = useAction(ctx);
   return (
-    <Block title="One-off expenses" load={load} money>
-      {({ expenses }: { expenses: OneOffExpense[] }) => (
-        <div className="mx-stack" data-testid="one-offs">
-          {expenses.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No one-off expenses yet.</p> : (
-            <ul className="mx-plain">{expenses.map((x) => (
-              <li key={x.id} data-expense={x.id}><strong>{x.name}</strong> <span className="mx-note">{money(x.amount, x.currencyCode ?? ctx.currency)} on {since(x.expenseDate, ctx.timeZone)}</span>
-                {ctx.canEdit ? <> <button type="button" className="mx-link-button" disabled={act.busy} aria-label={`Remove ${x.name}`} onClick={() => act.run(() => deleteOneOff(ctx.storeId, x.id), `"${x.name}" removed.`, load.reload)}>Remove</button></> : null}
-              </li>
-            ))}</ul>
-          )}
-          {ctx.canEdit ? (
+    <Block title="One-off expenses" load={load} money action={ctx.canEdit ? (
             <FormDrawer label="New expense" title="Add a one-off expense" message={ctx.message}>
             <form className="mx-stack" aria-label="Add a one-off expense" onSubmit={async (e) => {
               e.preventDefault();
@@ -416,7 +403,16 @@ function OneOffCard({ ctx }: { ctx: Ctx }) {
               <div className="mx-row"><Button variant="primary" type="submit" disabled={act.busy}>{act.busy ? "Saving…" : "Add expense"}</Button></div>
             </form>
             </FormDrawer>
-          ) : null}
+          ) : null}>
+      {({ expenses }: { expenses: OneOffExpense[] }) => (
+        <div data-testid="one-offs">
+          {expenses.length === 0 ? <p className="mx-note mx-sheet-note mx-sheet-end">No one-off expenses yet.</p> : (
+            <RowSheet variant="costs" head={["Expense", "Amount and day"]}><ul>{expenses.map((x) => (
+              <li key={x.id} data-expense={x.id}><div className="mx-cost-row"><strong>{x.name}</strong> <span className="mx-note">{money(x.amount, x.currencyCode ?? ctx.currency)} on {since(x.expenseDate, ctx.timeZone)}</span>
+                {ctx.canEdit ? <> <button type="button" className="mx-link-button" disabled={act.busy} aria-label={`Remove ${x.name}`} onClick={() => act.run(() => deleteOneOff(ctx.storeId, x.id), `"${x.name}" removed.`, load.reload)}>Remove</button></> : null}</div>
+              </li>
+            ))}</ul></RowSheet>
+          )}
         </div>
       )}
     </Block>

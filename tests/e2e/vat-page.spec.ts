@@ -243,3 +243,30 @@ test("on a phone nothing scrolls sideways and the controls are big enough", asyn
   await expect(page.getByTestId("vat-months")).toContainText("Total");
   expect(await sideways()).toBeLessThanOrEqual(0);
 });
+
+test("the page starts with key numbers and a picture; each sale is in one row; the questions come after the figures", async ({ page }) => {
+  await open(page);
+  const kpis = page.getByRole("region", { name: "Key numbers" });
+  await expect(kpis.locator(".mx-metric")).toHaveCount(3);
+  await expect(kpis.locator(".mx-metric-icon")).toHaveCount(3);
+  // March is known in part only: the known part is drawn, and it says so.
+  const chart = page.getByTestId("vat-chart");
+  await expect(chart).toContainText("Only the known part is drawn.");
+  await expect(chart.locator("tbody tr").nth(1)).toContainText("At least EGP 1,400");
+  const rates = page.getByTestId("vat-rates");
+  await expect(rates.getByRole("rowheader", { name: "Sold with no VAT" })).toHaveCount(1);
+  await expect(rates).toContainText("Each sale is in one row only.");
+  await expect(rates).not.toContainText("Sales without VAT");
+  const top = async (l: ReturnType<Page["getByTestId"]>) => (await l.boundingBox())!.y;
+  expect(await top(kpis)).toBeLessThan(await top(chart));
+  expect(await top(chart)).toBeLessThan(await top(rates));
+  expect(await top(rates)).toBeLessThan(await top(page.getByRole("form", { name: "Add VAT from another invoice" })));
+});
+
+test("when the months cannot be read, the month itself is still there, with no error for the picture", async ({ page }) => {
+  const s = server();
+  await open(page, { routes: { ...s.routes, [`GET ${base}/months`]: { status: 500, json: { message: "The server is busy." } } } });
+  await expect(page.getByTestId("vat-collected")).toContainText("At least EGP 1,400");
+  await expect(page.getByTestId("vat-chart")).toHaveCount(0);
+  await expect(page.getByText("The server is busy.")).toHaveCount(0);
+});

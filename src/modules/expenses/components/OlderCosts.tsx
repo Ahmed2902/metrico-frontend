@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Card, LoadingState } from "@/shared/design-system";
+import { RowSheet } from "@/shared/design-system/kit";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { changeFixedCost, deleteOneOff, endFixedCost, listOneOffs } from "@/modules/costs/operating-costs.api";
@@ -72,8 +73,8 @@ export function OlderCosts({ costs, ctx }: { costs: OlderCost[]; ctx: Ctx }) {
   if (!costs.length && !once.length && !read.error) return null;
   return (
     <>
-      {costs.length ? <Card title="No payment day" money><div data-testid="older-costs"><p className="mx-note">These count in your costs, spread over each month. They are not in &quot;To pay&quot; until they have a payment day.</p><ul className="mx-exp-list">{costs.map((c) => <OlderRow key={c.costKey} c={c} ctx={ctx} />)}</ul></div></Card> : null}
-      {read.error || once.length ? <Card title="One-off expenses added before" money><div data-testid="older-once">{read.error ? <ReadError what="your older one-off expenses" error={read.error} retry={read.reload} /> : !read.data ? <LoadingState lines={2} compact /> : <ul className="mx-exp-list">{once.map((x) => <OneOffRow key={x.id} x={x} ctx={ctx} />)}</ul>}</div></Card> : null}
+      {costs.length ? <Card title="No payment day" padded={false} money><div data-testid="older-costs"><p className="mx-note mx-sheet-note">These count in your costs, spread over each month. They are not in &quot;To pay&quot; until they have a payment day.</p><RowSheet head={["Cost", "Amount"]}><ul>{costs.map((c) => <OlderRow key={c.costKey} c={c} ctx={ctx} />)}</ul></RowSheet></div></Card> : null}
+      {read.error || once.length ? <Card title="One-off expenses added before" padded={false} money><div data-testid="older-once">{read.error ? <ReadError what="your older one-off expenses" error={read.error} retry={read.reload} /> : !read.data ? <LoadingState lines={2} compact /> : <RowSheet head={["Expense", "Amount"]}><ul>{once.map((x) => <OneOffRow key={x.id} x={x} ctx={ctx} />)}</ul></RowSheet>}</div></Card> : null}
     </>
   );
 }

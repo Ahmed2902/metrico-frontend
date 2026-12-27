@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { BarList } from "@/shared/design-system";
+import { FigureCard, KpiRow, PageNotes, ReportPage, RowSheet } from "@/shared/design-system/kit";
 import { dayText } from "@/modules/business-performance/ad-freshness.model";
 import { saveCashSettings } from "@/modules/business/cash-forecast.api";
 import { ReadError, useRead } from "@/modules/expenses/components/expense-kit";
@@ -72,7 +74,7 @@ function Orders({ ctx, party, name }: { ctx: Ctx; party: string; name: string })
   const day = (v: string | null) => (v ? dayText(v, ctx.today) : "—");
   return (
     <div aria-busy={read.loading}>
-      <table role="table" className="mx-table mx-table-compact mx-owe-orders">
+      <table role="table" className="mx-table mx-table-compact mx-table-blocks mx-owe-orders">
         <caption className="mx-visually-hidden">Orders behind {name}, in {d.currency}</caption>
         <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Order</th><th role="columnheader" scope="col">Ordered</th><th role="columnheader" scope="col">Collected</th><th role="columnheader" scope="col">Expected</th><th role="columnheader" scope="col">State</th><th role="columnheader" scope="col" data-align="end">Amount</th></tr></thead>
         <tbody role="rowgroup">{d.items.map((o) => (
@@ -92,7 +94,7 @@ function Orders({ ctx, party, name }: { ctx: Ctx; party: string; name: string })
 function Row({ id, title, value, notes, extra, children }: { id: string; title: string; value: string; notes: (string | null)[]; extra?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false), panel = useId();
   return (
-    <li className="mx-owe-row" data-party={id}>
+    <li data-party={id}>
       <button type="button" className="mx-owe-head" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>
         <span><span aria-hidden="true">{open ? "▾" : "▸"}</span> {title}</span><strong>{value}</strong>
       </button>
@@ -130,7 +132,7 @@ function PayoutRow({ ctx, p }: { ctx: Ctx; p: Payout }) {
 function SupplierRow({ ctx, s }: { ctx: Ctx; s: Supplier }) {
   const name = s.name ?? "No supplier set";
   return (
-    <li className="mx-owe-row" data-supplier={name}>
+    <li data-supplier={name}>
       <div className="mx-owe-head"><span>{name}</span><strong>{figure(s, ctx.currency, ctx.decimals)}</strong></div>
       {s.lateAmount === null ? <p className="mx-note">How much of it is late is not known.</p> : s.lateAmount > 0 ? <p className="mx-note">Late: {money(s.lateAmount, ctx.currency, ctx.decimals)}.</p> : null}
       {s.purchasesWithoutPayments > 0 ? <p className="mx-note">{count(s.purchasesWithoutPayments, "purchase has", "purchases have")} no payments entered, so what you owe is not fully known.</p> : null}
@@ -142,20 +144,37 @@ function SupplierRow({ ctx, s }: { ctx: Ctx; s: Supplier }) {
   );
 }
 
+/** Both sides on one scale, one bar for each. A part that is not fully known shows what is known. */
+function Sides({ ctx, d }: { ctx: Ctx; d: WhoOwesWhat }) {
+  const { payouts, customers } = d.owedToYou, { suppliers, expenses } = d.youOwe, color = "var(--mx-chart-2)";
+  const bar = (key: string, label: string, f: { amount: number | null; knownAmount: number }, more = {}) => ({ key, label, value: f.amount ?? f.knownAmount, display: figure(f, ctx.currency, ctx.decimals), ...more });
+  const you = [...payouts.map((p) => bar(p.key, p.name, p)), ...(customers.orders > 0 ? [bar("customers", "Customers", customers)] : [])];
+  const them = [...suppliers.map((s, i) => bar(`s-${i}`, s.name ?? "No supplier set", s, { color })), ...(expenses.payments > 0 ? [bar("expenses", "Late expenses", expenses, { color })] : [])];
+  const max = Math.max(0, ...you.map((b) => b.value), ...them.map((b) => b.value));
+  if (max <= 0) return null;
+  return (
+    <div className="mx-halves" data-testid="owe-bars">
+      {you.length ? <Card title="Who owes you" money><BarList ariaLabel="Owed to you, by who owes it" items={you} max={max} /></Card> : null}
+      {them.length ? <Card title="Who you owe" money><BarList ariaLabel="What you owe, by who it is owed to" items={them} max={max} /></Card> : null}
+    </div>
+  );
+}
+
 function Page({ ctx, d }: { ctx: Ctx; d: WhoOwesWhat }) {
   const text = (f: { amount: number | null; knownAmount: number }) => figure(f, ctx.currency, ctx.decimals);
   const { payouts, customers, unclearOrders } = d.owedToYou, { suppliers, expenses, plannedPurchases } = d.youOwe, outside = notIncludedText(d.notIncluded);
   return (
     <>
-      <dl className="mx-tiles mx-owe-totals">
-        <div data-testid="owe-to-you"><dt>Owed to you</dt><dd>{text(d.totals.owedToYou)}</dd></div>
-        <div data-testid="owe-by-you"><dt>You owe</dt><dd>{text(d.totals.youOwe)}</dd></div>
-        <div data-testid="owe-net"><dt>Difference</dt><dd>{money(d.totals.net, ctx.currency, ctx.decimals)}</dd>{d.totals.net === null ? <dd className="mx-note">Not known while a part of either side is missing.</dd> : null}</div>
-      </dl>
-      <Card title="Owed to you" money>
-        <div data-testid="owe-owed">
+      <KpiRow>
+        <FigureCard id="owe-to-you" icon="wallet" label="Owed to you" value={text(d.totals.owedToYou)} />
+        <FigureCard id="owe-by-you" icon="back" label="You owe" value={text(d.totals.youOwe)} />
+        <FigureCard id="owe-net" icon="bank" label="Difference" value={money(d.totals.net, ctx.currency, ctx.decimals)} notes={[d.totals.net === null ? "Not known while a part of either side is missing." : null]} />
+      </KpiRow>
+      <Sides ctx={ctx} d={d} />
+      <Card title="Owed to you" padded={false} money>
+        <RowSheet data-testid="owe-owed" head={["Who", "Amount"]}>
           {unclearOrders > 0 ? <p className="mx-note">{count(unclearOrders, "recent order does", "recent orders do")} not say how {unclearOrders === 1 ? "it was" : "they were"} paid, so the total is not complete.</p> : null}
-          <ul className="mx-owe-rows">
+          <ul>
             {payouts.map((p) => <PayoutRow key={p.key} ctx={ctx} p={p} />)}
             {customers.orders > 0 || customers.tooMany ? (
               <Row id="customers" title="Customers" value={text(customers)}
@@ -165,24 +184,26 @@ function Page({ ctx, d }: { ctx: Ctx; d: WhoOwesWhat }) {
             ) : null}
           </ul>
           {payouts.length === 0 && customers.orders === 0 && !customers.tooMany ? <p className="mx-note">Nothing is owed to you that Metrico can see.</p> : null}
-        </div>
+        </RowSheet>
       </Card>
-      <Card title="You owe" money>
-        <div data-testid="owe-you">
-          {suppliers.length > 0 ? <><h3 className="mx-section-title">Suppliers</h3><ul className="mx-owe-rows">{suppliers.map((s, i) => <SupplierRow key={`${s.name}-${i}`} ctx={ctx} s={s} />)}</ul></> : null}
+      <Card title="You owe" padded={false} money>
+        <RowSheet data-testid="owe-you" head={["Who", "Amount"]}>
+          {suppliers.length > 0 ? <section><h3>Suppliers</h3><ul>{suppliers.map((s, i) => <SupplierRow key={`${s.name}-${i}`} ctx={ctx} s={s} />)}</ul></section> : null}
           {expenses.payments > 0 ? (
-            <div data-testid="owe-expenses">
-              <h3 className="mx-section-title">Late expenses</h3>
+            <section data-testid="owe-expenses">
+              <h3>Late expenses</h3>
+              <ul><li>
               <p className="mx-owe-head"><span>{count(expenses.payments, "payment is", "payments are")} past {expenses.payments === 1 ? "its" : "their"} day</span><strong>{text(expenses)}</strong></p>
               <ul className="mx-owe-list">{expenses.items.map((i) => <li key={`${i.expenseId}/${i.periodStart}`}><span><Link className="mx-card-link" href={`/app/finance?tab=entries&month=${i.date.slice(0, 7)}`}>{i.name}</Link>, due {dayText(i.date, ctx.today)}</span><span>{money(i.amount, ctx.currency, ctx.decimals)}</span></li>)}</ul>
               {expenses.items.length < expenses.payments ? <p className="mx-note">{expenses.items.length.toLocaleString("en-US")} of {expenses.payments.toLocaleString("en-US")} are listed.</p> : null}
-            </div>
+              </li></ul>
+            </section>
           ) : null}
           {suppliers.length === 0 && expenses.payments === 0 ? <p className="mx-note">Nothing is waiting to be paid that Metrico can see.</p> : null}
           {plannedPurchases > 0 ? <p className="mx-note">{count(plannedPurchases, "planned purchase is", "planned purchases are")} not counted until ordered.</p> : null}
-        </div>
+        </RowSheet>
       </Card>
-      {outside ? <p className="mx-note" data-testid="owe-outside">{outside}</p> : null}
+      <PageNotes><p className="mx-note">What is still owed today, from the records Metrico has. It does not see your bank.</p>{outside ? <p className="mx-note" data-testid="owe-outside">{outside}</p> : null}</PageNotes>
     </>
   );
 }
@@ -195,11 +216,10 @@ export function WhoOwesWhatScreen({ storeId, demo, role }: { storeId: string; de
   if (read.status === 404) return <EmptyState title="Who owes what is not switched on" description="It is not available for this store yet." />;
   const locked = demo ? "Demo data cannot be changed." : can(role, "editCosts") ? null : "Only owners and admins can change this.";
   return (
-    <div className="mx-stack mx-owe" data-testid="who-owes-what" aria-busy={read.loading}>
-      <p className="mx-note">What is still owed today, from the records Metrico has. It does not see your bank.</p>
+    <ReportPage testId="who-owes-what" busy={read.loading} className="mx-owe">
       {read.error ? <ReadError what="who owes what" error={read.error} retry={read.reload} /> : null}
       {!d ? (read.error ? null : <Card title="Who owes what"><LoadingState lines={8} /></Card>)
         : <Page d={d} ctx={{ storeId, demo, locked, currency: d.currency, today: d.today, decimals: pageDecimals(d), saved: () => setVersion((v) => v + 1) }} />}
-    </div>
+    </ReportPage>
   );
 }
