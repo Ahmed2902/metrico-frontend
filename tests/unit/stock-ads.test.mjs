@@ -44,13 +44,21 @@ test('lead time says where it came from and when it is only a default; none is U
   assert.deepEqual([ok.days, ok.text, ok.source, ok.confirmed, ok.supplier, ok.supplierSource, ok.missing], [14, '14 days', 'From its product', true, 'Nile Co', 'From its product', null]);
   const guess = m.leadTimeOf(item('a', 'S', { planning: { leadTimeDays: 21, merchantConfirmed: false } }, { leadTimeDays: 'STORE' }));
   assert.equal(guess.source, 'Store default');
-  assert.match(guess.missing, /21 days is a default you have not confirmed/);
+  assert.match(guess.missing, /21 days is Metrico's starting value.*Type your own days below/);
   const none = m.leadTimeOf(item('a', 'S', { planning: { leadTimeDays: 0, merchantConfirmed: false } }, { leadTimeDays: 'NONE' }));
   assert.equal(none.days, null);
   assert.equal(none.text, 'Unknown');
   assert.match(none.missing, /No lead time is saved/);
   assert.equal(m.leadTimeOf(null).days, null);
   assert.equal(m.leadTimeOf(item('a', 'S', {}, {}, null)).supplier, null);
+});
+
+test('the order advice says when to order in time, and nothing when the forecast gives none', () => {
+  const day = (d) => `day ${d}`;
+  assert.deepEqual(m.orderAdvice(item('a', 'S', { status: 'REORDER_NOW', reorderDate: '2026-12-01', stockOutBeforeRestock: true }), day), { label: 'Order now', text: 'The last day to order in time: day 2026-12-01. Stock is expected to run out before a new order could arrive.', tone: 'danger' });
+  assert.deepEqual(m.orderAdvice(item('a', 'S', { status: 'OK', reorderDate: null, stockOutBeforeRestock: null }), day), { label: 'Enough stock for now', text: '', tone: 'success' });
+  assert.equal(m.orderAdvice(item('a', 'S', { status: null }), day), null);
+  assert.equal(m.orderAdvice(null, day), null);
 });
 
 const ev = (campaign, type = 'EXACT', provider = 'META') => ({ provider, mappingType: type, campaign });

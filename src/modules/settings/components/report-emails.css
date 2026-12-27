@@ -1,0 +1,12 @@
+.mx-report-emails { padding: 4px 18px 18px; }
+.mx-report-emails p { margin: 0; }
+.mx-report-emails [role="status"]:empty { position: absolute; }
+.mx-report-emails-field { display: grid; gap: 4px; max-inline-size: 520px; }
+.mx-report-emails-field label { font: 500 var(--mx-text-sm)/1.35 var(--mx-font); }
+.mx-report-emails-field input { min-block-size: 44px; inline-size: 100%; padding-inline: 12px; border: 1px solid var(--mx-border-strong); border-radius: 10px; background: var(--mx-surface); color: var(--mx-text); font: inherit; }
+.mx-report-emails-field input:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
+.mx-report-emails-field input::placeholder { color: var(--mx-text-muted); }
+.mx-report-email-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-block-size: 44px; }
+.mx-report-email-row > div { display: grid; flex: 1 1 200px; min-inline-size: 0; }
+.mx-report-emails-error { color: var(--mx-danger); }
+@media (max-width: 720px) { .mx-report-emails-field input { font-size: 16px; } html body .mx-report-emails .mx-button { min-block-size: 44px; } }

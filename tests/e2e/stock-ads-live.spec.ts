@@ -107,7 +107,7 @@ test("a missing lead time and unknown cover say what is missing and where to fil
   await expect(panel.getByTestId("stock-cover-missing")).toContainText("Only 5 days of sales.");
   await expect(panel.locator(".mx-kpi", { hasText: "Lead time" })).toContainText("Unknown");
   await expect(panel.getByTestId("stock-lead-missing")).toContainText("No lead time is saved");
-  await expect(panel.getByTestId("stock-lead-missing").getByRole("link", { name: "Where to fill it in" })).toHaveAttribute("href", /\/app\/brain/);
+  await expect(panel.getByTestId("stock-lead-missing").getByRole("link", { name: "Set the days for every product" })).toHaveAttribute("href", /tab=products#lead-times/);
   await expect(panel.locator(".mx-kpi", { hasText: "Lead time" })).not.toContainText("0 days");
   await expect(panel.getByTestId("stock-decisions")).toHaveCount(0);
 });
@@ -142,4 +142,73 @@ test("on a plan without ad-level reads the stock and the decision show, and the 
   await expect(page.getByTestId("stock-ads").locator(".mx-kpi", { hasText: "Days of cover" })).toContainText("6 days");
   await expect(page.getByTestId("stock-decisions")).toBeVisible();
   expect(calls.filter((c) => c.includes("product-ads"))).toEqual([]);
+});
+
+/* ---- the days, typed by the merchant ---- */
+const defaults = (over: Record<string, unknown> = {}) => ({ leadTimeDays: 14, safetyBufferDays: 7, supplierName: null, lowStockThreshold: 5, slowMovingDays: 90, merchantConfirmed: false, reviewedAt: null, ...over });
+const own = (leadTimeDays: number | null, safetyBufferDays: number | null) => ({ id: "o1", scope: "PRODUCT", productId: P1, variantId: null, productTitle: "Linen Shirt", variantTitle: null, leadTimeDays, safetyBufferDays, supplierName: "Nile Linen Co", updatedAt: "2026-12-06T10:00:00.000Z" });
+const planning = (overrides: unknown[], over: Record<string, unknown> = {}) => ({ defaults: defaults(over), overrides, resolutionOrder: ["VARIANT", "PRODUCT", "STORE"] });
+type Asked = { postDataJSON(): Record<string, unknown> };
+/** A server that keeps the days: the forecast after a save uses them. */
+function keepsDays(start: { lead: number | null; safety: number | null }, over: Record<string, unknown> = {}, refuse = 0) {
+  const now = { ...start }, sent: Record<string, unknown>[] = [];
+  return { sent, routes: all({
+    [`GET ${scope}/inventory/planning`]: () => ({ json: planning(now.lead === null && now.safety === null ? [] : [own(now.lead, now.safety)], over) }),
+    [`PUT ${scope}/inventory/planning/overrides`]: (r: Asked) => {
+      const b = r.postDataJSON(); sent.push(b);
+      if (refuse) return { status: refuse, json: { message: "no", code: "FORBIDDEN" } };
+      if ("leadTimeDays" in b) now.lead = b.leadTimeDays as number | null;
+      if ("safetyBufferDays" in b) now.safety = b.safetyBufferDays as number | null;
+      return { json: own(now.lead, now.safety) };
+    },
+    [`GET ${scope}/inventory/forecast/${V1}`]: () => ({ json: forecast(V1, "Small", (now.lead ?? 14) >= 30 ? { status: "REORDER_NOW", reorderDate: "2026-12-01", stockOutBeforeRestock: true } : { status: "OK", reorderDate: "2026-12-20", stockOutBeforeRestock: false }, { leadTimeDays: now.lead ?? 14 }, { leadTimeDays: now.lead === null ? "STORE" : "PRODUCT" }) }),
+  }) };
+}
+
+test("the merchant types how long the product takes to arrive, and the advice changes in place", async ({ page }) => {
+  const { sent, routes } = keepsDays({ lead: null, safety: null });
+  await open(page, routes);
+  const panel = page.getByTestId("stock-ads"), form = panel.getByTestId("product-lead-times"), lead = form.getByLabel("Days for this product to arrive");
+  await expect(lead).toHaveValue("");
+  await expect(lead).toHaveAttribute("placeholder", "14");
+  await expect(form).toContainText("Metrico's starting value, not confirmed by you: 14 days");
+  await expect(panel.getByTestId("stock-order-advice")).toContainText("Enough stock for now The last day to order in time: Dec 20.");
+  await lead.fill("soon");
+  await form.getByRole("button", { name: "Save days" }).click();
+  await expect(form.getByRole("alert")).toBeVisible();
+  expect(sent).toEqual([]);
+  await lead.fill("30");
+  await form.getByRole("button", { name: "Save days" }).click();
+  // Only the box that changed is sent.
+  await expect.poll(() => sent).toEqual([{ productId: P1, leadTimeDays: 30 }]);
+  await expect(panel.getByTestId("stock-order-advice")).toContainText("Order now The last day to order in time: Dec 1. Stock is expected to run out");
+  await expect(panel.locator(".mx-kpi", { hasText: "Lead time" })).toContainText("30 days");
+  await expect(panel.getByRole("status")).toContainText("The advice above now uses your days.");
+  await expect(lead).toHaveValue("30");
+  await expect(form).toContainText("Set for this product");
+  // Back to the store default: both boxes empty again.
+  await form.getByRole("button", { name: "Use the store default" }).click();
+  await expect.poll(() => sent.at(-1)).toEqual({ productId: P1, leadTimeDays: null });
+  await expect(lead).toHaveValue("");
+});
+
+test("someone who cannot change settings sees the days and why they cannot type, and a refused save says so", async ({ page }) => {
+  const { routes } = keepsDays({ lead: 21, safety: null }, { merchantConfirmed: true });
+  await open(page, routes, "ANALYST");
+  const form = page.getByTestId("product-lead-times");
+  await expect(form.getByLabel("Days for this product to arrive")).toHaveValue("21");
+  await expect(form.getByLabel("Days for this product to arrive")).toBeDisabled();
+  await expect(form).toContainText("Your store default: 7 days");
+  await expect(form).toContainText("Only owners and admins can change this.");
+  await expect(form.getByRole("button")).toHaveCount(0);
+});
+
+test("a save the server refuses keeps what was typed", async ({ page }) => {
+  const { routes } = keepsDays({ lead: null, safety: null }, {}, 403);
+  await open(page, routes);
+  const form = page.getByTestId("product-lead-times");
+  await form.getByLabel("Safety days").fill("10");
+  await form.getByRole("button", { name: "Save days" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Not saved. Only owners and admins can change this.");
+  await expect(form.getByLabel("Safety days")).toHaveValue("10");
 });

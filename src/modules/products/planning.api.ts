@@ -24,7 +24,7 @@ export type OverrideInput = ({ productId: string; variantId?: undefined } | { va
 const base = (storeId: string) => `/v1/stores/${storeId}/inventory/planning`;
 const json = (method: string, body?: unknown) => ({ method, headers: { "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
-export const getPlanning = (storeId: string) => api<PlanningSettings>(base(storeId));
+export const getPlanning = (storeId: string, demo = false) => api<PlanningSettings>(base(storeId), {}, demo ? { serverDemo: true } : {});
 export const getVariantPlanning = (storeId: string, variantId: string) => api<VariantPlanning>(`${base(storeId)}/variants/${encodeURIComponent(variantId)}`);
 export const getPlanningHistory = (storeId: string, page = 1, limit = 10) => api<PlanningHistory>(`${base(storeId)}/history?limit=${limit}&page=${page}`);
 export const saveStoreDefaults = (storeId: string, input: StoreDefaultsInput) => api<unknown>(`/v1/stores/${storeId}/intelligence/settings/inventory-planning`, json("PATCH", input));

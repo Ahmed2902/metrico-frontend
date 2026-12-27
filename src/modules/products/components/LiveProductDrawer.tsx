@@ -26,7 +26,7 @@ const fmt = (a: Amount, currency: string) => (n: number) => amountText(a.kind ==
 
 type Loaded = { detail: ProductAnalyticsDetail; row: ProductPerformanceRow | null; notes: string[]; variants: VariantRow[] };
 
-export function LiveProductDrawer({ storeId, productId, currency }: { storeId: string; productId: string; currency: string }) {
+export function LiveProductDrawer({ storeId, productId, currency, onPlanningSaved }: { storeId: string; productId: string; currency: string; onPlanningSaved?: () => void }) {
   const { filters } = useSharedFilters();
   const canMoney = useCanViewMoney();
   const [data, setData] = useState<Loaded | null>(null);
@@ -57,12 +57,12 @@ export function LiveProductDrawer({ storeId, productId, currency }: { storeId: s
     <div className="mx-stack" data-testid={data && !error ? "product-drawer-live" : undefined}>
       {error ? <EmptyState title="Could not load this product" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : <ProductTop data={data} storeId={storeId} productId={productId} currency={currency} canMoney={canMoney} />}
       <PriceChanges storeId={storeId} productId={productId} />
-      {data && !error ? <ProductStock data={data} storeId={storeId} productId={productId} currency={currency} canMoney={canMoney} /> : null}
+      {data && !error ? <ProductStock onPlanningSaved={onPlanningSaved} data={data} storeId={storeId} productId={productId} currency={currency} canMoney={canMoney} /> : null}
     </div>
   );
 }
 
-type PartProps = { data: Loaded; storeId: string; productId: string; currency: string; canMoney: boolean };
+type PartProps = { data: Loaded; storeId: string; productId: string; currency: string; canMoney: boolean; onPlanningSaved?: () => void };
 function ProductTop({ data, storeId, productId, currency, canMoney }: PartProps) {
   const { detail, row, notes, variants } = data;
   const p = detail.product;
@@ -116,11 +116,11 @@ function ProductTop({ data, storeId, productId, currency, canMoney }: PartProps)
   );
 }
 
-function ProductStock({ data, storeId, productId, currency, canMoney }: PartProps) {
+function ProductStock({ onPlanningSaved, data, storeId, productId, currency, canMoney }: PartProps) {
   const p = data.detail.product;
   return (
     <>
-      <LiveStockAds storeId={storeId} productId={productId} variants={p.variants} currency={currency} />
+      <LiveStockAds storeId={storeId} productId={productId} variants={p.variants} currency={currency} onPlanningSaved={onPlanningSaved} />
 
       <Card title="Variants" padded={false}>
         <DataTable caption="Variants" rows={p.variants} rowKey={(v) => v.id} columns={[

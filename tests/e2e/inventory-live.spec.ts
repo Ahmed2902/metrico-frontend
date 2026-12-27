@@ -157,3 +157,25 @@ test("products show their Shopify picture, and a neutral placeholder when there 
   await expect(tote.getByRole("img", { name: "Canvas tote" })).toBeVisible();
   await expect(tote.locator("[data-product-image='none']")).toHaveCount(1);
 });
+
+test("the days for every product: the starting values are confirmed or changed, and products with their own are listed", async ({ page }) => {
+  let confirmed = false, lead = 14; const sent: unknown[] = [];
+  const override = { id: "o1", scope: "PRODUCT", productId: "p-v1", variantId: null, productTitle: "Linen shirt", variantTitle: null, leadTimeDays: 30, safetyBufferDays: null, supplierName: null, updatedAt: "2026-12-06T10:00:00.000Z" };
+  const planning = () => ({ json: { defaults: { leadTimeDays: lead, safetyBufferDays: 7, supplierName: null, lowStockThreshold: 5, slowMovingDays: 90, merchantConfirmed: confirmed, reviewedAt: null }, overrides: [override], resolutionOrder: [] } });
+  const save = (r: { postDataJSON(): { restockLeadTimeDays: number } }) => { const b = r.postDataJSON(); sent.push(b); confirmed = true; lead = b.restockLeadTimeDays; return { json: {} }; };
+  await open(page, { [`GET ${scope}/inventory/planning`]: planning, [`PATCH ${scope}/intelligence/settings/inventory-planning`]: save });
+  const card = page.getByTestId("store-lead-times");
+  await expect(card.getByLabel("Days for stock to arrive")).toHaveValue("14");
+  await expect(card).toContainText("Metrico's starting value, not confirmed by you");
+  await expect(card.getByTestId("own-lead-times")).toContainText("Linen shirt");
+  // The starting values can be right: saying so is enough.
+  await card.getByRole("button", { name: "These are right" }).click();
+  await expect.poll(() => sent).toEqual([{ restockLeadTimeDays: 14, safetyBufferDays: 7, lowStockThreshold: 5 }]);
+  await expect(card).toContainText("Your store default");
+  await expect(card.getByRole("button", { name: "Save days" })).toBeDisabled();
+  await card.getByLabel("Days for stock to arrive").fill("25");
+  await card.getByRole("button", { name: "Save days" }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  await expect(card.getByLabel("Days for stock to arrive")).toHaveValue("25");
+  await expect(card.getByRole("status")).toContainText("Saved.");
+});

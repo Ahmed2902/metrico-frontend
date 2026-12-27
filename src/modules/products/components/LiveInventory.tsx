@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, ProductImage, type Column, LoadingState } from "@/shared/design-system";
 import { LiveDemand } from "./LiveDemand";
+import { StoreLeadTimes } from "./LeadTimes";
 import { LiveForecast } from "./LiveForecast";
 import { LiveValuation } from "./LiveValuation";
 import { MoneyGate } from "@/shared/components/MoneyGate";
@@ -28,6 +29,8 @@ export function LiveInventory({ storeId, role, timeZone, middle, after }: { stor
   const [data, setData] = useState<InventoryList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // Raised when the store's days change: the forecast is worked out from them.
+  const [planned, setPlanned] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const reload = useCallback(() => setAttempt((a) => a + 1), []);
   const initialForecast = useSearchParams().get("forecast");
@@ -81,7 +84,8 @@ export function LiveInventory({ storeId, role, timeZone, middle, after }: { stor
       </section>
       {middle}
       {middle ? <h2 className="mx-section-title" id="products-stock" style={{ margin: 0 }}>Stock detail</h2> : null}
-      <LiveForecast storeId={storeId} timeZone={timeZone} initialVariantId={initialForecast} />
+      <StoreLeadTimes storeId={storeId} role={role} onSaved={() => setPlanned((n) => n + 1)} />
+      <LiveForecast key={`forecast-${planned}`} storeId={storeId} timeZone={timeZone} initialVariantId={initialForecast} />
       <div id="stock-value"><MoneyGate title="Stock value" what="What the stock on hand is worth, at cost, by product and variant."><LiveValuation storeId={storeId} /></MoneyGate></div>
       <LocationsCard storeId={storeId} locations={data.locations} canEdit={canEdit} onChanged={reload} />
       <Card
