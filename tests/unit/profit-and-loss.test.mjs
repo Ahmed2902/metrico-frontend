@@ -94,3 +94,9 @@ test('how the sales of several months count follows the basis', () => {
   assert.equal(x.countedText({ basis: 'DELIVERED', assumed: false }), ' Sales count on the day the courier delivers the order.');
   assert.match(x.countedText({ basis: 'DELIVERED', assumed: true }), /assumed on the day they were placed/);
 });
+
+test('spend from before a channel was first read is named, with nothing to fix', () => {
+  const view = x.missingView({ code: 'ADS_BEFORE_FIRST_READ', count: null, fixPath: '/app/integrations#tiktok-integration' });
+  assert.deepEqual([view.text, view.short, view.fix], ['TikTok spend of the first days was never read by Metrico.', 'TikTok spend', null]);
+  assert.equal(x.missingView({ code: 'ADS_BEFORE_FIRST_READ', count: null, fixPath: null }).text, 'Ad spend of the first days was never read by Metrico.');
+});
