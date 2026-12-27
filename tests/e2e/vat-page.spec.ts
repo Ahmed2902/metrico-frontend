@@ -152,6 +152,32 @@ test("whether the business gets VAT back is asked once, and an older server is n
   await expect(page.getByTestId("vat-back")).toHaveCount(0);
 });
 
+test("courier and payment company fees are listed with what is not known, and an invoice can take their place", async ({ page }) => {
+  const s = server();
+  const fees = { knownAmount: 140, items: [
+    item("COURIER", "BOSTA", { name: "Bosta", bills: 120, unknownBills: 3, amount: 6000, vatPercent: 14, vat: 140, missing: "FEE_NOT_KNOWN", canSay: true }),
+    item("PAYMENT_COMPANY", "PAYMOB", { name: "Paymob", bills: 40, unknownBills: 40, amount: 800, missing: "NOT_SAID", canSay: false }),
+  ] };
+  Object.assign(s.routes, { [`GET ${base}`]: () => ({ json: { ...month(), paid: { ...month().paid, missing: ["FEE_NOT_KNOWN"], fees, notIncluded: ["AD_PLATFORMS", "CUSTOMS"] } } }) });
+  await open(page, s, { pick: false });
+  await expect(row(page, "BOSTA")).toContainText("120 parcels");
+  await expect(row(page, "BOSTA")).toContainText("3 of 120 not known");
+  await expect(row(page, "BOSTA")).toContainText("The company has not reported the fee yet");
+  await expect(row(page, "PAYMOB")).toContainText("Paymob did not report the VAT.");
+  await expect(row(page, "PAYMOB").getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByTestId("vat-paid")).toContainText("Some fees are not reported by the company yet.");
+  await expect(page.getByTestId("vat-page")).toContainText("Metrico does not see the bills of ad platforms and customs.");
+  await row(page, "PAYMOB").getByRole("button", { name: "Add its invoice" }).click();
+  const form = page.getByRole("form", { name: "Add VAT from another invoice" });
+  await expect(form.getByLabel("This invoice is about the fees of")).toHaveValue("PAYMOB");
+  await form.getByLabel("Invoice date").fill("2026-03-09");
+  await form.getByLabel("From", { exact: true }).fill("March statement");
+  await form.getByLabel("VAT on it, in EGP").fill("90");
+  await form.getByRole("button", { name: "Add invoice" }).click();
+  await expect.poll(() => s.sent.length).toBe(1);
+  expect(s.sent[0]!.body).toMatchObject({ covers: "PAYMOB", vatAmount: 90 });
+});
+
 test("an analyst reads and has no buttons; a viewer sees no money and asks for none", async ({ page }) => {
   await open(page, server(), { role: "ANALYST" });
   await expect(row(page, "Salaries").getByRole("button")).toHaveCount(0);
