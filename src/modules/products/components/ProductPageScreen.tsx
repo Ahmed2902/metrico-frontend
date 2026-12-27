@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, DsPageHeader, EmptyState } from "@/shared/design-system";
 import { useSession } from "@/modules/session/SessionProvider";
-import { useDataSource } from "@/modules/demo-data/scenario";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { useSearchParams } from "next/navigation";
@@ -27,18 +26,9 @@ const unknown = (why?: string) => <span className="mx-unknown" data-value-state=
 
 export function ProductPageScreen({ productId }: { productId: string }) {
   const { store } = useSession();
-  const [source] = useDataSource(store?.id);
   const params = useSearchParams();
   const back = carryFilters("/app/business?tab=products", params);
   if (!store) return null;
-  if (source !== "live") {
-    return (
-      <div className="mx-page" data-testid="product-page">
-        <Link className="mx-card-link" href={back}>← All products</Link>
-        <EmptyState title="Product pages show your real store" description="This product page needs real data. Switch the data menu to Real data, or open a demo product from the list." action={<Link className="mx-card-link" href={back}>Back to products</Link>} />
-      </div>
-    );
-  }
   return <LiveProductPage key={`${store.id}:${productId}`} storeId={store.id} productId={productId} currency={store.currencyCode ?? "EGP"} back={back} />;
 }
 

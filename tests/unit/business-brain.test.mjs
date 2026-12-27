@@ -15,10 +15,11 @@ function moneyAccess() {
   }
   return moneyAccessModule;
 }
+let demoOn = false;
 function load(p, stubs = {}) {
   const m = { exports: {} };
   const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)((id) => { if (id in stubs) return stubs[id]; if (id === '@/shared/lib/money-access') return moneyAccess(); throw new Error('unexpected import ' + id); }, m, m.exports);
+  new Function('require', 'module', 'exports', code)((id) => { if (id in stubs) return stubs[id]; if (id === '@/shared/lib/money-access') return moneyAccess(); if (id === '@/shared/lib/demo-guard') return { demoDataOn: () => demoOn }; throw new Error('unexpected import ' + id); }, m, m.exports);
   return m.exports;
 }
 const brain = load('src/modules/settings/business-brain.api.ts', { '@/shared/lib/api': { api: fakeApi } });

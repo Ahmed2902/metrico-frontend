@@ -1,5 +1,6 @@
 "use client";
 
+import { demoDataOn } from "@/shared/lib/demo-guard";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, EmptyState, KpiTile, LoadingState } from "@/shared/design-system";
@@ -28,7 +29,7 @@ export function LiveShippingTab({ storeId, timeZone, role, currency }: { storeId
   if (error) return <EmptyState title="Could not load shipping cost" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
   if (!setting || !summary) return <LoadingState />;
   const cur = summary.currencyCode;
-  const canEdit = role == null || role === "OWNER" || role === "ADMIN";
+  const canEdit = !demoDataOn() && (role == null || role === "OWNER" || role === "ADMIN");
   const reasons = unknownReasons(summary);
   const since = (d?: string) => (d ? formatStoreDate(d, timeZone, { month: "short", day: "numeric", year: "numeric" }) : null);
   return (

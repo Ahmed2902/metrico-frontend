@@ -67,22 +67,7 @@ function useLocalStatus(key: string): [StatusMap, (updater: (current: StatusMap)
 export function AdvisorScreen() {
   const { store } = useSession();
   const [source] = useDataSource(store?.id);
-  if (source === "live" && store?.id) return <LiveAdvisorScreen key={store.id} storeId={store.id} currency={store.currencyCode} role={store.role} />;
-  return store?.id ? <DemoServerAdvisor storeId={store.id} currency={store.currencyCode ?? "EGP"} role={store.role} /> : <DemoAdvisorScreen />;
-}
-
-/** Demo: the findings the server's demo dataset produces (real rules on simulated data). A store with no demo catalogue, or a server that cannot answer, falls back to the local sample findings. */
-function DemoServerAdvisor({ storeId, currency, role }: { storeId: string; currency: string; role?: string | null }) {
-  const [scenario] = useDemoScenario(storeId);
-  const [ok, setOk] = useState<{ key: string; ok: boolean } | null>(null);
-  const key = `${storeId}|${scenario}`;
-  useEffect(() => {
-    let cancelled = false;
-    getFindingsFeed(storeId, { status: "ALL", pageSize: 1 }).then((f) => { if (!cancelled) setOk({ key, ok: f.total > 0 }); }, () => { if (!cancelled) setOk({ key, ok: false }); });
-    return () => { cancelled = true; };
-  }, [key, storeId]);
-  if (!ok || ok.key !== key) return <LoadingState />;
-  return ok.ok ? <LiveAdvisorScreen key={key} storeId={storeId} currency={currency} role={role} demo /> : <DemoAdvisorScreen />;
+  return store?.id ? <LiveAdvisorScreen key={store.id} storeId={store.id} currency={store.currencyCode ?? "EGP"} role={store.role} demo={source === "demo"} /> : <DemoAdvisorScreen />;
 }
 
 function DemoAdvisorScreen() {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemoShown } from "@/shared/design-system/demo-shown";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, StackedBar, type Column, LoadingState } from "@/shared/design-system";
@@ -18,6 +19,7 @@ const CHANNEL_COLOR = { META: "var(--mx-chart-1)", TIKTOK: "var(--mx-chart-4)", 
 /* Did the purchase signal reach each ad platform? Counts of Metrico's delivery records. Delivery is not attribution. */
 export function LiveEventDelivery({ storeId, timeZone }: { storeId: string; timeZone: string }) {
   const { store } = useSession();
+  const demo = useDemoShown();
   const canEdit = store?.role === "OWNER" || store?.role === "ADMIN";
   const { filters } = useSharedFilters();
   const [data, setData] = useState<DeliveryHealth | null>(null);
@@ -43,7 +45,8 @@ export function LiveEventDelivery({ storeId, timeZone }: { storeId: string; time
           <ul className="mx-plain" aria-label="About these numbers">{data.notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul>
         </>
       )}
-      <LiveEventSharing storeId={storeId} canEdit={canEdit} />
+      {/* Who sends the events is a setting of the real store, so the demo has none. */}
+      {demo ? null : <LiveEventSharing storeId={storeId} canEdit={canEdit} />}
     </div>
   );
 }

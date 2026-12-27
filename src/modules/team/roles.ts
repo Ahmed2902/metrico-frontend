@@ -2,6 +2,8 @@
    The screen uses this only to hide or disable controls a role cannot use. Unknown roles may try (the server decides), and a token from before the roles were
    extended may still say MEMBER: that is an Analyst. */
 
+import { demoDataOn } from "@/shared/lib/demo-guard";
+
 export type Role = "OWNER" | "ADMIN" | "ANALYST" | "VIEWER";
 export const ROLES: Role[] = ["OWNER", "ADMIN", "ANALYST", "VIEWER"];
 export const ROLE_LABEL: Record<Role, string> = { OWNER: "Owner", ADMIN: "Admin", ANALYST: "Analyst", VIEWER: "Viewer" };
@@ -21,6 +23,10 @@ const TABLE: Record<Role, Capability[]> = {
   VIEWER: ["viewStore"],
 };
 
+const READS: Capability[] = ["viewStore", "viewMoney", "viewAudit"];
+/** Why a control is locked. */
+export const lockedReason = (reason = "Only owners and admins can change this.") => (demoDataOn() ? "Demo data cannot be changed." : reason);
+
 /** The role as one of the four, or null when it is not one of them. MEMBER (an older token) is an Analyst. */
 export function normalizeRole(role: string | null | undefined): Role | null {
   if (!role) return null;
@@ -30,6 +36,8 @@ export function normalizeRole(role: string | null | undefined): Role | null {
 }
 /** Can this role use the capability? An unknown or missing role may try: the server decides. */
 export function can(role: string | null | undefined, capability: Capability): boolean {
+  // Nothing can be changed in the demo store, whoever is looking.
+  if (demoDataOn() && !READS.includes(capability)) return false;
   const r = normalizeRole(role);
   return r === null ? true : TABLE[r].includes(capability);
 }

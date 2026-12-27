@@ -43,7 +43,7 @@ export function BrainScreen() {
     <div className="mx-page" data-testid="brain-screen" data-tab={tab}>
       <PillNav base="/app/brain" tabs={BRAIN_TABS} active={tab} label="Brain sections" />
       <DsPageHeader title={tab === "memory" ? "Memory" : "Brain"} description={tab === "memory" ? "Notes, decisions and outcomes your AI can look back on." : "What your AI knows about your business, and what it still needs from you."} preview={source !== "live"} />
-      {tab === "memory" ? <MemoryPage /> : source === "live" && store?.id ? <LiveBrain key={store.id} storeId={store.id} role={store.role} /> : <DemoBrain />}
+      {tab === "memory" ? <MemoryPage /> : store?.id ? <LiveBrain key={store.id} storeId={store.id} role={store.role} /> : <DemoBrain />}
     </div>
   );
 }

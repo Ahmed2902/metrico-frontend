@@ -7,39 +7,30 @@ const store = new Map();
 globalThis.window = { sessionStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }, dispatchEvent() {}, addEventListener() {}, removeEventListener() {} };
 const m = { exports: {} };
 new Function('module', 'exports', ts.transpileModule(readFileSync('src/modules/demo/demo-mode.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(m, m.exports);
-const { requestDataMode, supportsDemoRead, demoScenario, isServerDemoRoute } = m.exports;
+const { requestDataMode, isAccountPath, demoScenario } = m.exports;
+const S = '/v1/stores/s1';
 
-test('findings and ads are demo reads the server can answer; writes and other areas are unchanged', () => {
-  for (const p of ['/v1/stores/s1/findings', '/v1/stores/s1/findings?status=OPEN', '/v1/stores/s1/findings/top?limit=5', '/v1/stores/s1/findings/fnd_1', '/v1/stores/s1/ads/overview', '/v1/stores/s1/ads/campaigns?x=1', '/v1/stores/s1/ads']) {
-    assert.equal(supportsDemoRead(p), true, p);
-    assert.equal(isServerDemoRoute(p), true, p);
-  }
-  assert.equal(supportsDemoRead('/v1/stores/s1/analytics/products'), true);
-  assert.equal(supportsDemoRead('/v1/stores/s1/inventory/forecast?limit=100'), true);
-  assert.equal(supportsDemoRead('/v1/stores/s1/inventory'), true);
-  assert.equal(supportsDemoRead('/v1/stores/s1/inventoryx'), false);
-  for (const p of ['/v1/stores/s1/advisor/actions?limit=5', '/v1/stores/s1/advisor/verdicts?scope=campaigns', '/v1/stores/s1/customers', '/v1/stores/s1/customers?from=2026-11-01']) assert.equal(supportsDemoRead(p), true, p);
-  assert.equal(supportsDemoRead('/v1/stores/s1/customersx'), false);
-  assert.equal(isServerDemoRoute('/v1/stores/s1/analytics/products'), false);
-  assert.equal(supportsDemoRead('/v1/stores/s1/adsense'), false);
-  assert.equal(supportsDemoRead('/v1/stores/s1/findings-export'), false);
-  for (const p of ['/v1/stores/s1/business-performance/month-pace', '/v1/stores/s1/business-performance/price-changes', '/v1/stores/s1/business-performance/price-changes?days=90&page=1&limit=5']) assert.equal(supportsDemoRead(p), true, p);
-  assert.equal(supportsDemoRead('/v1/stores/s1/business-performance/price-changesx'), false);
-  assert.equal(supportsDemoRead('/v1/stores/s1/business-performance/money'), false);
-  for (const p of ['cash-forecast?weeks=13&includeSuggested=false&adSpendChangePercent=0', 'cash-settings', 'cash-balances']) assert.equal(supportsDemoRead(`/v1/stores/s1/business-performance/${p}`), true, p);
-  assert.equal(supportsDemoRead('/v1/stores/s1/business-performance/cash-other'), false);
-});
-
-test('findings and ads follow the demo data source; nothing else does', () => {
+test('while demo data is on, every read of store figures asks for the demo store, also one nobody has listed', () => {
   store.clear();
-  assert.equal(requestDataMode('/v1/stores/s1/findings'), 'live');
+  const figures = ['/findings', '/findings/top?limit=5', '/ads/overview', '/business-performance/money?from=2026-11-01', '/customers', '/tracking/funnel', '/creatives/top', '/event-delivery?compare=true', '/business-brain/coverage', '/report-schedules/emails', '/report-schedules/emails/preview?report=weekly',
+    '/integrations/bosta/status', '/integrations/payment-gateways', '/integrations/shopify/products?limit=5', '/integrations/shopify/orders', '/exports/orders', '/reports', '/data-quality', '/urgent-alerts', '/sync-health', '/setup', '/something-new/tomorrow'];
+  for (const p of figures) assert.equal(requestDataMode(S + p), 'live', p);
   store.set('metrico:data-source:s1', 'demo');
-  assert.equal(requestDataMode('/v1/stores/s1/findings/top'), 'demo');
-  assert.equal(requestDataMode('/v1/stores/s1/ads/overview'), 'demo');
-  assert.equal(requestDataMode('/v1/stores/s1/business-performance/money'), 'live');
+  for (const p of figures) assert.equal(requestDataMode(S + p), 'demo', p);
   assert.equal(requestDataMode('/v1/stores/other/findings'), 'live');
   store.set('metrico:data-source:s1', 'live');
-  assert.equal(requestDataMode('/v1/stores/s1/findings'), 'live');
+  for (const p of figures) assert.equal(requestDataMode(S + p), 'live', p);
+});
+
+test('what belongs to the account is read as it is, whichever data is on', () => {
+  store.set('metrico:data-source:s1', 'demo');
+  for (const p of ['', '?x=1', '/feature-flags', '/feature-flags/expenses', '/billing/status', '/members', '/team', '/audit?page=1', '/ai-connections', '/saved-views', '/urgent-alerts/settings', '/report-schedules', '/report-schedules?page=1', '/integrations/shopify', '/integrations/shopify/development-store', '/integrations/shopify/status', '/integrations/bosta', '/integrations/meta/beta-access', '/integrations/tiktok/status']) {
+    assert.equal(isAccountPath(S + p), true, p);
+    assert.equal(requestDataMode(S + p), 'live', p);
+  }
+  for (const p of ['/v1/stores', '/v1/auth/context']) assert.equal(requestDataMode(p), 'live', p);
+  // A name that only starts like an account one is not one.
+  for (const p of ['/billing-report', '/teamwork', '/feature-flagsx', '/memberships']) assert.equal(isAccountPath(S + p), false, p);
 });
 
 test('the courier switch picks the demo scenario the server builds; no choice is no courier', () => {

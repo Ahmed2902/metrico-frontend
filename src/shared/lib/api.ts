@@ -1,5 +1,5 @@
 import { onlyAsks } from "./demo-guard";
-import { demoScenario, isDemoSource, isServerDemoRoute, requestDataMode, supportsDemoRead } from "@/modules/demo/demo-mode";
+import { demoScenario, isDemoSource, requestDataMode } from "@/modules/demo/demo-mode";
 import { stripBetaLabels } from "./provider-label";
 import { getAccessToken } from "@/modules/auth/auth.store";
 import {
@@ -61,13 +61,13 @@ async function execute<T>(path: string, init: RequestInit, retry: boolean): Prom
 export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions = {}): Promise<T> {
   const method = (init.method ?? "GET").toUpperCase();
   const storeIdOfPath = /^\/v1\/stores\/([^/?]+)/.exec(path)?.[1];
-  const mode = options.serverDemo && supportsDemoRead(path) && isDemoSource(storeIdOfPath) ? "demo" : requestDataMode(path);
+  const mode = requestDataMode(path);
   // Capture the mode before token refresh/async work, preventing a late live response from
   // being interpreted as demo (or the reverse) during a toggle.
   if (mode === "demo" && !onlyAsks(method, path) && !["GET", "HEAD", "OPTIONS"].includes(method)) {
     return Promise.reject(new ApiRequestError("Demo data is read-only. Switch to Live Data to make changes.", 409, "DEMO_READ_ONLY"));
   }
-  if (mode === "demo" && supportsDemoRead(path)) {
+  if (mode === "demo") {
     const headers = new Headers(init.headers);
     headers.set("X-Metrico-Data-Mode", "demo");
     // The server builds a different demo store for each scenario, so it must be told which one.
@@ -77,7 +77,7 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
   const canCoalesce = method === "GET" && init.body === undefined && init.signal === undefined;
   const request = () => execute<T>(path, init, options.retryOnUnauthorized !== false).then((response) => {
     const result = stripBetaLabels(response);
-    if (mode === "demo" && supportsDemoRead(path)) {
+    if (mode === "demo") {
       const envelope = result as { items?: unknown; dataMode?: { mode?: string; simulated?: boolean; readOnly?: boolean; responseShape?: string } } | null;
       const metadata = envelope?.dataMode;
       if (metadata?.mode !== "DEMO" || metadata.simulated !== true || metadata.readOnly !== true) {
@@ -127,6 +127,8 @@ export type ApiFile = { blob: Blob; filename: string | null; total: number | nul
 
 /** A file download (CSV, Excel, PDF): the same sign-in and error handling as `api`, but the body is a file, not JSON. */
 export async function apiFile(path: string, init: RequestInit = {}): Promise<ApiFile> {
+  // A file is made from the real store, so there is none while the demo store is on screen.
+  if (requestDataMode(path) === "demo") throw new ApiRequestError("Files are made from your real data. Switch to Real data to download one.", 409, "DEMO_UNSUPPORTED_SURFACE");
   const run = async (token: string | null) => {
     const headers = new Headers(init.headers);
     if (token) headers.set("Authorization", `Bearer ${token}`);

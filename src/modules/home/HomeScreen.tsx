@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Badge, BarList, Card, ChannelMark, CreativeThumb, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductImage, LoadingState } from "@/shared/design-system";
-import { SetupChecklist } from "./SetupChecklist";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveHomeCreatives } from "./LiveHomeCreatives";
 import { HowItAddsUp } from "./HowItAddsUp";
@@ -52,7 +51,8 @@ function change(current: Num, previous: Num | undefined, neutral = false): { tex
 export function HomeScreen() {
   const { store } = useSession();
   const [dataSource] = useDataSource(store?.id);
-  const liveSetup = dataSource === "live" && !!store?.id;
+  const demoOn = dataSource === "demo";
+  const liveSetup = !demoOn && !!store?.id;
   const { timeZone, filters } = useSharedFilters();
   const params = useSearchParams();
   const link = (href: string) => carryFilters(href, params);
@@ -62,7 +62,7 @@ export function HomeScreen() {
   const prior = useAreaData<HomeData>("home", (c, _r, cmp) => (olderServer && cmp ? c.home(cmp) : Promise.resolve(null)), olderServer ? "before" : "none");
   const ads = useAreaData<AdsData>("ads", (c, r) => c.ads({ from: new Date(Date.parse(`${r.to}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10), to: r.to }));
   const products = useAreaData<ProductsData>("products", (c, r) => c.products(r));
-  const health = useAreaData<SyncHealth>("home", (c) => c.syncHealth());
+  const health = useAreaData<SyncHealth>("home", (c) => (demoOn ? Promise.resolve(null) : c.syncHealth()));
   // The tabbed card on the new Home reads the demo store's regions and funnel; real data shows a link to the screen that has them.
   const regions = useAreaData<RegionsData>("orders", (c, r) => c.regions(r));
   const tracking = useAreaData<TrackingDetail>("tracking", (c, r) => c.trackingDetail(r));
@@ -126,8 +126,8 @@ export function HomeScreen() {
               ) : ads.error ? <EmptyState title="Could not load ad spend" description={ads.error} /> : <LoadingState />}
             </Card>
   );
-  const demoCards = !live && !!store && dataSource === "demo";
-  const nextSteps = store && (live || demoCards) ? <>
+  const demoCards = demoOn && !!store;
+  const nextSteps = store ? <>
     <GoalProgressCard key={`goal-${demoCards ? "demo-" : ""}${store.id}`} demo={demoCards} storeId={store.id} />
     <NextActionsCard key={`next-${demoCards ? "demo-" : ""}${store.id}`} demo={demoCards} storeId={store.id} currency={demoCards ? "EGP" : store.currencyCode ?? "EGP"} />
   </> : null;
@@ -142,10 +142,10 @@ export function HomeScreen() {
       />
       {home.error ? <EmptyState title="Could not load Home" description={home.error} /> : !data ? <LoadingState /> : (
         <div className="mx-stack">
-          {liveSetup && store ? <LiveSetupChecklist key={store.id} storeId={store.id} role={store.role} /> : <SetupChecklist />}
-          {store && (live || dataSource === "demo") ? <DoFirst key={`do-${store.id}`} storeId={store.id} scope={`${dataSource}|${home.scenario}`} /> : null}
-          {store && (live || dataSource === "demo") ? <AdFundsAlert key={`funds-${live ? "" : "demo-"}${store.id}`} storeId={store.id} demo={!live} link={link("/app/ads")} /> : null}
-          {cashOn && store && (live || dataSource === "demo") ? <CashForecastAlert key={`cash-${live ? "" : `demo-${home.scenario}-`}${store.id}`} storeId={store.id} demo={!live} link={link("/app/finance?tab=cash")} /> : null}
+          {liveSetup && store ? <LiveSetupChecklist key={store.id} storeId={store.id} role={store.role} /> : null}
+          {store ? <DoFirst key={`do-${store.id}`} storeId={store.id} scope={`${dataSource}|${home.scenario}`} /> : null}
+          {store ? <AdFundsAlert key={`funds-${live ? "" : "demo-"}${store.id}`} storeId={store.id} demo={!live} link={link("/app/ads")} /> : null}
+          {cashOn && store ? <CashForecastAlert key={`cash-${live ? "" : `demo-${home.scenario}-`}${store.id}`} storeId={store.id} demo={!live} link={link("/app/finance?tab=cash")} /> : null}
           {live && data.trackingFindings && data.trackingFindings.length > 0 ? (
             <Card title="Tracking needs a look" actions={<Link className="mx-card-link" href={link("/app/tracking")}>Open Tracking</Link>}>
               <ul className="mx-finding-list" data-testid="tracking-warning">
@@ -219,8 +219,7 @@ export function HomeScreen() {
           {live && store ? <LiveOverviewCards key={`ov-${store.id}`} storeId={store.id} currency={store.currencyCode ?? "EGP"} ranked={!useNew} /> : null}
           {live && store ? <PlatformVsStoreHome key={`pvs-${store.id}`} storeId={store.id} from={filters.from} to={filters.to} /> : null}
           {useNew || !nextSteps ? null : <div className="mx-grid mx-grid-2">{nextSteps}</div>}
-          {live && store ? <CampaignsToActOnCard key={`verdicts-${store.id}`} storeId={store.id} /> : null}
-          {!live && store && dataSource === "demo" ? <CampaignsToActOnCard key={`verdicts-demo-${store.id}`} demo storeId={store.id} /> : null}
+          {live && store ? <CampaignsToActOnCard key={`verdicts-${store.id}`} demo={demoOn} storeId={store.id} /> : null}
           {live && store ? <NeedsAttentionCard key={`attn-${store.id}`} storeId={store.id} /> : null}
           {live && store ? <BrainCoverageCard key={`brain-${store.id}`} storeId={store.id} /> : null}
           {live && store ? <HowItAddsUp key={`explain-${store.id}`} storeId={store.id} /> : null}

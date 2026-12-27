@@ -12,10 +12,11 @@ function moneyAccess() {
   }
   return moneyAccessModule;
 }
+let demoOn = false;
 function load(p, stubs = {}) {
   const m = { exports: {} };
   const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)((id) => { if (id in stubs) return stubs[id]; if (id === '@/shared/lib/money-access') return moneyAccess(); throw new Error('unexpected import ' + id); }, m, m.exports);
+  new Function('require', 'module', 'exports', code)((id) => { if (id in stubs) return stubs[id]; if (id === '@/shared/lib/money-access') return moneyAccess(); if (id === '@/shared/lib/demo-guard') return { demoDataOn: () => demoOn }; throw new Error('unexpected import ' + id); }, m, m.exports);
   return m.exports;
 }
 const calls = [];
@@ -89,4 +90,16 @@ test('invite validation and words never invent a value', () => {
   assert.equal(model.seatsText({ limit: null, used: 1 }), '1 seat used');
   assert.equal(model.disabledText('SEAT_LIMIT'), 'Removed when the plan was downgraded');
   assert.match(model.inviteDone('a@x.co', false), /did not go out/);
+});
+
+test('in the demo store nobody can change anything, and the reason says why', () => {
+  try {
+    demoOn = true;
+    for (const c of ['editCosts', 'editSettings', 'shareReports', 'createReports', 'exportData', 'manageTeam']) assert.equal(roles.can('OWNER', c), false, c);
+    assert.equal(roles.can('OWNER', 'viewMoney'), true);
+    assert.equal(roles.can('VIEWER', 'viewMoney'), false);
+    assert.equal(roles.lockedReason(), 'Demo data cannot be changed.');
+  } finally { demoOn = false; }
+  assert.equal(roles.can('OWNER', 'editCosts'), true);
+  assert.equal(roles.lockedReason(), 'Only owners and admins can change this.');
 });

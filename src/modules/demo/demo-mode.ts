@@ -19,8 +19,6 @@ export function subscribeDataMode(listener: () => void) {
 const read = (key: string, fallbackValue: Map<string, string>): string | null => {
   try { return window.sessionStorage.getItem(key); } catch { return fallbackValue.get(key) ?? null; }
 };
-/** Findings and ads are the reads the server's demo runs its real rules for. The screens choose the demo data source (demo or real) and the courier switch; these follow it. */
-export const isServerDemoRoute = (path: string) => /^\/v1\/stores\/[^/]+\/(?:findings|ads)(?:\/|\?|$)/.test(path);
 const sourceFallback = new Map<string, string>();
 /** Which demo store the server should build: courier (Bosta) or no courier, from the same switch the screens use. */
 export function demoScenario(storeId?: string | null): "courier" | "no-courier" {
@@ -36,13 +34,16 @@ export function isDemoSource(storeId?: string | null): boolean {
   if (!storeId || typeof window === "undefined") return false;
   return (shownSource.get(storeId) ?? read(`metrico:data-source:${storeId}`, sourceFallback)) === "demo";
 }
+/* What belongs to the account and not to the store's figures: who may sign in, the plan, which features are on, connections, saved views and schedules. The same whichever data is on screen, so
+   it is read as it is. Everything else under a store is asked for as demo data while demo data is on, so a new read can never show the real store in a demo: the server answers it from the demo
+   store, or refuses it (DEMO_UNSUPPORTED_SURFACE). */
+const ACCOUNT = /^(?:$|feature-flags|billing|members|team|audit|ai-connections|saved-views|demo|urgent-alerts\/settings|report-schedules(?!\/emails)|integrations(?!\/(?:bosta\/status|payment-gateways|shopify\/(?:summary|products|inventory|orders|locations))(?:\/|$)))(?:\/|$)/;
+export function isAccountPath(path: string) {
+  const m = /^\/v1\/stores\/[^/?]+\/?([^?]*)/.exec(path);
+  return !m || ACCOUNT.test(m[1] ?? "");
+}
 export function requestDataMode(path: string): DataMode {
   const storeId = /^\/v1\/stores\/([^/?]+)/.exec(path)?.[1];
-  // Findings and ads follow the demo data source too: the server answers them from simulated data.
-  if (storeId && typeof window !== "undefined" && supportsDemoRead(path) && isDemoSource(storeId)) return "demo";
-  return dataMode(storeId);
-}
-export function supportsDemoRead(path: string) {
-  // The same list as the server's (backend demo.middleware.ts): anything else describes the real account and has no demo answer.
-  return /^\/v1\/stores\/[^/]+\/(?:(?:analytics|intelligence|commerce|findings|ads|inventory|business-performance|delivery|shipments|costs|regions|customers|advisor|orders)(?:\/|\?|$)|pixel\/(?:analytics|attribution|sessions|journeys)(?:\/|\?|$)|integrations\/(?:bosta\/status|payment-gateways)\/?(?:\?|$)|report-schedules\/emails(?:\/preview)?\/?(?:\?|$)|integrations\/shopify\/(?:summary|products|inventory|orders|locations)(?:\/|\?|$))/.test(path);
+  if (!storeId || isAccountPath(path)) return "live";
+  return isDemoSource(storeId) ? "demo" : dataMode(storeId);
 }

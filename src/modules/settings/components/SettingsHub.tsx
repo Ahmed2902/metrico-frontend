@@ -92,7 +92,7 @@ export function DemoTabs({ tab, embedded = false }: { tab: Exclude<TabId, "gener
     );
   }
   // Costs are the store's own: overrides, custom costs, payment-fee rules, fixed costs and one-off expenses, saved through the cost endpoints.
-  if (tab === "costs" && source === "live" && store?.id) {
+  if (tab === "costs" && store?.id) {
     return (
       <div className="mx-stack" data-testid="settings-costs">
         {embedded ? null : <div className="mx-row"><ScenarioSwitch live /></div>}
