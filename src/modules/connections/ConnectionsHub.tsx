@@ -1,5 +1,6 @@
 "use client";
 
+import { SampleBostaFees } from "@/modules/couriers/BostaFees";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -172,6 +173,7 @@ export function ConnectionsHub({ oauthReturn, endpoint, requestId }: { oauthRetu
         <TabNav tab="sources" />
         <p className="mx-note" role="status" data-testid="connections-demo-note" style={{ margin: 0 }}>You are looking at demo data, so your real connections are not shown and cannot be changed. Choose Real data in the header to connect or change a source.</p>
         <SourceStatus />
+        {store?.id ? <SampleBostaFees key={store.id} storeId={store.id} /> : null}
       </div>
     );
   }

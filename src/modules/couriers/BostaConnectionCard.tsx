@@ -9,6 +9,7 @@ import { useApiResource } from "@/shared/hooks/useApiResource";
 import { ApiRequestError } from "@/shared/lib/api-core";
 import { relativeTime } from "@/shared/lib/format";
 import { formatStoreDate } from "@/shared/lib/store-time";
+import { BostaFees } from "./BostaFees";
 import { connectBosta, disconnectBosta, getBostaStatus, rotateBostaWebhook, startBostaHistoryImport, syncBosta, type BostaSyncResult, type BostaWebhookSecret } from "./bosta.api";
 import { DEFAULT_MONTHS, MONTH_CHOICES, describeImport } from "./bosta-history.model";
 
@@ -205,6 +206,8 @@ export function BostaConnectionCard() {
               ) : <p className="mx-note">Only a store owner or admin can connect Bosta.</p>}
             </>
           ) : null}
+
+          {connected ? <BostaFees storeId={storeId} demo={false} canEdit={canManage} fees={s.fees} saved={() => status.reload()} /> : null}
 
           {connected ? (
             <>

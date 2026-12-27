@@ -25,15 +25,23 @@ export type BostaStatus = {
   webhook: BostaWebhook | null;
   /** Null until an import has started. Absent on a server that does not have it yet. */
   historyImport?: BostaHistoryImport | null;
+  /** What the merchant said about Bosta's fees, and how many finished parcels have one. Absent on an older server. */
+  fees?: BostaFees;
 };
+export type BostaFeeSettings = { vat: "NONE" | "INSIDE" | "ON_TOP" | null; vatPercent: number | null; codFeeIncluded: boolean | null; currencyCode: string | null };
+export type BostaFees = BostaFeeSettings & { /** The currency in use. Null: it has to be said. */ currency: string | null; currencies: string[]; finishedParcels: number; withFee: number; withoutFee: number };
 
 export type BostaConnectResult = { connected: boolean; status: BostaStatusValue; verification: "VERIFIED" | "UNVERIFIED"; webhook: BostaWebhookSecret };
 export type BostaSyncResult = { checked: number; updated: number; unchanged: number; failed: number; stopped?: boolean };
 
 const base = (storeId: string) => `/v1/stores/${storeId}/integrations/bosta`;
 
-export function getBostaStatus(storeId: string) {
-  return api<BostaStatus>(`${base(storeId)}/status`);
+export function getBostaStatus(storeId: string, demo = false) {
+  return api<BostaStatus>(`${base(storeId)}/status`, {}, demo ? { serverDemo: true } : {});
+}
+
+export function saveBostaFees(storeId: string, body: BostaFeeSettings) {
+  return api<BostaStatus>(`${base(storeId)}/fees`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 }
 
 /** The key travels only in the request body. It is never put in a URL, storage or a log. */

@@ -8,7 +8,7 @@ import { MonthPicker } from "@/modules/expenses/components/MonthPicker";
 import { monthName } from "@/modules/expenses/expenses.model";
 import { closedDay, decimalsOf } from "@/modules/profit-and-loss/profit-and-loss.model";
 import { can } from "@/modules/team/roles";
-import { addVatInvoice, getVat, getVatMonths, removeVatInvoice, sayExpenseVat, sayPurchaseVat, type PaidGroup, type PaidItem, type VatMonth } from "./vat.api";
+import { addVatInvoice, getVat, getVatMonths, removeVatInvoice, sayExpenseVat, sayPurchaseVat, setGetsVatBack, type PaidGroup, type PaidItem, type VatMonth } from "./vat.api";
 import { collectedWhy, count, differenceWhy, figure, itemDate, itemName, money, monthDecimals, notSeenText, paidWhy, percent, saidText, typed } from "./vat.model";
 import "./vat.css";
 
@@ -115,6 +115,22 @@ function AddInvoice({ ctx, maxDay }: { ctx: Ctx; maxDay: string | undefined }) {
   );
 }
 
+const ANSWERS: [string, boolean | null][] = [["Yes", true], ["No", false], ["Not sure", null]];
+/** One question that changes how courier and payment company fees count in profit. */
+function GetsVatBack({ ctx, value }: { ctx: Ctx; value: boolean | null }) {
+  const save = useSaving(ctx.saved), id = useId();
+  return (
+    <Card title="Does your business get back the VAT it pays?" money>
+      <div data-testid="vat-back">
+        <div className="mx-segmented" role="group" aria-labelledby={id}>{ANSWERS.map(([label, answer]) => <button key={label} type="button" aria-pressed={value === answer} disabled={Boolean(ctx.locked) || save.busy} onClick={() => void save.run(() => setGetsVatBack(ctx.storeId, answer))}>{label}</button>)}</div>
+        <p className="mx-note" id={id}>If yes, courier and payment company fees count in profit without their VAT.</p>
+        {ctx.locked ? <p className="mx-note">{ctx.locked}</p> : null}
+        {save.error ? <p role="alert" className="mx-note">{save.error}</p> : null}
+      </div>
+    </Card>
+  );
+}
+
 function ByRate({ ctx, d }: { ctx: Ctx; d: VatMonth }) {
   const r = d.collected.byRate, m = (n: number | null) => money(n, ctx.currency, ctx.decimals);
   if (!r) return <p className="mx-note">There are too many orders this month to split per rate. The total above does not need the split.</p>;
@@ -159,6 +175,7 @@ function MonthView({ ctx, d }: { ctx: Ctx; d: VatMonth }) {
           {ctx.locked && items ? <p className="mx-note">{ctx.locked}</p> : null}
         </div>
       </Card>
+      {d.getsVatBack === undefined ? null : <GetsVatBack ctx={ctx} value={d.getsVatBack} />}
       <Card title="Add VAT from another invoice" money>
         <p className="mx-note">{notSeenText(d.paid.notIncluded)}</p>
         <AddInvoice ctx={ctx} maxDay={today} />

@@ -13,7 +13,7 @@ export type VatMonth = {
   month: string; currency: string; timezone: string; firstMonth: string; currentMonth: string; range: { from: string; to: string }; complete: boolean;
   collected: Collected & { /** Null: too many orders to split. */ byRate: ByRate | null };
   paid: Paid & { expenses: PaidGroup; purchases: PaidGroup; invoices: PaidGroup; notIncluded: string[] };
-  difference: number | null; closing: null | { closedAt: string; collected: number | null; changed: boolean };
+  difference: number | null; /** Whether the business gets back the VAT it pays. Null: not sure. Absent on an older server. */ getsVatBack?: boolean | null; closing: null | { closedAt: string; collected: number | null; changed: boolean };
 };
 export type VatMonths = { currency: string; firstMonth: string; currentMonth: string; months: { month: string; complete: boolean; collected: Figure; paid: Figure; difference: number | null }[]; total: { collected: Figure; paid: Figure; difference: number | null } };
 
@@ -27,5 +27,6 @@ export const getVatMonths = (storeId: string, from: string | null, to: string | 
 };
 export const sayExpenseVat = (storeId: string, id: string, vatPercent: number | null, vatOnTop?: boolean) => api<unknown>(`/v1/stores/${storeId}/costs/expenses/${encodeURIComponent(id)}`, send("PATCH", { vatPercent, ...(vatOnTop === undefined ? {} : { vatOnTop }) }));
 export const sayPurchaseVat = (storeId: string, id: string, vatAmount: number | null) => api<unknown>(`/v1/stores/${storeId}/inventory/purchases/${encodeURIComponent(id)}/vat`, send("PUT", { vatAmount }));
+export const setGetsVatBack = (storeId: string, getsVatBack: boolean | null) => api<unknown>(`${base(storeId)}/gets-vat-back`, send("PUT", { getsVatBack }));
 export const addVatInvoice = (storeId: string, body: { clientRequestId: string; date: string; name: string; vatAmount: number }) => api<unknown>(`${base(storeId)}/invoices`, send("POST", body));
 export const removeVatInvoice = (storeId: string, id: string) => api<unknown>(`${base(storeId)}/invoices/${encodeURIComponent(id)}`, { method: "DELETE" });
