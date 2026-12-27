@@ -93,7 +93,7 @@ const PRODUCTS_INVENTORY = "/app/business?tab=products&view=inventory";
 export function findingLinks(f: { ruleId: string; subject: { type: string; id: string | null }; confidence: { limitations: { code: string }[] } }): FindingLink[] {
   const out: FindingLink[] = [];
   const rule = f.ruleId.toLowerCase();
-  if ((rule.includes("stockout_before_restock") || rule.includes("reorder_now")) && f.subject.type === "VARIANT" && f.subject.id) out.push({ label: "Open the forecast", href: `${PRODUCTS_INVENTORY}&forecast=${encodeURIComponent(f.subject.id)}` });
+  if ((rule.includes("stockout_before_restock") || rule.includes("reorder_now") || rule.includes("inventory_sold_out")) && f.subject.type === "VARIANT" && f.subject.id) out.push({ label: "Open the forecast", href: `${PRODUCTS_INVENTORY}&forecast=${encodeURIComponent(f.subject.id)}` });
   if (f.confidence.limitations.some((l) => l.code === "LEAD_TIME_NOT_CONFIRMED")) out.push({ label: "Set the days for stock to arrive", href: "/app/business?tab=products#lead-times" });
   if (rule.includes("ads_on_low_stock")) out.push({ label: "See Product × Ads", href: "/app/business?tab=products&view=ads" });
   if (rule.includes("customers_campaign_low_retention")) out.push({ label: "Open campaigns", href: "/app/ads?tab=campaigns" });
