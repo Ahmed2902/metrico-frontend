@@ -408,3 +408,17 @@ test("on a public link the actions have no way into the app", async ({ page }) =
   await expect(page.getByTestId("review-actions").getByRole("link")).toHaveCount(0);
   await expect(page.getByTestId("review-unavailable-profit")).toContainText("Costs could not be read.");
 });
+
+test("a public review writes the currency the report carries, and never guesses one", async ({ page }) => {
+  const shared: Record<string, unknown> = { ...okReview, profit: reviewProfit() };
+  delete shared.decisions;
+  let review = shared;
+  await publicPage(page, () => ({ json: publicReport({ report: { ...publicReport().report, title: "Weekly review", type: "WEEKLY_REVIEW" }, content: { review } }) }));
+  await expect(page.getByTestId("review-profit-netProfit")).toContainText("3,100");
+  await expect(page.getByTestId("review-page")).not.toContainText("EGP");
+  await expect(page.getByTestId("review-no-currency")).toHaveText("Amounts are in the store's own currency.");
+  review = { ...shared, currency: "USD" };
+  await page.reload();
+  await expect(page.getByTestId("review-profit-netProfit")).toContainText("USD 3,100");
+  await expect(page.getByTestId("review-no-currency")).toHaveCount(0);
+});

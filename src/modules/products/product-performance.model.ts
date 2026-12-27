@@ -1,5 +1,6 @@
 import { guardMoney } from "@/shared/lib/money-access";
 import type { ProductPerformance, ProductPerformanceRow } from "./product-performance.api";
+import type { ProductDelivery } from "./product-delivery.model";
 import { knownPartText, reasonText } from "./unknown-reason";
 
 /* Words and numbers for the Products > Performance tab. Pure functions. Unknown is never 0, a partial sum is "At least", and amounts in more than one
@@ -19,7 +20,7 @@ export function amountText(a: Amount, currency: string): string {
 
 export type PerformanceRow = {
   key: string; productId: string | null; title: string; linked: boolean;
-  unitsSold: number; unitsRefunded: number; netUnits: number;
+  unitsSold: number; unitsRefunded: number; netUnits: number; delivery?: ProductDelivery | null;
   revenue: Amount; cogs: Amount; contribution: Amount; mixedCurrencies: boolean;
   /** The row's own currency when the server says it; the caller falls back to the store's. */
   currency: string | null;
@@ -43,7 +44,7 @@ export function rowOf(p: ProductPerformanceRow, index: number): PerformanceRow {
   const contribution: Amount = revenue.kind === "known" && cogs.kind === "known" && !p.mixedCurrencies ? { kind: "known", value: Math.round((revenue.value - cogs.value) * 100) / 100 } : { kind: "unknown" };
   return {
     key: p.productId ?? `line-${index}-${p.title}`, productId: p.productId, title: p.productId ? p.title : p.title || "A product no longer in the catalogue", linked: p.productId !== null,
-    unitsSold: p.unitsSold, unitsRefunded: p.unitsRefunded, netUnits: Math.max(0, p.unitsSold - p.unitsRefunded),
+    unitsSold: p.unitsSold, unitsRefunded: p.unitsRefunded, netUnits: p.delivery ? p.delivery.countedUnits : Math.max(0, p.unitsSold - p.unitsRefunded), delivery: p.delivery,
     currency: p.currency ?? null,
     revenue: p.mixedCurrencies ? { kind: "unknown" } : revenue, cogs: p.mixedCurrencies ? { kind: "unknown" } : cogs, contribution, mixedCurrencies: p.mixedCurrencies,
     returnRate: p.unitsSold > 0 ? p.unitsRefunded / p.unitsSold : null,

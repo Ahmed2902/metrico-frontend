@@ -11,6 +11,8 @@ function track(page: Page) {
   page.on("request", (r) => {
     const u = new URL(r.url());
     if (!u.pathname.includes("/v1/stores/")) return;
+    // A read that asks the server for its demo store is not a real one.
+    if (r.headers()["x-metrico-data-mode"] === "demo") return;
     (["GET", "HEAD"].includes(r.method()) ? reads : writes).push(`${r.method()} ${u.pathname}`);
   });
   return { reads, writes };

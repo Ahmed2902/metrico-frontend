@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Badge } from "@/shared/design-system";
 import { MoneyGate } from "@/shared/components/MoneyGate";
 import { displayCurrency, egp } from "@/shared/lib/display-currency";
+import { guardMoney, moneyAllowed } from "@/shared/lib/money-access";
 import "./review-sections.css";
 
 /* The daily brief, weekly review and monthly review (backend review section): one page of sections, each either its data or {unavailable: reason}. Nothing is recalculated here.
@@ -19,7 +20,7 @@ type DeliveryPart = { state: string; reason?: string | null; [k: string]: unknow
 export type ReviewLine = { key: string; label: string; value: number | null; previous: number | null; changePct: number | null; goodWhen: "UP" | "DOWN" };
 export type ReviewProfit = { comparedWith: { from: string; to: string }; lines: ReviewLine[]; netProfit: ReviewLine; marginPct: number | null; notes: string[] };
 export type ReviewAction = { findingId: string; title: string; subject: string | null; action: string; why: string; atStake: { amount: number; currency: string; days: number | null } | null };
-export type ReviewContent = { /** Both are missing on reports saved before they existed. */ profit?: ReviewProfit | Unavailable; actions?: ReviewAction[] | Unavailable; /** Plain lines on what moved the numbers (backend). */ why?: string[]; headline?: Metric[] | Unavailable; topProducts?: Product[] | Unavailable; watchlist?: Watch[] | Unavailable; goals?: Goals | Unavailable; decisions?: Decisions | Unavailable; delivery?: DeliveryPart };
+export type ReviewContent = { /** The currency of every amount. Absent on a server that does not send it. */ currency?: string | null; /** Both are missing on reports saved before they existed. */ profit?: ReviewProfit | Unavailable; actions?: ReviewAction[] | Unavailable; /** Plain lines on what moved the numbers (backend). */ why?: string[]; headline?: Metric[] | Unavailable; topProducts?: Product[] | Unavailable; watchlist?: Watch[] | Unavailable; goals?: Goals | Unavailable; decisions?: Decisions | Unavailable; delivery?: DeliveryPart };
 
 export const hasReview = (content: unknown): content is { review: ReviewContent } => !!content && typeof content === "object" && typeof (content as { review?: unknown }).review === "object" && (content as { review?: unknown }).review !== null;
 
@@ -31,7 +32,16 @@ const ISSUE_TEXT: Record<Watch["issue"], { text: string; tone: "danger" | "warni
   STALLED: { text: "Stalled", tone: "neutral" }, LOSING_MONEY: { text: "Losing money", tone: "danger" },
 };
 
-const amount = (n: number, unit: Metric["unit"]) => (unit === "MONEY" ? egp(n) : unit === "RATIO" ? `${n.toFixed(2)}x` : Math.round(n).toLocaleString("en-US"));
+type Money = (n: number) => string;
+const plain = guardMoney((n: number) => Math.round(n).toLocaleString("en-US"));
+/** How the review's amounts are written. In the app that is the store's currency. A public page has no store to ask, so only a currency the report itself carries is written: without one
+    the number stands alone and the page says so. It is never guessed. */
+function moneyOf(review: ReviewContent, inApp: boolean): { money: Money; code: string | null } {
+  if (inApp) return { money: egp, code: displayCurrency() };
+  const code = review.currency ?? (Array.isArray(review.actions) ? review.actions.find((a) => a.atStake)?.atStake?.currency : null) ?? null;
+  return { money: code ? (n) => (moneyAllowed() ? `${code} ${plain(n)}` : plain(n)) : plain, code };
+}
+const amount = (n: number, unit: Metric["unit"], egp: Money) => (unit === "MONEY" ? egp(n) : unit === "RATIO" ? `${n.toFixed(2)}x` : Math.round(n).toLocaleString("en-US"));
 /** Green when the change is the good way, red when it is the bad way, neutral when it is not good or bad (or the direction is not known). */
 export function changeTone(goodWhen: Metric["goodWhen"], changePct: number | null): "good" | "bad" | "flat" {
   if (changePct === null || changePct === 0 || goodWhen === "NONE") return "flat";
@@ -70,7 +80,7 @@ function Actions({ actions, links }: { actions: ReviewAction[] | Unavailable; li
   );
 }
 
-function Profit({ profit }: { profit: ReviewProfit | Unavailable }) {
+function Profit({ profit, money }: { profit: ReviewProfit | Unavailable; money: Money }) {
   const missing = isUnavailable(profit) ? [] : profit.lines.filter((l) => l.value === null).map((l) => l.label.replace(/^Less /, "").toLowerCase());
   return (
     <section aria-label="What you kept" data-testid="review-profit">
@@ -78,7 +88,7 @@ function Profit({ profit }: { profit: ReviewProfit | Unavailable }) {
       {isUnavailable(profit) ? <Missing name="profit" why={profit.unavailable} /> : (
         <>
           <ul className="mx-review-profit" aria-label={`What you kept, compared with ${profit.comparedWith.from} to ${profit.comparedWith.to}`}>
-            {[...profit.lines, profit.netProfit].map((l) => <li key={l.key} data-net={l === profit.netProfit || undefined} data-testid={`review-profit-${l.key}`}><span>{l.label}</span><span>{l.value === null ? unknown() : egp(l.value)}</span><Change line={l} /></li>)}
+            {[...profit.lines, profit.netProfit].map((l) => <li key={l.key} data-net={l === profit.netProfit || undefined} data-testid={`review-profit-${l.key}`}><span>{l.label}</span><span>{l.value === null ? unknown() : money(l.value)}</span><Change line={l} /></li>)}
           </ul>
           {profit.netProfit.value === null ? <p className="mx-note" data-testid="review-profit-missing">{missing.length ? `Net profit is Unknown because some of these are not complete: ${missing.join(", ")}.` : "Net profit is Unknown because some costs are not complete."}</p> : null}
           {profit.marginPct !== null ? <p className="mx-note">You kept {profit.marginPct}% of net sales.</p> : null}
@@ -91,13 +101,14 @@ function Profit({ profit }: { profit: ReviewProfit | Unavailable }) {
 }
 
 export function ReviewSections({ review, links = true }: { review: ReviewContent; /** Off on a public link: no paths into the app. */ links?: boolean }) {
-  const headline = review.headline, top = review.topProducts, watch = review.watchlist, goals = review.goals, decisions = review.decisions, delivery = review.delivery;
+  const headline = review.headline, top = review.topProducts, watch = review.watchlist, goals = review.goals, decisions = review.decisions, delivery = review.delivery, { money, code } = moneyOf(review, links);
   // With something to do above and no product to look at, an empty list says nothing.
   const hideWatch = Array.isArray(watch) && watch.length === 0 && Array.isArray(review.actions) && review.actions.length > 0;
   return (
     <div className="mx-stack" data-testid="review-page">
+      {code ? null : <p className="mx-note" style={{ margin: 0 }} data-testid="review-no-currency">Amounts are in the store&apos;s own currency.</p>}
       {review.actions ? <Actions actions={review.actions} links={links} /> : null}
-      {review.profit ? <MoneyGate title="What you kept" what="Sales, costs and net profit of the period."><Profit profit={review.profit} /></MoneyGate> : null}
+      {review.profit ? <MoneyGate title="What you kept" what="Sales, costs and net profit of the period."><Profit profit={review.profit} money={money} /></MoneyGate> : null}
       <MoneyGate title="This review" what="Sales, ad spend, profit and the products behind them.">
         <section aria-label="Headline numbers" data-testid="review-headline">
           <h3 className="mx-section-title">Headline numbers</h3>
@@ -108,11 +119,11 @@ export function ReviewSections({ review, links = true }: { review: ReviewContent
                 return (
                   <div key={m.key} className="mx-metric" data-testid={`review-metric-${m.key}`}>
                     <span className="mx-metric-label">{m.label}</span>
-                    <strong className="mx-metric-value">{m.value === null ? unknown() : amount(m.value, m.unit)}</strong>
+                    <strong className="mx-metric-value">{m.value === null ? unknown() : amount(m.value, m.unit, money)}</strong>
                     <span className="mx-note" data-testid={`review-change-${m.key}`} data-tone={tone} style={{ color: tone === "good" ? "var(--mx-success)" : tone === "bad" ? "var(--mx-danger)" : undefined }}>
                       {m.changePct === null ? "No comparison" : `${pctText(m.changePct)} vs the period before`}
                     </span>
-                    {m.previous !== null ? <span className="mx-note">Before: {amount(m.previous, m.unit)}</span> : null}
+                    {m.previous !== null ? <span className="mx-note">Before: {amount(m.previous, m.unit, money)}</span> : null}
                   </div>
                 );
               })}
@@ -140,7 +151,7 @@ export function ReviewSections({ review, links = true }: { review: ReviewContent
                       <tr key={`${p.title}-${i}`}>
                         <th scope="row">{p.title ?? "A product"}</th>
                         <td data-align="end">{p.unitsSold === null ? unknown() : p.unitsSold}</td>
-                        <td data-align="end">{p.netRevenue === null ? unknown() : egp(p.netRevenue)}</td>
+                        <td data-align="end">{p.netRevenue === null ? unknown() : money(p.netRevenue)}</td>
                         <td data-align="end">{p.marginPct === null ? unknown() : `${p.marginPct}%`}</td>
                         <td data-align="end">{p.changePct === null ? <span className="mx-note">—</span> : pctText(p.changePct)}</td>
                       </tr>
@@ -168,7 +179,7 @@ export function ReviewSections({ review, links = true }: { review: ReviewContent
         {!goals || isUnavailable(goals) ? <Missing name="goals" why={goals && isUnavailable(goals) ? goals.unavailable : null} /> : (
           <ul className="mx-plain">
             <li>Target ROAS: {goals.targetRoas === null ? <span className="mx-note">Not set. Set one in Brain.</span> : <>{goals.targetRoas.toFixed(2)}x, now {goals.roas === null ? unknown() : `${goals.roas.toFixed(2)}x`}{goals.roasMet === null ? "" : goals.roasMet ? " (met)" : " (not met)"}</>}</li>
-            <li>Monthly revenue target: {goals.monthlyRevenueTarget === null ? <span className="mx-note">Not set. Set one in Brain.</span> : <MoneyGate title="Monthly target" what="Revenue against the target."><>{`${displayCurrency()} ${Math.round(goals.monthlyRevenueTarget).toLocaleString("en-US")}`}{goals.revenueShareOfMonthlyTargetPct !== null ? `, ${goals.revenueShareOfMonthlyTargetPct}% reached` : ""}</></MoneyGate>}</li>
+            <li>Monthly revenue target: {goals.monthlyRevenueTarget === null ? <span className="mx-note">Not set. Set one in Brain.</span> : <MoneyGate title="Monthly target" what="Revenue against the target."><>{money(goals.monthlyRevenueTarget)}{goals.revenueShareOfMonthlyTargetPct !== null ? `, ${goals.revenueShareOfMonthlyTargetPct}% reached` : ""}</></MoneyGate>}</li>
             {goals.revenueTargetNote ? <li className="mx-note">{goals.revenueTargetNote}</li> : null}
           </ul>
         )}

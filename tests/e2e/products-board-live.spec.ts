@@ -222,3 +222,36 @@ test("each unknown sales figure says its reason, only a missing cost asks for a 
   await page.reload();
   await expect(net).toContainText("USD 98,765");
 });
+
+/* ---- with a courier: money of delivered orders ---- */
+const PID = "11111111-1111-4111-8111-111111111111";
+const delivered = () => ({
+  ...listFor(null), revenueBasis: "DELIVERED",
+  totals: { netProductRevenue: 9200, reason: null, unknownRevenueLines: 0, recalculating: false, current: { delivery: { countedUnits: 36, waitingUnits: 9, notDeliveredUnits: 3 } } },
+  items: [
+    item(PID, "Linen shirt", ["SELLING"], { current: metrics({ delivery: { countedUnits: 14, waitingUnits: 4, notDeliveredUnits: 2 } }) }),
+    item("p2", "Canvas tote", ["SELLING"], { current: metrics({ soldUnits: 5, netUnits: 0, netProductRevenue: 0, cogs: 0, contributionBeforeAds: 0, marginPct: null, delivery: { countedUnits: 0, waitingUnits: 5, notDeliveredUnits: 0 } }), breakEvenRoas: { value: null, reason: "NO_REVENUE" } }),
+  ],
+});
+
+test("with a courier the list says once that money counts delivered orders, and shows what is on its way beside the units", async ({ page }) => {
+  const { explorer } = await open(page, { [`GET ${scope}/analytics/products/leaderboard`]: { json: delivered() } });
+  await expect(explorer.getByTestId("delivered-note")).toHaveCount(1);
+  await expect(explorer.getByTestId("delivered-note")).toContainText("those of delivered orders only");
+  const shirt = explorer.getByRole("row", { name: /Linen shirt/ }), tote = explorer.getByRole("row", { name: /Canvas tote/ });
+  await expect(shirt.getByTestId("delivery-units")).toHaveText("4 on their way2 not delivered");
+  await expect(shirt.getByRole("cell").nth(1)).toContainText("20");
+  // Ordered, not delivered yet: there is no margin to work out, which is not a missing cost.
+  await expect(tote.getByTestId("delivery-units")).toHaveText("5 on their way");
+  await expect(tote).not.toContainText("Unknown");
+  await expect(page.getByTestId("products-net-sales")).toContainText("Delivered orders only");
+  await expect(page.getByTestId("products-net-sales")).toContainText("Units: 9 on their way · 3 not delivered");
+});
+
+test("without a courier nothing is said about delivery", async ({ page }) => {
+  const { explorer } = await open(page);
+  await expect(explorer.getByRole("row", { name: /Linen shirt/ })).toBeVisible();
+  await expect(page.getByTestId("delivered-note")).toHaveCount(0);
+  await expect(page.getByTestId("delivery-units")).toHaveCount(0);
+  await expect(page.getByTestId("products-net-sales")).not.toContainText("Delivered orders only");
+});

@@ -1,4 +1,5 @@
 import { api } from "@/shared/lib/api";
+import type { RevenueBasis } from "./product-delivery.model";
 import type { LeaderboardMetrics, LeaderboardTotals } from "./demo-products.api";
 
 /* The Products list on real data (backend AHM-310 and AHM-309): GET /analytics/products/leaderboard with a filter, and GET /customers/discounts. A figure the server cannot
@@ -19,6 +20,8 @@ export type ProductListItem = {
 };
 export type ProductList = {
   currency: string;
+  /** "DELIVERED" with a courier; absent without one. */
+  revenueBasis?: RevenueBasis;
   ranking: { sort: string; filter: ProductFilterKey; chips: Record<ProductFilterKey, number>; storeReturnRate: number | null; windowActiveProducts: number };
   totals?: LeaderboardTotals;
   items: ProductListItem[];

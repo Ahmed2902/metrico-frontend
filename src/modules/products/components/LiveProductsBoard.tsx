@@ -7,6 +7,8 @@ import { CompareBars, FilterChips, MetricCard, TabbedCard, type Metric } from "@
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
 import { getDiscounts, getProductList, type DiscountSummary, type ProductAdvice, type ProductFilterKey, type ProductList, type ProductListItem, type ProductSortKey } from "../products-list.api";
+import { DeliveredNote, DeliveryUnits } from "./DeliveredBasis";
+import { NOTHING_DELIVERED, nothingDelivered } from "../product-delivery.model";
 import { UnknownBreakEven, UnknownFigure } from "./UnknownFigure";
 
 const CHIPS: { id: ProductFilterKey | "NEXT_STEP"; label: string }[] = [{ id: "ALL", label: "All" }, { id: "SELLING", label: "Selling" }, { id: "STALLED", label: "Stalled" }, { id: "LOW_STOCK", label: "Low or out of stock" }, { id: "HIGH_RETURN_RATE", label: "High return rate" }, { id: "NEXT_STEP", label: "Has a next step" }];
@@ -56,18 +58,18 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
   const unknown = (why?: string) => <span className="mx-unknown" data-value-state="unknown" title={why}>Unknown</span>;
   const columns: Column<ProductListItem>[] = [
     { key: "t", header: "Product", render: (i) => <button type="button" className="mx-link-button" aria-label={`Open ${i.product.title}`} onClick={() => onOpen(i.product.id)}><ProductCell productId={i.product.id} title={i.product.title} src={i.product.imageUrl ?? null} /></button> },
-    { key: "u", header: "Units", align: "end", render: (i) => n0(i.current.soldUnits) },
+    { key: "u", header: "Units", align: "end", render: (i) => <>{n0(i.current.soldUnits)}<DeliveryUnits delivery={i.current.delivery} /></> },
     { key: "n", header: "Net revenue", align: "end", render: (i) => (i.current.netProductRevenue === null ? <UnknownFigure {...whyOf(i, "netProductRevenue")} /> : money(i.current.netProductRevenue)) },
     { key: "c", header: "COGS", align: "end", render: (i) => (i.current.cogs === null ? <UnknownFigure {...whyOf(i, "cogs")} note={false} fallback={NEEDS_COST} /> : money(i.current.cogs)) },
     { key: "rf", header: "Returns", align: "end", render: (i) => (i.current.refunds === null ? <UnknownFigure {...whyOf(i, "refunds")} note={false} /> : i.current.refunds === 0 ? <span className="mx-note">—</span> : money(i.current.refunds)) },
     { key: "k", header: "Profit", align: "end", render: (i) => (i.current.contributionBeforeAds === null ? <UnknownFigure {...whyOf(i, "contributionBeforeAds")} note={i.current.netProductRevenue !== null} fallback={NEEDS_COST} addCost /> : money(i.current.contributionBeforeAds)) },
-    { key: "m", header: "Margin", align: "end", render: (i) => (i.current.marginPct === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : <UnknownFigure {...whyOf(i, "marginPct")} note={false} />) : pct1(i.current.marginPct)) },
+    { key: "m", header: "Margin", align: "end", render: (i) => (i.current.marginPct === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : nothingDelivered(i.current.delivery) ? dash(NOTHING_DELIVERED) : <UnknownFigure {...whyOf(i, "marginPct")} note={false} />) : pct1(i.current.marginPct)) },
     { key: "s", header: "Status", render: (i) => { const s = statusOf(i.tags); return <span className="mx-status" data-status={s.tone}><StatusDot tone={s.tone} /> {s.text}</span>; } },
     { key: "x", header: "Next step", render: (i) => (i.advice ? <span data-testid={`next-step-${i.product.id}`} data-advice={i.advice}>{ADVICE_TEXT[i.advice]}</span> : <span className="mx-note">—</span>) },
     ...([
       { key: "r", header: "Return rate", align: "end" as const, render: (i: ProductListItem) => (i.returnRate.value === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : unknown("Nothing sold")) : <span data-testid={`return-rate-${i.product.id}`}>{pct1(i.returnRate.value)}</span>) },
-      { key: "b", header: "B/E ROAS", align: "end" as const, render: (i: ProductListItem) => (i.breakEvenRoas.value === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : <UnknownBreakEven reason={i.breakEvenRoas.reason} />) : <span data-testid={`break-even-${i.product.id}`}>{i.breakEvenRoas.value.toFixed(2)}x</span>) },
-      { key: "st", header: "Stock now", align: "end" as const, render: (i: ProductListItem) => (i.stock.available === null ? unknown(i.stock.reason ?? undefined) : <span>{n0(i.stock.available)}{i.stock.daysOfCover !== null ? <span className="mx-note"> · {n0(i.stock.daysOfCover)} days</span> : null}</span>) },
+      { key: "b", header: "B/E ROAS", align: "end" as const, render: (i: ProductListItem) => (i.breakEvenRoas.value === null ? (isNoSales(i.tags) ? dash(NO_SALES_WHY) : nothingDelivered(i.current.delivery) ? dash(NOTHING_DELIVERED) : <UnknownBreakEven reason={i.breakEvenRoas.reason} />) : <span data-testid={`break-even-${i.product.id}`}>{i.breakEvenRoas.value.toFixed(2)}x</span>) },
+      { key: "st", header: "Stock now", align: "end" as const, render: (i: ProductListItem) => (i.stock.available === null ? unknown(i.stock.reason ?? undefined) : <span>{n0(i.stock.available)}{i.stock.daysOfCover !== null ? <span className="mx-note"> · {n0(i.stock.daysOfCover)} {n0(i.stock.daysOfCover) === "1" ? "day" : "days"}</span> : null}</span>) },
     ]),
   ];
   return (
@@ -81,6 +83,7 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
             <input type="search" aria-label="Search products" placeholder="Search products" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <FilterChips ariaLabel="Product filters" value={chip} onChange={(id) => setChip(id as ProductFilterKey | "NEXT_STEP")} chips={CHIPS.map((c) => ({ id: c.id, label: c.label, count: c.id === "NEXT_STEP" ? null : c.id === "ALL" && data.ranking.chips.ALL !== undefined ? data.ranking.chips.ALL : data.ranking.chips[c.id] ?? null }))} />
+          <DeliveredNote basis={data.revenueBasis} />
           <Card title="Product explorer" padded={false}>
             <DataTable caption="Product explorer" rows={rows} rowKey={(i) => i.product.id} columns={columns} empty={<EmptyState title="No products match" description="Try another filter or search." />} />
           </Card>

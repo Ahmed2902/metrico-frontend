@@ -11,6 +11,7 @@ import type { UnifiedProductAdsItem } from "@/modules/analytics/unified-analytic
 import { getAdsProductSales, type AdsProductSales } from "@/modules/ads/ads-read.api";
 import { getProductList, type ProductList } from "../products-list.api";
 import { fixedByCost, reasonText } from "../unknown-reason";
+import { deliveryText } from "../product-delivery.model";
 import { AdStockRow } from "./AdStockRow";
 import "./products-board.css";
 
@@ -92,6 +93,7 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
       <div className="mx-card mx-prod-sales" data-testid="products-net-sales">
         <MetricCard icon={<LineIcon name="bag" />} label="Net sales from products" metric={metric(net, net)} format={fmt} money comparison={false} unknownReason={reasonText(data.totals?.reason, data.totals?.unknownRevenueLines) ?? undefined} />
         {judged.length || !items.length ? <CoverageBar coverage={{ known: withCost, total: judged.length }} noun="products have a cost" /> : null}
+        {data.revenueBasis === "DELIVERED" ? <p className="mx-note" style={{ margin: 0 }}>Delivered orders only.{deliveryText(data.totals?.current?.delivery) ? ` Units: ${deliveryText(data.totals?.current?.delivery)}` : ""}</p> : null}
       </div>
       <Card title="Top products" money>
         <div data-testid="products-top">

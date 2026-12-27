@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, Card, DataTable, EmptyState, ProductCell, type Column } from "@/shared/design-system";
 import { MARGIN_DEFINITION, MARGIN_SORTS, SORT_LABEL, arrange, marginOf, marginText, type MarginFilter, type MarginSort } from "../product-margin.model";
+import { NOTHING_DELIVERED, nothingDelivered } from "../product-delivery.model";
 import { amountText, contributionReason, returnRateText, type Amount, type PerformanceRow } from "../product-performance.model";
+import { DeliveredNote, DeliveryUnits } from "./DeliveredBasis";
 import { reasonText } from "../unknown-reason";
 
 const SET_COST_HREF = "/app/settings?tab=costs";
@@ -17,7 +19,7 @@ export function Figure({ amount, currency, addCost }: { amount: Amount; currency
 function whyMargin(r: PerformanceRow) {
   const reason = contributionReason(r);
   if (reason === "MISSING_COST") return <>Some units have no cost. <Link className="mx-card-link" href={SET_COST_HREF}>Add the product cost</Link></>;
-  return reasonText(reason, r.unknownRevenueLines) ?? "No revenue in this range.";
+  return reasonText(reason, r.unknownRevenueLines) ?? (nothingDelivered(r.delivery) ? `${NOTHING_DELIVERED}.` : "No revenue in this range.");
 }
 
 /* The product list with a margin column: sort by contribution, margin, revenue or units, filter to margin known, unknown or under a percent, a lowest-margin
@@ -29,7 +31,7 @@ export function MarginTable({ rows, currency, onOpen }: { rows: PerformanceRow[]
   const columns: Column<PerformanceRow>[] = [
     { key: "t", header: "Product", render: (r) => (r.linked ? <button type="button" className="mx-link-button" aria-label={`Open ${r.title}`} onClick={() => onOpen(r.productId!)}><ProductCell productId={r.productId} title={r.title} /></button> : <ProductCell title={r.title} sub="Not linked to a product" />) },
     { key: "n", header: "Net revenue", align: "end", render: (r) => <Figure amount={r.revenue} currency={r.currency ?? currency} /> },
-    { key: "u", header: "Units sold", align: "end", render: (r) => <span>{r.unitsSold.toLocaleString("en-US")}{r.unitsRefunded > 0 ? <span className="mx-note"> · {r.unitsRefunded.toLocaleString("en-US")} refunded</span> : null}</span> },
+    { key: "u", header: "Units sold", align: "end", render: (r) => <span>{r.unitsSold.toLocaleString("en-US")}{r.unitsRefunded > 0 ? <span className="mx-note"> · {r.unitsRefunded.toLocaleString("en-US")} refunded</span> : null}<DeliveryUnits delivery={r.delivery} /></span> },
     { key: "c", header: "Cost of goods", align: "end", render: (r) => <Figure amount={r.cogs} currency={r.currency ?? currency} addCost /> },
     { key: "k", header: "Contribution before ads", align: "end", render: (r) => <Figure amount={r.contribution} currency={r.currency ?? currency} /> },
     { key: "m", header: "Margin", align: "end", render: (r) => { const m = marginOf(r); return m === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <span data-testid={`margin-${r.key}`}>{marginText(m)}</span>; } },
@@ -58,6 +60,7 @@ export function MarginTable({ rows, currency, onOpen }: { rows: PerformanceRow[]
         <Button variant="ghost" onClick={lowest} data-testid="lowest-margin">Lowest margin first</Button>
       </div>
       <p className="mx-note" style={{ margin: 0 }} data-testid="margin-definition">{MARGIN_DEFINITION}</p>
+      <DeliveredNote basis={rows.some((r) => r.delivery) ? "DELIVERED" : null} />
       <Card title="Product performance" padded={false} money>
         <div data-testid="margin-known">
           <DataTable caption="Product performance" rows={view.known} rowKey={(r) => r.key} columns={columns} empty={<EmptyState title={filter.kind === "all" && view.unknown.length === 0 ? "No products sold in this range" : "No product with a known margin matches"} description={filter.kind === "all" && view.unknown.length === 0 ? "Products appear here once they have orders in the date range." : "Change the filter, or add the missing product costs so more margins are known."} />} />

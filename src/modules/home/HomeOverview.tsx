@@ -1,5 +1,6 @@
 "use client";
 
+import { WhyMoved } from "@/modules/business-performance/WhyMoved";
 import "./home-overview.css";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -173,6 +174,8 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
         </HeroTabStrip>
         {splitRows.length > 0 && moneyAllowed() ? <div data-testid="money-split"><MoneySplit rows={splitRows} format={fmt} currency={data.currency ?? "EGP"} /></div> : null}
       </section>
+
+      <WhyMoved why={data.why} />
 
       <div className="mx-home-trio">
         <div data-testid="home-channels">

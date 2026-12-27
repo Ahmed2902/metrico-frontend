@@ -57,6 +57,9 @@ type FindingBase = {
   title: string; why: string;
   impact: { amount: number | null; currency: string | null; state: ValueState; score: number };
   confidence: { level: "HIGH" | "MEDIUM" | "LOW"; score: number; limitations: { code: string; message: string }[] };
+  /** What to do, with its numbers, in the server's words. Null when there is none; absent on an older server. */
+  suggestion?: string | null;
+  /** When Metrico looks again. */
   nextCheck: string;
   freshness: { observationStart: string; observationEnd: string; comparisonStart: string | null; comparisonEnd: string | null; evaluatedAt: string };
   courierMode: "none" | "bosta";
@@ -77,7 +80,7 @@ export type FeedGeneration = { status: string; lastSucceededAt: string | null };
 /** `total` counts findings only: the "Connect a courier" prompt is a note and is not counted. */
 export type FeedResponse = { page: number; pageSize: number; total: number; items: FeedItem[]; counts: Record<FeedStatus, number>; courierMode: "none" | "bosta"; context: FeedContext; generation?: FeedGeneration };
 export type StatusEvent = { id: string; fromStatus: SettableStatus; toStatus: SettableStatus; reason: DismissReason | null; note: string | null; snoozedUntil: string | null; actorUserId: string | null; createdAt: string };
-export type FindingDetail = FindingBase & { evidence: EvidenceItem[]; history: StatusEvent[]; context: FeedContext; explanation?: FindingExplanation | null; suggestion?: string | null };
+export type FindingDetail = FindingBase & { evidence: EvidenceItem[]; history: StatusEvent[]; context: FeedContext; explanation?: FindingExplanation | null };
 
 /** PRICED: Metrico could put a number on it. UNPRICED: it is advice without a price yet. */
 export type TopRecommendation = { rank: number; pricing: "PRICED" | "UNPRICED"; rankReason: string; finding: FindingItem };

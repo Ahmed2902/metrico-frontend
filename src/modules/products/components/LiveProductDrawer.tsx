@@ -1,5 +1,7 @@
 "use client";
 
+import { DeliveredNote } from "./DeliveredBasis";
+import { NOTHING_DELIVERED, deliveryText, nothingDelivered } from "../product-delivery.model";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, DataTable, EmptyState, KpiTile, ProductCell, LoadingState } from "@/shared/design-system";
@@ -68,7 +70,7 @@ function ProductTop({ data, storeId, productId, currency, canMoney }: PartProps)
   const p = detail.product;
   const r = row ? rowOf(row, 0) : null;
   const cur = r?.currency ?? currency;
-  const reason = r ? contributionReason(r) : null, waits = reason === "MISSING_COST" ? "Unknown until every unit has a cost" : reasonText(reason, r?.unknownRevenueLines) ?? "Not known for this product";
+  const reason = r ? contributionReason(r) : null, waits = nothingDelivered(r?.delivery) && !reason ? NOTHING_DELIVERED : reason === "MISSING_COST" ? "Unknown until every unit has a cost" : reasonText(reason, r?.unknownRevenueLines) ?? "Not known for this product";
 
   return (
     <>
@@ -82,13 +84,14 @@ function ProductTop({ data, storeId, productId, currency, canMoney }: PartProps)
           {r ? (
             <section aria-label="Performance in this date range">
               <div className="mx-grid">
-                <KpiTile label="Net revenue" state={tileState(r.revenue)} format={fmt(r.revenue, cur)} hint={`${r.unitsSold.toLocaleString("en-US")} units sold${r.unitsRefunded ? `, ${r.unitsRefunded.toLocaleString("en-US")} refunded` : ""}`} />
+                <KpiTile label="Net revenue" state={tileState(r.revenue)} format={fmt(r.revenue, cur)} hint={`${r.unitsSold.toLocaleString("en-US")} units sold${r.unitsRefunded ? `, ${r.unitsRefunded.toLocaleString("en-US")} refunded` : ""}${deliveryText(r.delivery) ? `, ${deliveryText(r.delivery)!.replace(" · ", ", ")}` : ""}`} />
                 <KpiTile label="Cost of goods" state={tileState(r.cogs)} format={fmt(r.cogs, cur)} hint={r.cogs.kind === "known" ? undefined : "Some units have no cost"} />
                 <KpiTile label="Contribution before ads" state={tileState(r.contribution)} format={(n) => money(n, cur)} hint={r.contribution.kind === "unknown" ? waits : "Ad spend is on the Ad spend tab"} />
                 <KpiTile label="Margin before ads" state={marginOf(r) === null ? { kind: "unknown" } : { kind: "number", value: marginOf(r)! }} format={() => marginText(marginOf(r))} hint={marginOf(r) === null ? waits : "Before ads, fees and return loss"} />
                 <KpiTile label="Refund rate" state={r.returnRate === null ? { kind: "unknown" } : { kind: "number", value: r.returnRate }} format={returnRateText} hint="Share of units refunded in Shopify" />
               </div>
               <p className="mx-note" data-testid="margin-definition">{MARGIN_DEFINITION}</p>
+              <DeliveredNote basis={r.delivery ? "DELIVERED" : null} />
               {notes.length ? <ul className="mx-plain">{notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul> : null}
             </section>
           ) : <p className="mx-note" data-testid="product-no-sales">No orders for this product in the date range, so there is nothing to total yet.</p>}

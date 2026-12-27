@@ -36,3 +36,4 @@ html body .mx-do-first a.mx-button-primary { color: var(--mx-on-accent); }
 .mx-decision-head strong[data-tone="success"] { color: var(--mx-success); }
 /* On a phone the findings come before what they add up to. */
 @media (max-width: 720px) { [data-testid="advisor-live"] > .mx-adv-summary { order: 1; } [data-testid="advisor-live"] > [aria-label="Advisor pages"] { order: 0; } }
+.mx-fcard .mx-finding-check { margin: 0 0 10px; }

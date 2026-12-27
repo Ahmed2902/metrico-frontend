@@ -1,4 +1,5 @@
 import { api } from "@/shared/lib/api";
+import type { ProductDelivery, RevenueBasis } from "./product-delivery.model";
 import type { WithReasons } from "./unknown-reason";
 
 /* Product performance from the store's own cost model (backend 04.5, GET /v1/stores/:storeId/costs/returns/products): net revenue and cost of goods
@@ -21,12 +22,15 @@ export type ProductPerformanceRow = {
   mixedCurrencies: boolean;
   /** The currency of this product's amounts: null when they are in more than one. Absent on a server that does not send it. */
   currency?: string | null;
+  /** Only with a courier. */
+  delivery?: ProductDelivery | null;
 } & WithReasons;
 /** Totals over every product. Amounts are null when products are in more than one currency. Absent on an older server. */
 export type PerformanceTotals = { netRevenue: number | null; netRevenueKnownSubtotal: number | null; unknownRevenueLines: number; netCogs: number | null; netCogsKnownSubtotal: number | null; unknownCostLines: number; currency: string | null; mixedCurrencies: boolean };
 export type ProductPerformance = {
   range: { from: string; to: string; timezone: string };
   basis: string;
+  revenueBasis?: RevenueBasis;
   orders: number;
   products: ProductPerformanceRow[];
   totals?: PerformanceTotals;

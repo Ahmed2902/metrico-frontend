@@ -15,6 +15,7 @@ import { AreaPairChart, FlowChart, MetricCard, isUnknown } from "@/shared/design
 import { plainMetric } from "@/modules/home/home-metrics";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import Link from "next/link";
+import { WhyMoved } from "@/modules/business-performance/WhyMoved";
 import { inOutPoints, statementFlow } from "../money-flow.model";
 import "./money-screen.css";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
@@ -193,6 +194,7 @@ function MoneyScreenBody() {
                   </section>
                   {fresh?.warnings.length ? <ul className="mx-plain mx-money-adwarn" role="status" data-testid="ad-spend-warnings">{fresh.warnings.map((w) => <li key={w}>{w} <Link className="mx-card-link" href="/app/integrations">Open Connections</Link></li>)}</ul> : null}
                   {data.live && costBoard?.returnFees && isUnknown(costBoard.returnFees) ? <p className="mx-plain mx-money-adwarn" role="status" data-testid="open-returns-note">Some returned orders have no answer yet, so what they cost you and your net profit are not known. <Link className="mx-card-link" href="/app/finance?tab=returns">Check these returns</Link></p> : null}
+                  <WhyMoved why={data.why} />
                   <Card title="Where gross sales go" money>
                     <GrossFlow steps={data.waterfall} />
                   </Card>
