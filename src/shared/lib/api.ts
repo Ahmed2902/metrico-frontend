@@ -1,3 +1,4 @@
+import { onlyAsks } from "./demo-guard";
 import { demoScenario, isDemoSource, isServerDemoRoute, requestDataMode, supportsDemoRead } from "@/modules/demo/demo-mode";
 import { stripBetaLabels } from "./provider-label";
 import { getAccessToken } from "@/modules/auth/auth.store";
@@ -63,7 +64,7 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
   const mode = options.serverDemo && supportsDemoRead(path) && isDemoSource(storeIdOfPath) ? "demo" : requestDataMode(path);
   // Capture the mode before token refresh/async work, preventing a late live response from
   // being interpreted as demo (or the reverse) during a toggle.
-  if (mode === "demo" && !["GET", "HEAD", "OPTIONS"].includes(method)) {
+  if (mode === "demo" && !onlyAsks(method, path) && !["GET", "HEAD", "OPTIONS"].includes(method)) {
     return Promise.reject(new ApiRequestError("Demo data is read-only. Switch to Live Data to make changes.", 409, "DEMO_READ_ONLY"));
   }
   if (mode === "demo" && supportsDemoRead(path)) {
