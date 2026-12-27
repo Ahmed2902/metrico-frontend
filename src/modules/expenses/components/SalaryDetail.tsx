@@ -41,12 +41,12 @@ function End({ s, ctx, onDone }: { s: Salary; ctx: Ctx; onDone: () => void }) {
   const [last, setLast] = useState(ctx.today.slice(0, 7)), [asking, setAsking] = useState(false), end = useSave(), remove = useSave();
   return (
     <div className="mx-stack">
-      <form className="mx-exp-form" aria-label="End the salary" noValidate onSubmit={(e) => { e.preventDefault(); void end.run(() => endSalary(ctx.storeId, s.id, last), () => ctx.changed(`"${s.name}" ends with ${monthName(last)}.`)); }}>
+      {s.state === "ENDED" ? <p className="mx-note">This salary has ended.</p> : <form className="mx-exp-form" aria-label="End the salary" noValidate onSubmit={(e) => { e.preventDefault(); void end.run(() => endSalary(ctx.storeId, s.id, last), () => ctx.changed(`"${s.name}" ends with ${monthName(last)}.`)); }}>
         <h3>End it</h3>
         <Field label="Last month worked"><input type="month" value={last} onChange={(e) => setLast(e.target.value)} /></Field>
         <FormErrors errors={end.errors} />
         <div><Button type="submit" disabled={end.busy || !last}>{end.busy ? "Saving…" : "End with this month"}</Button></div>
-      </form>
+      </form>}
       {s.canRemove ? (
         <div className="mx-stack">
           {asking ? (
@@ -75,7 +75,7 @@ export function SalaryDetail({ id, ctx, onDone }: { id: string; ctx: Ctx; onDone
       <ul className="mx-exp-list">{PARTS.map(([key, field]) => { const p = s[field]; return (
         <li key={key} data-part={key}><div className="mx-exp-line"><span className="mx-exp-what"><span>{PART_LABEL[key]}</span>{p?.nextPayment ? <span className="mx-note">next {date(p.nextPayment.date, ctx.today)}</span> : null}{p?.nextChange ? <span className="mx-note">{money(p.nextChange.amount)} from {date(p.nextChange.fromDate, ctx.today)}</span> : null}</span><span className="mx-exp-amount"><strong>{p ? money(p.amount) : "Not entered"}</strong></span></div></li>
       ); })}</ul>
-      {ctx.canEdit && s.state === "ACTIVE" ? <><Change key={`${s.id}-${ctx.version}`} s={s} ctx={ctx} /><End s={s} ctx={ctx} onDone={onDone} /></> : ctx.canEdit ? <p className="mx-note">This salary has ended.</p> : <p className="mx-note">{ctx.demo ? "Demo data cannot be changed." : "Only owners and admins can change this."}</p>}
+      {ctx.canEdit ? <>{s.state === "ACTIVE" ? <Change key={`${s.id}-${ctx.version}`} s={s} ctx={ctx} /> : null}<End s={s} ctx={ctx} onDone={onDone} /></> : <p className="mx-note">{ctx.demo ? "Demo data cannot be changed." : "Only owners and admins can change this."}</p>}
     </div>
   );
 }

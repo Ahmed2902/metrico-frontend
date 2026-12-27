@@ -93,8 +93,9 @@ function withSalaries(items: Expense[]): ({ salaryId: null; e: Expense } | { sal
     if (!e.salaryId) return [{ salaryId: null, e }];
     if (seen.has(e.salaryId)) return [];
     seen.add(e.salaryId);
-    const order = ["PAY", "INCOME_TAX", "EMPLOYEE_INSURANCE", "COMPANY_INSURANCE"], parts = items.filter((x) => x.salaryId === e.salaryId).sort((a, b) => order.indexOf(a.salaryPart!) - order.indexOf(b.salaryPart!)), pay = parts.find((x) => x.salaryPart === "PAY") ?? e;
-    return [{ salaryId: e.salaryId, name: pay.name.split(", ")[0]!, parts }];
+    const order = ["PAY", "INCOME_TAX", "EMPLOYEE_INSURANCE", "COMPANY_INSURANCE"], parts = items.filter((x) => x.salaryId === e.salaryId).sort((a, b) => order.indexOf(a.salaryPart!) - order.indexOf(b.salaryPart!)), pay = parts.find((x) => x.salaryPart === "PAY");
+    // The pay carries the name as typed; the other parts add what they are after it.
+    return [{ salaryId: e.salaryId, name: pay?.name ?? e.name.replace(/, (?:income tax|insurance \((?:employee|company)\))$/, ""), parts }];
   });
 }
 

@@ -64,4 +64,4 @@ html body .mx-exp .mx-card-link { color: var(--mx-accent); text-decoration: unde
 }
 
 .mx-exp-salary > .mx-exp-list { padding-inline-start: 16px; border-inline-start: 2px solid var(--mx-border); }
-.mx-exp-form summary { min-block-size: 44px; display: flex; align-items: center; cursor: pointer; }
+.mx-exp-form summary { padding-block: 12px; cursor: pointer; }

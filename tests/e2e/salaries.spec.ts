@@ -79,6 +79,18 @@ test("the parts stand together; the salary opens, changes, ends and is removed",
   expect(s.sent[0]!.body).toMatchObject({ gross: 10_000, incomeTax: 0, employeeInsurance: 1100, companyInsurance: 1875 });
 });
 
+test("a name with a comma stays whole, and an ended salary can only be removed", async ({ page }) => {
+  const s = server();
+  const ended = { ...salary(), name: "Adel, Sara", state: "ENDED", lastMonth: "2026-11" };
+  const list = expensesServer({ rows: [expense("e-pay", "Adel, Sara", { salaryId: "s1", salaryPart: "PAY" })] as never }).routes;
+  await open(page, { routes: { ...s.routes, [`GET ${at}/costs/expenses`]: list[`GET ${at}/costs/expenses`], [`GET ${base}/s1`]: { json: ended } } });
+  await page.getByRole("button", { name: "Open the salary of Adel, Sara" }).click();
+  const detail = page.getByTestId("salary-detail");
+  await expect(detail).toContainText("This salary has ended.");
+  await expect(detail.getByRole("form")).toHaveCount(0);
+  await expect(detail.getByRole("button", { name: "Remove salary" })).toBeVisible();
+});
+
 test("an older server has no Add salary and lists expenses as before", async ({ page }) => {
   const e = expensesServer();
   await open(page, { routes: { ...e.routes, [`GET ${base}`]: { status: 404, json: { error: { code: "NOT_FOUND", message: "Not found" } } } } });
