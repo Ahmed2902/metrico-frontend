@@ -287,3 +287,22 @@ test("more than ten outside people is refused", async ({ page }) => {
   await w.getByRole("button", { name: "Turn on" }).click();
   await expect(page.getByTestId("templates-notice")).toContainText("up to 10");
 });
+
+test("a Viewer cannot be picked for a report, and one already on it is said to be skipped and can be taken off", async ({ page }) => {
+  const bodies: Record<string, unknown>[] = [];
+  await open(page, {
+    "GET /v1/stores/store_test_1/members": { json: { members: [{ userId: "u1", name: "Mona", email: "mona@example.test", role: "OWNER" }, { userId: "u2", name: "Omar", email: "omar@example.test", role: "VIEWER" }, { userId: "u3", name: "Sara", email: "sara@example.test", role: "VIEWER" }] } },
+    [`GET ${scope}`]: { json: { schedules: [sched("s1", { recipients: [member("u1", "Mona", "mona@example.test"), member("u2", "Omar", "omar@example.test")] })] } },
+    [`PATCH ${scope}/s1`]: (r: { postData(): string | null }) => { bodies.push(JSON.parse(r.postData() ?? "{}")); return { json: sched("s1") }; },
+  });
+  const to = page.getByRole("list", { name: "Recipients of Weekly business review" }).getByRole("listitem");
+  await expect(to).toHaveText(["Mona (mona@example.test)", "Omar (omar@example.test) · skipped, because Viewers can't see money"]);
+  await page.getByRole("button", { name: "Edit" }).click();
+  const form = page.getByTestId("schedule-form");
+  await expect(form.getByRole("checkbox", { name: /^Sara/ })).toBeDisabled();
+  await expect(form.getByTestId("member-picker")).toContainText("Viewers can't see money");
+  await form.getByRole("checkbox", { name: /^Omar/ }).uncheck();
+  await form.getByRole("button", { name: "Save schedule" }).click();
+  await expect.poll(() => bodies.length).toBe(1);
+  expect(bodies[0]!.memberUserIds).toEqual(["u1"]);
+});

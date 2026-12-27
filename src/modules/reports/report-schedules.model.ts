@@ -34,6 +34,9 @@ export function recipientLabel(r: Pick<Recipient, "kind" | "name" | "email" | "u
   const who = r.name ? (r.email ? `${r.name} (${r.email})` : r.name) : (r.email ?? "Unknown recipient");
   return r.unsubscribed ? `${who} · unsubscribed` : who;
 }
+/** A Viewer may not see money, so the server does not send them a report. */
+export const VIEWER_SKIPPED = "skipped, because Viewers can't see money";
+export const isViewer = (role: string | null | undefined) => (role ?? "").toUpperCase() === "VIEWER";
 export const recipientSummary = (rs: Recipient[]) => {
   const members = rs.filter((r) => r.kind === "MEMBER").length, outside = rs.length - members;
   const parts = [members ? `${members} ${members === 1 ? "member" : "members"}` : null, outside ? `${outside} outside ${outside === 1 ? "address" : "addresses"}` : null].filter(Boolean);

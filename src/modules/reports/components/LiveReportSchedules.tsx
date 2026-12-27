@@ -8,7 +8,7 @@ import {
   createSchedule, deleteSchedule, listDeliveries, listSchedules, listStoreMembers, runScheduleNow, scheduleErrorText, updateSchedule,
   type Delivery, type Schedule, type StoreMember,
 } from "../report-schedules.api";
-import { FORMAT_LABEL, FREQUENCY_LABEL, MAX_EXTERNAL, PERIOD_NOTE, WEEKDAYS, attemptsText, deliveryStatus, emptyForm, formOf, inputOf, parseEmails, recipientLabel, recipientSummary, resultView, validateForm, whenText, type FormState } from "../report-schedules.model";
+import { FORMAT_LABEL, FREQUENCY_LABEL, MAX_EXTERNAL, PERIOD_NOTE, WEEKDAYS, attemptsText, deliveryStatus, emptyForm, formOf, inputOf, isViewer, VIEWER_SKIPPED, parseEmails, recipientLabel, recipientSummary, resultView, validateForm, whenText, type FormState } from "../report-schedules.model";
 import { ReportTemplates } from "./ReportTemplates";
 import { MONTH_REPORT, TYPE_LABEL, typeLabel } from "../report-snapshots.model";
 import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
@@ -43,6 +43,9 @@ export function LiveReportSchedules({ storeId, canManage, timeZone }: { storeId:
     catch (e) { setHistory({ id: s.id, rows: null, error: e instanceof Error ? e.message : "Could not load the history." }); }
   };
   const tz = timezoneLabel(timeZone);
+  // Who is a Viewer is known from the team list. When that cannot be read, nothing is said about anyone.
+  const [viewers, setViewers] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => { let off = false; listStoreMembers(storeId).then((m) => { if (!off && m) setViewers(new Set(m.filter((x) => isViewer(x.role)).map((x) => x.userId))); }).catch(() => undefined); return () => { off = true; }; }, [storeId]);
 
   return (
     <div className="mx-stack" data-testid="schedules-live">
@@ -75,7 +78,7 @@ export function LiveReportSchedules({ storeId, canManage, timeZone }: { storeId:
                       <p className="mx-note" style={{ margin: 0 }} data-testid={`next-${s.id}`}>{s.enabled ? (s.nextSendAt ? `Next send ${formatStoreDate(s.nextSendAt, timeZone, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} store time` : "Next send Unknown") : "Paused: nothing will be sent until it is resumed."}</p>
                       {s.lastRunAt ? <p className="mx-note" style={{ margin: 0 }}>Last run {formatStoreDate(s.lastRunAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</p> : null}
                       {r.detail ? <p role={r.tone === "danger" ? "alert" : undefined} data-testid={`result-detail-${s.id}`} className="mx-note" style={{ margin: 0, color: r.tone === "danger" ? "var(--mx-danger, inherit)" : undefined }}>{r.detail}</p> : null}
-                      <ul className="mx-plain" aria-label={`Recipients of ${s.title}`} style={{ margin: "var(--mx-space-1) 0" }}>{s.recipients.map((x) => <li key={x.id} className="mx-note" data-unsubscribed={x.unsubscribed}>{recipientLabel(x)}</li>)}</ul>
+                      <ul className="mx-plain" aria-label={`Recipients of ${s.title}`} style={{ margin: "var(--mx-space-1) 0" }}>{s.recipients.map((x) => <li key={x.id} className="mx-note" data-unsubscribed={x.unsubscribed}>{recipientLabel(x)}{x.userId && viewers.has(x.userId) ? ` · ${VIEWER_SKIPPED}` : ""}</li>)}</ul>
                       <div className="mx-row">
                         {canManage ? (
                           <>
@@ -135,7 +138,7 @@ function ScheduleForm({ storeId, initial, timeZoneLabel, onSaved, onCancel }: { 
   const toggle = (id: string) => set("memberUserIds", f.memberUserIds.includes(id) ? f.memberUserIds.filter((x) => x !== id) : [...f.memberUserIds, id]);
   // Members already on the schedule stay listed even when the member list cannot be loaded, so editing never drops them by accident.
   const known = initial ? initial.recipients.filter((r) => r.kind === "MEMBER" && r.userId).map((r) => ({ userId: r.userId as string, name: r.name, email: r.email ?? "" })) : [];
-  const pickable = Array.isArray(members) ? members : known;
+  const pickable: { userId: string; name: string | null; email: string; role?: string }[] = Array.isArray(members) ? members : known;
   const outside = parseEmails(f.emailsText).emails.length;
 
   const submit = async (e: React.FormEvent) => {
@@ -171,7 +174,8 @@ function ScheduleForm({ storeId, initial, timeZoneLabel, onSaved, onCancel }: { 
           {members === "loading" ? <p className="mx-note" style={{ margin: 0 }}>Loading the team…</p> : null}
           {members === null ? <p className="mx-note" style={{ margin: 0 }} data-testid="members-unavailable">The team list could not be loaded, so members cannot be added now. {known.length ? "The members already on this schedule are kept." : "You can still add outside addresses below."}</p> : null}
           {pickable.length === 0 && members !== "loading" && members !== null ? <p className="mx-note" style={{ margin: 0 }}>No other team members.</p> : null}
-          {pickable.map((m) => <label key={m.userId} className="mx-row" style={{ gap: "var(--mx-space-2)" }}><input type="checkbox" checked={f.memberUserIds.includes(m.userId)} onChange={() => toggle(m.userId)} /> {m.name ? `${m.name} (${m.email})` : m.email}</label>)}
+          {/* A Viewer cannot be picked. One already on the schedule can still be taken off. */}
+          {pickable.map((m) => { const on = f.memberUserIds.includes(m.userId), viewer = isViewer(m.role); return <label key={m.userId} className="mx-row" style={{ gap: "var(--mx-space-2)" }}><input type="checkbox" checked={on} disabled={viewer && !on} onChange={() => toggle(m.userId)} /> <span>{m.name ? `${m.name} (${m.email})` : m.email}{viewer ? <span className="mx-note"> {on ? VIEWER_SKIPPED : "Viewers can't see money"}</span> : null}</span></label>; })}
         </fieldset>
         <label className="mx-filter-field"><span>Outside addresses ({outside} of {MAX_EXTERNAL})</span><textarea aria-label="Outside email addresses" rows={3} placeholder="name@example.com, other@example.com" value={f.emailsText} onChange={(e) => set("emailsText", e.target.value)} style={{ inlineSize: "100%" }} /></label>
         <p className="mx-note" style={{ margin: 0 }}>Outside addresses get an unsubscribe link in every email. Once someone unsubscribes they get nothing more, even if the list is edited.</p>
