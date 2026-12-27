@@ -74,7 +74,7 @@ export function LiveOverviewCards({ storeId, currency, ranked = true }: { storeI
 
       <div className="mx-grid mx-grid-3" data-testid="kpi-series">
         <Card title="ROAS" money>
-          <div data-testid="kpi-roas" className="mx-kpi-big"><strong>{lastRoas === null ? "—" : `${lastRoas.toFixed(2)}x`}</strong> <span className="mx-note">ROAS on orders placed, latest day</span>{roas ? spark(roas.daily) : null}</div>
+          <div data-testid="kpi-roas" className="mx-kpi-big"><strong>{lastRoas === null ? "—" : `${lastRoas.toFixed(2)}x`}</strong> <span className="mx-note">{roas?.basis === "DELIVERED" ? "ROAS on delivered orders, latest day" : "ROAS on orders placed, latest day"}</span>{roas ? spark(roas.daily) : null}{roas?.note ? <span className="mx-note" style={{ display: "block" }}>{roas.note}</span> : null}</div>
         </Card>
         <Card title="RTO exposure" money>
           <div data-testid="kpi-rto" className="mx-kpi-big">{rto && rto.total !== null ? <strong>{money(rto.total)}</strong> : <span className="mx-unknown" data-value-state="unknown">—</span>}{rto?.returnedParcels != null ? <span className="mx-note"> {rto.returnedParcels.toLocaleString("en-US")} returned parcels</span> : null}{rto ? spark(rto.daily) : null}</div>

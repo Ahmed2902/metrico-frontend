@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ReportPage } from "@/shared/design-system/kit";
-import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { ReadError, useRead } from "@/modules/expenses/components/expense-kit";
 import { MonthPicker } from "@/modules/expenses/components/MonthPicker";
 import { monthName } from "@/modules/expenses/expenses.model";
 import { isRateLimited, saveFile } from "@/modules/exports/exports.api";
 import { RATE_LIMIT_TEXT } from "@/modules/exports/exports.model";
 import { dayText } from "@/modules/business-performance/ad-freshness.model";
+import { RevenueNote } from "./RevenueNote";
 import { exportPnlOrders, getPnlOrders, ORDER_AMOUNTS, type OrderQuery, type OrderShow } from "./profit-and-loss.api";
-import { amount, decimalsOf, missingWords, ORDER_AMOUNT_LABEL, ordersText } from "./profit-and-loss.model";
+import { amount, decimalsOf, DELIVERY, missingWords, ORDER_AMOUNT_LABEL, ordersText } from "./profit-and-loss.model";
 
 const SHOWS: [OrderShow, string][] = [["all", "All"], ["missing", "Something missing"], ["loss", "At a loss"], ["refunded", "Refunded"]];
 const SORTS = { newest: ["Newest first", "date", "desc"], oldest: ["Oldest first", "date", "asc"], sales: ["Highest net sales", "netSales", "desc"], best: ["Highest profit", "profit", "desc"], worst: ["Lowest profit", "profit", "asc"] } as const;
@@ -38,7 +39,7 @@ export function MonthOrders({ views, storeId, demo, month, first, current, canEx
   const keys = d ? ORDER_AMOUNTS.filter((k) => (d.totals ? k in d.totals : d.orders.some((o) => k in o.amounts))) : [];
   const decimals = d ? decimalsOf([...keys.map((k) => d.totals?.[k] ?? null), ...d.orders.flatMap((o) => keys.map((k) => o.amounts[k] ?? null))]) : 0;
   const text = (n: number | null | undefined) => (n === null || n === undefined ? "Unknown" : amount(n, decimals));
-  const counts = d?.counts, countOf = (s: OrderShow) => (counts ? (s === "all" ? counts.counted : counts[s]) : null);
+  const counts = d?.counts, countOf = (s: OrderShow) => (counts ? (s === "all" ? counts.counted + (counts.notDelivered ?? 0) : counts[s]) : null);
   return (
     <ReportPage testId="pnl-orders" busy={read.loading}
       controls={<>{views}<MonthPicker month={month} current={current} first={first} last={current} choose={(m) => { go(1); choose(m); }} /></>}
@@ -53,6 +54,7 @@ export function MonthOrders({ views, storeId, demo, month, first, current, canEx
             {d.totals ? <dl className="mx-pl-totals" data-testid="pnl-order-totals">{keys.map((k) => <div key={k} data-total={k}><dt>{k === "profit" ? "Profit of these orders" : ORDER_AMOUNT_LABEL[k]}</dt><dd data-below={(d.totals![k] ?? 0) < 0 ? "" : undefined}>{text(d.totals![k])}</dd></div>)}</dl> : null}
             <p className="mx-note">Profit of an order is before return losses, ads and expenses, which do not belong to one order.</p>
             <p className="mx-note">{ordersText(d.counts)}</p>
+            <RevenueNote revenue={d.revenue} />
           </Card>
           <div className="mx-pl-choices">
             <div className="mx-segmented" role="group" aria-label="Orders shown">{SHOWS.map(([id, label]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => { setShow(id); go(1); }}>{label} ({(countOf(id) ?? 0).toLocaleString("en-US")})</button>)}</div>
@@ -69,6 +71,7 @@ export function MonthOrders({ views, storeId, demo, month, first, current, canEx
                       <th role="rowheader" scope="row">
                         {demo ? o.name : <Link className="mx-card-link" href={`/app/orders?orderId=${encodeURIComponent(o.orderId)}`}>{o.name}</Link>}
                         <span className="mx-note">{dayText(o.date.slice(0, 10), d.range.to)}</span>
+                        {o.delivery && Object.hasOwn(DELIVERY, o.delivery) ? <span className="mx-pl-delivery" data-delivery={o.delivery}><Badge tone={DELIVERY[o.delivery].tone}>{DELIVERY[o.delivery].label}</Badge></span> : null}
                         {o.missing.length ? <span className="mx-note">{missingWords(o.missing.map((code) => ({ code, count: null, fixPath: null })))}</span> : null}
                         {o.returnNotChecked ? <span className="mx-note"><Link className="mx-card-link" href={`/app/finance?tab=returns&month=${month}`}>A return has no answer yet</Link></span> : null}
                       </th>

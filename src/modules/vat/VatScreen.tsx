@@ -267,7 +267,7 @@ export function VatScreen({ storeId, demo, role }: { storeId: string; demo: bool
             : <MonthView key={d.month} d={d} picture={last.data ? <Picture d={last.data} /> : last.error ? null : <Card title="VAT collected and paid, by month"><LoadingState lines={5} /></Card>} ctx={{ storeId, demo, locked, currency: d.currency, decimals: monthDecimals(d), saved: () => setVersion((v) => v + 1) }} />}
         </>
       )}
-      <PageNotes><p className="mx-note">A refund lowers the month the order was placed in. This page helps whoever files the VAT return; it is not the return itself.</p></PageNotes>
+      <PageNotes><p className="mx-note">A refund lowers the month its sale was counted in. This page helps whoever files the VAT return; it is not the return itself.</p></PageNotes>
     </ReportPage>
   );
 }

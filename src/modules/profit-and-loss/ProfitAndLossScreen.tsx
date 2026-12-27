@@ -15,6 +15,7 @@ import { RATE_LIMIT_TEXT } from "@/modules/exports/exports.model";
 import { exportProfitAndLoss, getLineDetail, getPnlMonths, getProfitAndLoss, type PnlLine } from "./profit-and-loss.api";
 import { amount, byText, closedDay, decimalsOf, FROM_ORDERS, ordersText, rangeText, rowLabel } from "./profit-and-loss.model";
 import { Result, Statement, ToFix } from "./Statement";
+import { PendingOrders, RevenueNote } from "./RevenueNote";
 import { OverTime } from "./OverTime";
 import { MonthOrders } from "./MonthOrders";
 import { MonthClosing, useMonthClosing } from "./MonthClosing";
@@ -116,6 +117,7 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
           {asNow && live.error ? <ReadError what="the figures of now" error={live.error} retry={live.reload} /> : null}
           {!statement ? (asNow && live.error ? null : <Card title="Profit and loss"><LoadingState lines={8} /></Card>) : (<>
           <Result p={statement} />
+          <PendingOrders revenue={statement.revenue} currency={statement.currency} />
           <ToFix p={statement} />
           <Card title={statement.complete ? monthName(statement.month) : `${monthName(statement.month)}, so far`} padded={false} money actions={has ? <Button variant="ghost" onClick={() => look("orders")}>See the orders of {monthName(p.month)}</Button> : null}>
             <div className="mx-table-wrap mx-pl-wrap"><Statement p={statement} open={setLine} /></div>
@@ -128,8 +130,8 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
             {statement?.previousClosed ? <p className="mx-note">The month before is closed, and its column shows the figures it was closed with.</p> : null}
             {p.complete ? null : <p className="mx-note">This month is not over. It counts {rangeText(p.range)}, and today is only part of a day. It stands beside the same days of the month before.</p>}
             {p.complete ? null : <p className="mx-note">Expenses here count the days up to today. The Expenses page shows the cost of the whole month, so the two are the same once the month is over.</p>}
-            <p className="mx-note">A sale counts on the day the order was placed, and a refund lowers that same day. So a month that is over can still change when you refund one of its orders.</p>
-            {p.revenue.assumed && p.revenue.note ? <p className="mx-note">{p.revenue.note}</p> : null}
+            <p className="mx-note">{p.revenue.basis === "DELIVERED" ? "A refund lowers the day its sale was counted." : "A sale counts on the day the order was placed, and a refund lowers that same day."} So a month that is over can still change when you refund one of its orders.</p>
+            <RevenueNote revenue={p.revenue} />
             <p className="mx-note">{ordersText(p.orders)}</p>
           </PageNotes>
         </>

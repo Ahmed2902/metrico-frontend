@@ -84,9 +84,22 @@ test("choosing Delivered asks the server for it, for the totals and the table, a
   expect(urls.some((u) => new URL(u).searchParams.get("basis") === "ORDER_PLACED")).toBe(false);
   const pending = control(page).getByTestId("pending-delivery-line");
   await expect(pending).toContainText("Pending delivery:");
-  await expect(pending).toContainText("12 orders are waiting for delivery");
+  await expect(pending).toContainText("12 orders on their way");
   await expect(pending).toContainText("5,400");
   await expect(control(page).getByTestId("pending-delivery")).not.toContainText("Courier-confirmed");
+});
+
+test("with a courier the server counts on delivery: nothing is asked for, the control shows what it applied, and Ordered is then sent", async ({ page }) => {
+  const urls: string[] = [];
+  // The server's own rule: Delivered unless a basis is asked for.
+  await open(page, (u) => body(u.searchParams.get("basis") ?? "DELIVERED"), urls);
+  await expect(control(page)).toHaveAttribute("data-applied", "DELIVERED");
+  await expect(radio(page, "Delivered")).toBeChecked();
+  expect(urls.every((u) => !new URL(u).searchParams.has("basis"))).toBe(true);
+  await radio(page, "Ordered").check();
+  await expect(control(page)).toHaveAttribute("data-applied", "ORDER_PLACED");
+  await expect(radio(page, "Ordered")).toBeChecked();
+  expect(urls.some((u) => new URL(u).searchParams.get("basis") === "ORDER_PLACED")).toBe(true);
 });
 
 test("an order with no known revenue is said so under Pending delivery, and the amount reads as at least", async ({ page }) => {
@@ -148,7 +161,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     if (scenario === "bosta") {
       // The courier store has always counted delivered orders, so it opens on Delivered.
       await expect(radio(page, "Delivered")).toBeChecked();
-      await expect(control(page).getByTestId("pending-delivery-line")).toContainText("waiting for delivery");
+      await expect(control(page).getByTestId("pending-delivery-line")).toContainText("on their way");
       await expect(control(page).getByTestId("pending-delivery")).not.toContainText("Courier-confirmed");
       const delivered = await amount();
       await radio(page, "Ordered").check();

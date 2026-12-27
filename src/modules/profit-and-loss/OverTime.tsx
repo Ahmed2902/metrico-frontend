@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MonthPairCard, ReportPage } from "@/shared/design-system/kit";
+import { pendingLine } from "@/modules/money/money-basis.model";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { Card, LoadingState } from "@/shared/design-system";
 import { ReadError, useRead } from "@/modules/expenses/components/expense-kit";
 import { addMonths, monthName } from "@/modules/expenses/expenses.model";
 import { getPnlMonths, type MonthCell, type PnlLine, type PnlMonths } from "./profit-and-loss.api";
-import { amount, categoryAbove, decimalsOf, sectionsOf, shareText, shortMonth } from "./profit-and-loss.model";
+import { amount, categoryAbove, decimalsOf, sectionsOf, shareText, shortMonth, countedText } from "./profit-and-loss.model";
 
 const PERIODS = [["3", "3 months"], ["6", "6 months"], ["12", "12 months"], ["year", "This year"]] as const;
 type Period = (typeof PERIODS)[number][0];
@@ -27,6 +28,7 @@ export function OverTime({ views, storeId, demo, current, openMonth }: { /** The
   useEffect(() => { const el = wrap.current; if (el) el.scrollLeft = el.scrollWidth; }, [d, share]);
 
   const decimals = d ? decimalsOf(d.lines.flatMap((l) => [...l.cells.map((c) => c.amount), l.total.amount])) : 0;
+  const waiting = d?.months.filter((m) => m.pending && m.pending.orders > 0) ?? [];
   const netSales = d?.lines.find((l) => l.key === "netSales");
   const cell = (c: MonthCell, base: MonthCell | undefined) => (c.amount === null ? null : !share ? amount(c.amount, decimals) : c.shareOfNetSales !== null ? shareText(c.shareOfNetSales) : base && base.amount === null ? null : "—");
   return (
@@ -67,7 +69,8 @@ export function OverTime({ views, storeId, demo, current, openMonth }: { /** The
               })}
             </table>
           </div>
-          <p className="mx-note mx-sheet-note">A total is Unknown when one of its months is. Open an Unknown month to see what it is missing.{d.revenue.assumed ? " Sales are assumed at order creation." : ""}{d.months.some((m) => m.closed) ? " A closed month shows the figures it was closed with." : ""}{d.rulesDiffer ? " The months were not all worked out with the same rules." : ""}</p>
+          <p className="mx-note mx-sheet-note">A total is Unknown when one of its months is. Open an Unknown month to see what it is missing.{countedText(d.revenue)}{d.months.some((m) => m.closed) ? " A closed month shows the figures it was closed with." : ""}{d.rulesDiffer ? " The months were not all worked out with the same rules." : ""}</p>
+          {waiting.length ? <ul className="mx-plain mx-note mx-sheet-note mx-sheet-end" data-testid="pnl-months-pending" aria-label="Orders on their way">{waiting.map((m) => <li key={m.month}><strong>{shortMonth(m.month)}, pending:</strong> {pendingLine(m.pending!, (n) => exactAmount(n, d.currency))!.text}</li>)}</ul> : null}
         </Card>
       )}
     </ReportPage>

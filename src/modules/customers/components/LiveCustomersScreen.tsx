@@ -63,8 +63,9 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
   const cur = d.currency;
   const p = d.period, prev = d.previous;
   const captured = d.identity.state !== "NOT_CAPTURED";
-  // Revenue is counted when the order is created, so it carries the Assumed label until courier-confirmed outcomes feed it.
+  // Without a courier revenue is counted when the order is created, so it carries the Assumed label. With one, only delivered orders count.
   const assumed = d.basis.revenueTiming === "ASSUMED_AT_ORDER_CREATION";
+  const aov = (value: number): ValueState => (assumed ? { kind: "assumed", value } : { kind: "number", value, source: "shopify" });
   const fmtMoney = (n: number) => money(n, cur);
   const partialHint = (s: Sum) => { const x = describeSum(s, cur); return x.known ? undefined : [x.atLeast, x.coverage].filter(Boolean).join(" · ") || undefined; };
   const retentionAvg = averageRetention(d.cohorts.items, d.cohorts.maxMonths);
@@ -105,8 +106,8 @@ function Body({ d, measure, setMeasure }: { d: CustomersResponse; measure: Cohor
           )}
           <KpiTile icon={<LineIcon name="money" />} label="Net revenue, new customers" state={sumState(revenueNew, assumed)} format={fmtMoney} hint={partialHint(revenueNew)} />
           <KpiTile icon={<LineIcon name="repeat" />} label="Net revenue, returning customers" state={sumState(revenueRet, assumed)} format={fmtMoney} hint={partialHint(revenueRet)} />
-          <KpiTile icon={<LineIcon name="bag" />} label="AOV, new customers" state={p.aov.new === null ? { kind: "unknown" } : { kind: "assumed", value: p.aov.new }} format={fmtMoney} />
-          <KpiTile icon={<LineIcon name="bag" />} label="AOV, returning customers" state={p.aov.returning === null ? { kind: "unknown" } : { kind: "assumed", value: p.aov.returning }} format={fmtMoney} />
+          <KpiTile icon={<LineIcon name="bag" />} label="AOV, new customers" state={p.aov.new === null ? { kind: "unknown" } : aov(p.aov.new)} format={fmtMoney} />
+          <KpiTile icon={<LineIcon name="bag" />} label="AOV, returning customers" state={p.aov.returning === null ? { kind: "unknown" } : aov(p.aov.returning)} format={fmtMoney} />
         </div>
       </section>
 

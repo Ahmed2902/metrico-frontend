@@ -117,3 +117,10 @@ test("the demo shipping tab is unchanged without the live switch", async ({ page
   await expect(page.getByTestId("shipping-tab")).toBeVisible();
   await expect(page.getByTestId("shipping-live")).toHaveCount(0);
 });
+
+test("with a courier and nothing chosen its own fees are used, and nothing has to be confirmed", async ({ page }) => {
+  await openShipping(page, setting({ confirmed: false, needsSetup: false, current: { source: "COURIER", isDefault: true }, history: [] }), summary({}));
+  await expect(page.getByTestId("shipping-source")).toHaveText("Courier fees (Bosta)");
+  await expect(page.getByTestId("shipping-automatic")).toContainText("Bosta's own fees are used automatically.");
+  await expect(page.getByTestId("shipping-needs-setup")).toHaveCount(0);
+});

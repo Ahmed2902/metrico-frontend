@@ -93,6 +93,10 @@ export function itemView(item: { code: string; count: number | null; fixPath: st
   const href = item.fixPath && /^\/app\/[^/]/.test(item.fixPath) ? item.fixPath : null;
   const link = (label: string) => (href ? { label, href } : null);
   if (item.code === "SHOPIFY_NOT_READ") return { text: item.date ? `Shopify has not been read since the month ended. The last day read is ${dayText(item.date, near)}.` : "Shopify has not been read yet.", fix: link("Check your Shopify connection") };
+  if (item.code === "PENDING_DELIVERY") {
+    const n = item.count, one = n === 1, known = item.amount === undefined ? "" : `, ${currency} ${amount(item.amount, decimalsOf([item.amount]))}`;
+    return { text: `${n === null ? "Some" : n.toLocaleString("en-US")} ${one ? "order was" : "orders were"} still on ${one ? "its" : "their"} way${known}. ${one ? "It counts in the month it is" : "They count in the month they are"} delivered.`, fix: null };
+  }
   if (item.code === "NO_EXPENSES") return { text: "No expenses are recorded for this month.", fix: link("Add expenses") };
   const note = noteTexts({ notes: [item as LineNote] }, currency, near)[0];
   if (note) return { text: note, fix: link(item.code.startsWith("RETURNS_") ? "See these returns" : "See what to do") };
@@ -107,11 +111,15 @@ export function rangeText({ from, to }: { from: string; to: string }): string {
   const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   return from === to ? `${day(from)}, ${to.slice(0, 4)}` : `${day(from)} to ${monthOf(from) === monthOf(to) ? Number(to.slice(8)) : day(to)}, ${to.slice(0, 4)}`;
 }
-export const ordersText = ({ counted, cancelled, otherCurrency }: ProfitAndLoss["orders"]) => {
+export const ordersText = ({ counted, cancelled, otherCurrency, notDelivered = 0 }: ProfitAndLoss["orders"] & { notDelivered?: number }) => {
   const n = (v: number, what: string) => `${v.toLocaleString("en-US")} ${what}`;
   const out = [cancelled > 0 ? n(cancelled, "cancelled") : "", otherCurrency > 0 ? n(otherCurrency, "in another currency") : ""].filter(Boolean);
-  return `${n(counted, counted === 1 ? "order" : "orders")} counted.${out.length ? ` Left out: ${out.join(" and ")}.` : ""}`;
+  return `${n(counted, counted === 1 ? "order" : "orders")} counted.${out.length ? ` Left out: ${out.join(" and ")}.` : ""}${notDelivered > 0 ? ` ${n(notDelivered, notDelivered === 1 ? "order was" : "orders were")} not delivered, so only what ${notDelivered === 1 ? "it" : "they"} cost counts.` : ""}`;
 };
+/** How the sales of several months were counted. */
+export const countedText = (revenue: { basis?: string; assumed: boolean }) =>
+  revenue.basis === "DELIVERED" ? ` Sales count on the day the courier delivers the order.${revenue.assumed ? " Orders from before the courier was connected are assumed on the day they were placed." : ""}` : revenue.assumed ? " Sales are assumed at order creation." : "";
+export const DELIVERY = { DELIVERED: { label: "Delivered", tone: "success" }, ASSUMED: { label: "Assumed", tone: "neutral" }, NOT_DELIVERED: { label: "Not delivered", tone: "warning" } } as const;
 /** "Feb 2026", for a column. */
 export const shortMonth = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 export const shareText = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;

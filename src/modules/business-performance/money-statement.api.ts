@@ -88,14 +88,14 @@ export type RevenueBasisInfo = {
   lookbackDays: number | null;
 };
 
-export type MoneyQuery = { from?: string; to?: string; days?: number; groupBy?: "day" | "week" | "month"; compare?: boolean; /** Sent only when it is not the server default (Ordered). */ basis?: RevenueBasisKey };
+export type MoneyQuery = { from?: string; to?: string; days?: number; groupBy?: "day" | "week" | "month"; compare?: boolean; /** Sent only when a person chose. Left out, the server decides: Delivered with a courier, Ordered without. */ basis?: RevenueBasisKey };
 
 export function getMoneyStatement(storeId: string, query: MoneyQuery = {}) {
   const q = new URLSearchParams();
   if (query.from && query.to) { q.set("from", query.from); q.set("to", query.to); } else if (query.days) q.set("days", String(query.days));
   if (query.groupBy) q.set("groupBy", query.groupBy);
   if (query.compare !== undefined) q.set("compare", String(query.compare));
-  if (query.basis && query.basis !== "ORDER_PLACED") q.set("basis", query.basis);
+  if (query.basis) q.set("basis", query.basis);
   const s = q.toString();
   return api<MoneyResponse>(`/v1/stores/${storeId}/business-performance/money${s ? `?${s}` : ""}`);
 }
