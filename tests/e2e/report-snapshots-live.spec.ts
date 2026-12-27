@@ -369,3 +369,42 @@ test("the report panel covers the screen, not a box inside the page", async ({ p
   await expect.poll(async () => { const b = (await page.getByRole("dialog").boundingBox())!; return { top: Math.round(b.y), bottom: Math.round(b.y + b.height), right: Math.round(b.x + b.width), inside: b.x >= 0 }; })
     .toEqual({ top: 0, bottom: size.height, right: size.width, inside: true });
 });
+
+/* ---- what you kept, and what to do next ---- */
+const line = (key: string, label: string, value: number | null, changePct: number | null, goodWhen: "UP" | "DOWN") => ({ key, label, value, previous: value === null ? null : 100, changePct, goodWhen });
+const reviewProfit = (over: Record<string, unknown> = {}) => ({ comparedWith: { from: "2026-11-16", to: "2026-11-22" }, lines: [line("netSales", "Net sales", 9000, 12, "UP"), line("adSpend", "Less ad spend", 2000, 8, "DOWN")], netProfit: line("netProfit", "Net profit", 3100, 20, "UP"), marginPct: 34.4, notes: ["Counts orders on the day they were delivered."], ...over });
+const reviewActions = [{ findingId: "f-1", title: "Linen Shirt runs out in 6 days", subject: "Linen Shirt", action: "Order 120 units", why: "It sells 2 a day and takes 14 days to arrive.", atStake: { amount: 4500, currency: "USD", days: 30 } }, { findingId: "f-2", title: "Costs are missing", subject: null, action: "Add 3 product costs", why: "Profit is Unknown without them.", atStake: null }];
+
+test("a review starts with what to do next and what was kept, and hides an empty product list", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: reviewSnapshot({ ...okReview, watchlist: [], profit: reviewProfit(), actions: reviewActions }) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "OWNER", `/app/reports?reportId=${R1}`);
+  const p = page.getByTestId("review-page"), next = p.getByTestId("review-actions");
+  await expect(next.getByRole("listitem")).toHaveCount(2);
+  await expect(next.getByRole("listitem").first()).toContainText("4,500");
+  await expect(next.getByRole("listitem").nth(1)).not.toContainText("at stake");
+  await expect(next.getByRole("link", { name: "Open: Linen Shirt runs out in 6 days" })).toHaveAttribute("href", "/app/advisor?finding=f-1");
+  const kept = p.getByTestId("review-profit");
+  await expect(kept.getByTestId("review-profit-netProfit")).toContainText("3,100");
+  await expect(kept.getByTestId("review-profit-adSpend").locator("[data-tone]")).toHaveAttribute("data-tone", "bad");
+  await expect(kept).toContainText("You kept 34.4% of net sales.");
+  await expect(p.getByTestId("review-watchlist")).toHaveCount(0);
+});
+
+test("net profit that is Unknown names the lines that are not complete, and is never 0", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: reviewSnapshot({ ...okReview, profit: reviewProfit({ lines: [line("netSales", "Net sales", 9000, 12, "UP"), line("productCosts", "Less product costs", null, null, "DOWN")], netProfit: line("netProfit", "Net profit", null, null, "UP"), marginPct: null }) }) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "OWNER", `/app/reports?reportId=${R1}`);
+  const kept = page.getByTestId("review-profit");
+  await expect(kept.getByTestId("review-profit-netProfit")).toContainText("Unknown");
+  await expect(kept.getByTestId("review-profit-missing")).toContainText("product costs");
+  await expect(kept).not.toContainText("of net sales");
+  // An older report has no actions: nothing is drawn for them, and the product list stays.
+  await expect(page.getByTestId("review-actions")).toHaveCount(0);
+  await expect(page.getByTestId("review-watchlist")).toBeVisible();
+});
+
+test("on a public link the actions have no way into the app", async ({ page }) => {
+  const shared: Record<string, unknown> = { ...okReview, actions: reviewActions, profit: { unavailable: "Costs could not be read." } };
+  delete shared.decisions;
+  await publicPage(page, () => ({ json: publicReport({ report: { ...publicReport().report, title: "Weekly review", type: "WEEKLY_REVIEW" }, content: { review: shared } }) }));
+  await expect(page.getByTestId("review-actions")).toContainText("Order 120 units");
+  await expect(page.getByTestId("review-actions").getByRole("link")).toHaveCount(0);
+  await expect(page.getByTestId("review-unavailable-profit")).toContainText("Costs could not be read.");
+});

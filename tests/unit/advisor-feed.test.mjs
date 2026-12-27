@@ -116,7 +116,9 @@ test('inventory findings link to the forecast, Product x Ads and stock value, an
   assert.equal(model.findingLinks(f('inventory_ads_on_low_stock', { type: 'PRODUCT', id: 'p1' }))[0].href, '/app/business?tab=products&view=ads');
   assert.equal(model.findingLinks(f('inventory_slow_moving_value', { type: 'STORE', id: null }))[0].href, '/app/business?tab=products&view=inventory#stock-value');
   const withLead = model.findingLinks(f('inventory_reorder_now', { type: 'VARIANT', id: 'v1' }, ['LEAD_TIME_NOT_CONFIRMED']));
-  assert.deepEqual(withLead.map((l) => l.label), ['Open the forecast']);
+  assert.deepEqual(withLead.map((l) => l.label), ['Open the forecast', 'Set the days for stock to arrive']);
+  assert.equal(model.findingLinks(f('product_sold_at_loss', { type: 'PRODUCT', id: 'p 1' }))[0].href, '/app/business?tab=products&productId=p%201&productSource=server');
+  assert.equal(model.findingLinks(f('money_month_behind_target', { type: 'STORE', id: null }))[0].label, 'Open Money in and out');
   assert.deepEqual(model.findingLinks(f('provider_roas_margin_trap', { type: 'CAMPAIGN', id: 'c1' })), []);
 });
 

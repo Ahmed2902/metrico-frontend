@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { Badge } from "@/shared/design-system";
 import { MoneyGate } from "@/shared/components/MoneyGate";
 import { displayCurrency, egp } from "@/shared/lib/display-currency";
+import "./review-sections.css";
 
 /* The daily brief, weekly review and monthly review (backend review section): one page of sections, each either its data or {unavailable: reason}. Nothing is recalculated here.
    A missing number is Unknown; a change is green when it moves the good way and red when it moves the bad way. */
@@ -13,7 +15,11 @@ type Watch = { title: string | null; issue: "OUT_OF_STOCK" | "LOW_STOCK" | "HIGH
 type Goals = { targetRoas: number | null; roas: number | null; roasMet: boolean | null; monthlyRevenueTarget: number | null; revenueShareOfMonthlyTargetPct: number | null; revenueTargetNote: string | null };
 type Decisions = { recorded: { title: string; kind: "DECISION" | "OUTCOME"; on: string | null }[]; followUpsDue: { title: string; decidedOn: string | null; followUpOn: string }[] };
 type DeliveryPart = { state: string; reason?: string | null; [k: string]: unknown };
-export type ReviewContent = { /** Plain lines on what moved the numbers (backend). */ why?: string[]; headline?: Metric[] | Unavailable; topProducts?: Product[] | Unavailable; watchlist?: Watch[] | Unavailable; goals?: Goals | Unavailable; decisions?: Decisions | Unavailable; delivery?: DeliveryPart };
+/** What the store kept, from the backend's own profit and loss. Costs are positive numbers; the labels say "Less ...". */
+export type ReviewLine = { key: string; label: string; value: number | null; previous: number | null; changePct: number | null; goodWhen: "UP" | "DOWN" };
+export type ReviewProfit = { comparedWith: { from: string; to: string }; lines: ReviewLine[]; netProfit: ReviewLine; marginPct: number | null; notes: string[] };
+export type ReviewAction = { findingId: string; title: string; subject: string | null; action: string; why: string; atStake: { amount: number; currency: string; days: number | null } | null };
+export type ReviewContent = { /** Both are missing on reports saved before they existed. */ profit?: ReviewProfit | Unavailable; actions?: ReviewAction[] | Unavailable; /** Plain lines on what moved the numbers (backend). */ why?: string[]; headline?: Metric[] | Unavailable; topProducts?: Product[] | Unavailable; watchlist?: Watch[] | Unavailable; goals?: Goals | Unavailable; decisions?: Decisions | Unavailable; delivery?: DeliveryPart };
 
 export const hasReview = (content: unknown): content is { review: ReviewContent } => !!content && typeof content === "object" && typeof (content as { review?: unknown }).review === "object" && (content as { review?: unknown }).review !== null;
 
@@ -37,10 +43,61 @@ function Missing({ why, name }: { why: string | null; name: string }) {
   return <p style={{ margin: 0 }} data-testid={`review-unavailable-${name}`}><Badge tone="warning">Not included</Badge> {why ?? NOT_WORKED_OUT}</p>;
 }
 
-export function ReviewSections({ review }: { review: ReviewContent }) {
+const Change = ({ line }: { line: ReviewLine }) => {
+  const tone = changeTone(line.goodWhen, line.changePct);
+  return line.changePct === null ? <span className="mx-note">No comparison</span> : <span className="mx-note" data-tone={tone} style={{ color: tone === "good" ? "var(--mx-success)" : tone === "bad" ? "var(--mx-danger)" : undefined }}>{pctText(line.changePct)}</span>;
+};
+
+/** What to do next: at most three, each with why and a way to it. No link on a public page. */
+function Actions({ actions, links }: { actions: ReviewAction[] | Unavailable; links: boolean }) {
+  return (
+    <section aria-label="What to do next" data-testid="review-actions">
+      <h3 className="mx-section-title">What to do next</h3>
+      {isUnavailable(actions) ? <Missing name="actions" why={actions.unavailable} /> : actions.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>Nothing needs you right now.</p> : (
+        <ol className="mx-review-actions">
+          {actions.map((a) => (
+            <li key={a.findingId}>
+              <div><strong>{a.subject && !a.title.includes(a.subject) ? `${a.subject}: ${a.title}` : a.title}</strong><p>{a.action}</p><p className="mx-note">{a.why}</p></div>
+              <div className="mx-review-action-end">
+                {a.atStake ? <MoneyGate title="At stake" what="What this could cost."><span>{a.atStake.currency} {Math.round(a.atStake.amount).toLocaleString("en-US")} <span className="mx-note">at stake{a.atStake.days ? ` over ${a.atStake.days} days` : ""}</span></span></MoneyGate> : null}
+                {links ? <Link className="mx-button mx-button-secondary" href={`/app/advisor?finding=${encodeURIComponent(a.findingId)}`} aria-label={`Open: ${a.title}`}>Open</Link> : null}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function Profit({ profit }: { profit: ReviewProfit | Unavailable }) {
+  const missing = isUnavailable(profit) ? [] : profit.lines.filter((l) => l.value === null).map((l) => l.label.replace(/^Less /, "").toLowerCase());
+  return (
+    <section aria-label="What you kept" data-testid="review-profit">
+      <h3 className="mx-section-title">What you kept</h3>
+      {isUnavailable(profit) ? <Missing name="profit" why={profit.unavailable} /> : (
+        <>
+          <ul className="mx-review-profit" aria-label={`What you kept, compared with ${profit.comparedWith.from} to ${profit.comparedWith.to}`}>
+            {[...profit.lines, profit.netProfit].map((l) => <li key={l.key} data-net={l === profit.netProfit || undefined} data-testid={`review-profit-${l.key}`}><span>{l.label}</span><span>{l.value === null ? unknown() : egp(l.value)}</span><Change line={l} /></li>)}
+          </ul>
+          {profit.netProfit.value === null ? <p className="mx-note" data-testid="review-profit-missing">{missing.length ? `Net profit is Unknown because some of these are not complete: ${missing.join(", ")}.` : "Net profit is Unknown because some costs are not complete."}</p> : null}
+          {profit.marginPct !== null ? <p className="mx-note">You kept {profit.marginPct}% of net sales.</p> : null}
+          {profit.notes.map((n) => <p key={n} className="mx-note">{n}</p>)}
+          <p className="mx-note">Changes are against {profit.comparedWith.from} to {profit.comparedWith.to}.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function ReviewSections({ review, links = true }: { review: ReviewContent; /** Off on a public link: no paths into the app. */ links?: boolean }) {
   const headline = review.headline, top = review.topProducts, watch = review.watchlist, goals = review.goals, decisions = review.decisions, delivery = review.delivery;
+  // With something to do above and no product to look at, an empty list says nothing.
+  const hideWatch = Array.isArray(watch) && watch.length === 0 && Array.isArray(review.actions) && review.actions.length > 0;
   return (
     <div className="mx-stack" data-testid="review-page">
+      {review.actions ? <Actions actions={review.actions} links={links} /> : null}
+      {review.profit ? <MoneyGate title="What you kept" what="Sales, costs and net profit of the period."><Profit profit={review.profit} /></MoneyGate> : null}
       <MoneyGate title="This review" what="Sales, ad spend, profit and the products behind them.">
         <section aria-label="Headline numbers" data-testid="review-headline">
           <h3 className="mx-section-title">Headline numbers</h3>
@@ -94,8 +151,8 @@ export function ReviewSections({ review }: { review: ReviewContent }) {
             )}
         </section>
 
-        <section aria-label="Watchlist" data-testid="review-watchlist">
-          <h3 className="mx-section-title">Watchlist</h3>
+        {hideWatch ? null : <section aria-label="Products to look at" data-testid="review-watchlist">
+          <h3 className="mx-section-title">Products to look at</h3>
           {!watch || isUnavailable(watch) ? <Missing name="watchlist" why={watch && isUnavailable(watch) ? watch.unavailable : null} />
             : watch.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>Nothing needs a closer look.</p>
             : (
@@ -103,7 +160,7 @@ export function ReviewSections({ review }: { review: ReviewContent }) {
                 {watch.map((w, i) => <li key={`${w.title}-${i}`}><Badge tone={ISSUE_TEXT[w.issue]?.tone ?? "neutral"}>{ISSUE_TEXT[w.issue]?.text ?? w.issue}</Badge> <strong>{w.title ?? "A product"}</strong> <span className="mx-note">{w.detail}</span></li>)}
               </ul>
             )}
-        </section>
+        </section>}
       </MoneyGate>
 
       <section aria-label="Goals" data-testid="review-goals">

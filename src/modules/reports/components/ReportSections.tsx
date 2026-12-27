@@ -30,7 +30,7 @@ const Suppressed = ({ n }: { n: unknown }) => (typeof n === "number" && n > 0 ? 
 /* The sections of a stored report, as numbers in words. Used by the report panel and by the public page, so a shared report reads the same. A section that
    is not in the snapshot is "Not included: <reason>"; a missing number is Unknown. Nothing here is recomputed: it is what was stored. */
 export function ReportSections({ content, missing, links = true }: { content: ReportContent; missing: Pick<Missing, "section" | "reason" | "severity">[]; /** Off on a public link: no paths into the app. */ links?: boolean }) {
-  if (hasReview(content)) return <ReviewSections review={content.review} />;
+  if (hasReview(content)) return <ReviewSections review={content.review} links={links} />;
   const status = sectionStatus(content as Record<string, unknown>, missing);
   return (
     <div className="mx-stack" data-testid="report-sections">
