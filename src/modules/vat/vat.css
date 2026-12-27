@@ -8,7 +8,7 @@
 .mx-vat-items li { display: grid; gap: 6px; padding-block: 12px; border-block-end: 1px solid var(--mx-border); }
 .mx-vat-say { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mx-vat-say p { flex-basis: 100%; }
-.mx-vat :is(input) { min-block-size: 44px; max-inline-size: 100%; padding-inline: 10px; border: 1px solid var(--mx-border-strong); border-radius: 10px; background: var(--mx-surface); color: var(--mx-text); font: inherit; }
+.mx-vat :is(input, select) { min-block-size: 44px; max-inline-size: 100%; padding-inline: 10px; border: 1px solid var(--mx-border-strong); border-radius: 10px; background: var(--mx-surface); color: var(--mx-text); font: inherit; }
 .mx-vat-say input:not([type="radio"]) { inline-size: 130px; }
 .mx-vat-where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .mx-vat-where label { display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; }

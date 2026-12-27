@@ -8,8 +8,8 @@ import { MonthPicker } from "@/modules/expenses/components/MonthPicker";
 import { monthName } from "@/modules/expenses/expenses.model";
 import { closedDay, decimalsOf } from "@/modules/profit-and-loss/profit-and-loss.model";
 import { can } from "@/modules/team/roles";
-import { addVatInvoice, getVat, getVatMonths, removeVatInvoice, sayExpenseVat, sayPurchaseVat, setGetsVatBack, type PaidGroup, type PaidItem, type VatMonth } from "./vat.api";
-import { collectedWhy, count, differenceWhy, figure, itemDate, itemName, money, monthDecimals, notSeenText, paidWhy, percent, saidText, typed } from "./vat.model";
+import { addVatInvoice, getVat, getVatMonths, removeVatInvoice, sayExpenseVat, sayPurchaseVat, setGetsVatBack, type FeeCompany, type PaidGroup, type PaidItem, type VatMonth } from "./vat.api";
+import { collectedWhy, COMPANY_NAME, unknownBillsText, count, differenceWhy, figure, itemDate, itemName, money, monthDecimals, notSeenText, paidWhy, percent, saidText, typed } from "./vat.model";
 import "./vat.css";
 
 type Ctx = { storeId: string; demo: boolean; /** Why nothing can be saved here, or null when it can. */ locked: string | null; currency: string; decimals: number; saved: () => void };
@@ -68,7 +68,14 @@ function Remove({ ctx, item }: { ctx: Ctx; item: PaidItem }) {
   return <div><Button variant="ghost" disabled={save.busy} onClick={() => void save.run(() => removeVatInvoice(ctx.storeId, item.id))} aria-label={`Remove the invoice of ${itemName(item)}`}>Remove</Button>{save.error ? <p role="alert" className="mx-note">{save.error}</p> : null}</div>;
 }
 
-function Group({ ctx, title, group, near }: { ctx: Ctx; title: string; group: PaidGroup; near: string }) {
+/** A company's fees: nothing is typed on the row. The courier's VAT is said once on its card; a payment company's comes with its invoice. */
+function FeeHelp({ ctx, item, addInvoice }: { ctx: Ctx; item: PaidItem; addInvoice: (c: FeeCompany) => void }) {
+  if (item.missing !== "NOT_SAID") return null;
+  if (item.source === "COURIER") return item.canSay ? <p className="mx-note"><Link className="mx-card-link" href="/app/integrations">Say what a Bosta invoice shows</Link></p> : null;
+  return <div><p className="mx-note">{itemName(item)} did not report the VAT.</p>{ctx.locked ? null : <Button variant="ghost" onClick={() => addInvoice(item.id as FeeCompany)}>Add its invoice</Button>}</div>;
+}
+
+function Group({ ctx, title, group, near, addInvoice }: { ctx: Ctx; title: string; group: PaidGroup; near: string; addInvoice: (c: FeeCompany) => void }) {
   if (group.items.length === 0) return null;
   return (
     <div>
@@ -76,8 +83,9 @@ function Group({ ctx, title, group, near }: { ctx: Ctx; title: string; group: Pa
       <ul className="mx-vat-items">{group.items.map((i) => (
         <li key={`${i.source}:${i.id}`} data-item={i.id} data-missing={i.missing ?? undefined}>
           <div className="mx-vat-head"><strong>{itemName(i)}</strong><span>{saidText(i, ctx.currency, ctx.decimals)}</span></div>
-          <p className="mx-note">{[itemDate(i, near), i.group, i.bills > 1 ? count(i.bills, "bill", "bills") : null, i.source === "INVOICE" ? null : i.amount === null ? "amount Unknown" : money(i.amount, ctx.currency, ctx.decimals)].filter(Boolean).join(" · ")}</p>
+          <p className="mx-note">{[itemDate(i, near), i.group, i.bills > 1 ? count(i.bills, i.source === "COURIER" ? "parcel" : i.source === "PAYMENT_COMPANY" ? "payment" : "bill", i.source === "COURIER" ? "parcels" : i.source === "PAYMENT_COMPANY" ? "payments" : "bills") : null, unknownBillsText(i), i.covers ? `takes the place of ${COMPANY_NAME[i.covers]}'s own fees this month` : null, i.source === "INVOICE" ? null : i.amount === null ? "amount Unknown" : money(i.amount, ctx.currency, ctx.decimals)].filter(Boolean).join(" · ")}</p>
           {i.source === "INVOICE" ? <Remove ctx={ctx} item={i} />
+            : i.source === "COURIER" || i.source === "PAYMENT_COMPANY" ? <FeeHelp ctx={ctx} item={i} addInvoice={addInvoice} />
             : i.canSay ? <Say ctx={ctx} item={i} />
             : <p className="mx-note">This older cost has no place for VAT. <Link className="mx-card-link" href="/app/finance?tab=entries">Enter it again in Expenses</Link></p>}
         </li>
@@ -86,9 +94,9 @@ function Group({ ctx, title, group, near }: { ctx: Ctx; title: string; group: Pa
   );
 }
 
-function AddInvoice({ ctx, maxDay }: { ctx: Ctx; maxDay: string | undefined }) {
+function AddInvoice({ ctx, maxDay, fees, covers, setCovers }: { ctx: Ctx; maxDay: string | undefined; /** The server knows the companies' own fees. */ fees: boolean; covers: string; setCovers: (c: string) => void }) {
   const [date, setDate] = useState(""), [name, setName] = useState(""), [vat, setVat] = useState(""), [added, setAdded] = useState("");
-  const save = useSaving(ctx.saved), ids = [useId(), useId(), useId()];
+  const save = useSaving(ctx.saved), ids = [useId(), useId(), useId(), useId()];
   // The same request id until what is typed changes, so a second tap or a retry adds it once.
   const request = useRef<{ key: string; id: string }>({ key: "", id: "" });
   return (
@@ -96,16 +104,18 @@ function AddInvoice({ ctx, maxDay }: { ctx: Ctx; maxDay: string | undefined }) {
       e.preventDefault(); setAdded("");
       const vatAmount = typed(vat);
       if (!date || !name.trim() || !vatAmount) { save.setError("Enter the date, who it is from and the VAT on it."); return; }
-      const key = `${date}|${name.trim()}|${vatAmount}`;
+      const key = `${date}|${name.trim()}|${vatAmount}|${covers}`;
+      const about = !fees || covers === "" ? {} : { covers: covers === "NONE" ? null : (covers as FeeCompany) };
       if (request.current.key !== key) request.current = { key, id: crypto.randomUUID() };
-      void save.run(() => addVatInvoice(ctx.storeId, { clientRequestId: request.current.id, date, name: name.trim(), vatAmount }), () => {
-        setAdded(`Added. It counts in ${monthName(date.slice(0, 7))}.`); setDate(""); setName(""); setVat(""); request.current = { key: "", id: "" };
+      void save.run(() => addVatInvoice(ctx.storeId, { clientRequestId: request.current.id, date, name: name.trim(), vatAmount, ...about }), () => {
+        setAdded(`Added. It counts in ${monthName(date.slice(0, 7))}.`); setDate(""); setName(""); setVat(""); setCovers(""); request.current = { key: "", id: "" };
       });
     }}>
       <fieldset disabled={Boolean(ctx.locked)}>
         <label htmlFor={ids[0]}><span>Invoice date</span><input id={ids[0]} type="date" max={maxDay} value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <label htmlFor={ids[1]}><span>From</span><input id={ids[1]} maxLength={120} autoComplete="off" placeholder="Ads, courier, customs…" value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label htmlFor={ids[2]}><span>VAT on it, in {ctx.currency}</span><input id={ids[2]} inputMode="decimal" autoComplete="off" value={vat} onChange={(e) => setVat(e.target.value)} /></label>
+        {fees ? <label htmlFor={ids[3]}><span>This invoice is about the fees of</span><select id={ids[3]} value={covers} onChange={(e) => setCovers(e.target.value)}><option value="">Tell from the name</option>{Object.entries(COMPANY_NAME).map(([k, v]) => <option key={k} value={k}>{v}</option>)}<option value="NONE">None of these</option></select></label> : null}
         <Button type="submit" variant="primary" disabled={Boolean(ctx.locked) || save.busy}>{save.busy ? "Adding…" : "Add invoice"}</Button>
       </fieldset>
       {ctx.locked ? <p className="mx-note">{ctx.locked}</p> : null}
@@ -154,8 +164,10 @@ function ByRate({ ctx, d }: { ctx: Ctx; d: VatMonth }) {
 }
 
 function MonthView({ ctx, d }: { ctx: Ctx; d: VatMonth }) {
+  const [covers, setCovers] = useState(""), form = useRef<HTMLDivElement>(null);
+  const addInvoice = (c: FeeCompany) => { setCovers(c); form.current?.scrollIntoView({ block: "center" }); form.current?.querySelector("input")?.focus(); };
   const m = (n: number | null) => money(n, ctx.currency, ctx.decimals), why = collectedWhy(d), paid = paidWhy(d.paid), diff = differenceWhy(d);
-  const today = d.month === d.currentMonth ? d.range.to : undefined, items = [d.paid.expenses, d.paid.purchases, d.paid.invoices].some((g) => g.items.length > 0);
+  const today = d.month === d.currentMonth ? d.range.to : undefined, items = [d.paid.expenses, d.paid.purchases, d.paid.fees ?? { items: [] }, d.paid.invoices].some((g) => g.items.length > 0);
   return (
     <>
       <dl className="mx-tiles mx-vat-totals">
@@ -169,16 +181,17 @@ function MonthView({ ctx, d }: { ctx: Ctx; d: VatMonth }) {
       <Card title="VAT paid" money>
         <div className="mx-stack" data-testid="vat-items">
           {items ? null : <p className="mx-note">Nothing recorded yet for {monthName(d.month)}. Expenses, received purchases and the invoices you add appear here.</p>}
-          <Group ctx={ctx} title="Expenses" group={d.paid.expenses} near={d.range.to} />
-          <Group ctx={ctx} title="Stock purchases" group={d.paid.purchases} near={d.range.to} />
-          <Group ctx={ctx} title="Other invoices" group={d.paid.invoices} near={d.range.to} />
+          <Group ctx={ctx} title="Expenses" group={d.paid.expenses} near={d.range.to} addInvoice={addInvoice} />
+          <Group ctx={ctx} title="Stock purchases" group={d.paid.purchases} near={d.range.to} addInvoice={addInvoice} />
+          {d.paid.fees ? <Group ctx={ctx} title="Courier and payment company fees" group={d.paid.fees} near={d.range.to} addInvoice={addInvoice} /> : null}
+          <Group ctx={ctx} title="Other invoices" group={d.paid.invoices} near={d.range.to} addInvoice={addInvoice} />
           {ctx.locked && items ? <p className="mx-note">{ctx.locked}</p> : null}
         </div>
       </Card>
       {d.getsVatBack === undefined ? null : <GetsVatBack ctx={ctx} value={d.getsVatBack} />}
       <Card title="Add VAT from another invoice" money>
         <p className="mx-note">{notSeenText(d.paid.notIncluded)}</p>
-        <AddInvoice ctx={ctx} maxDay={today} />
+        <div ref={form}><AddInvoice ctx={ctx} maxDay={today} fees={d.paid.fees !== undefined} covers={covers} setCovers={setCovers} /></div>
       </Card>
     </>
   );

@@ -9,6 +9,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { relativeTime } from "@/shared/lib/format";
 import { connectPaymentGateway, disconnectPaymentGateway, getPaymentGateways, type GatewayList, type GatewayRow } from "./payment-gateways.api";
+import { GatewayFees } from "./GatewayFees";
 import { GATEWAY_NAME, gatewayBadge, isConnected, secretReady, webhookInstruction } from "./payment-gateways.model";
 
 /* Paymob and Kashier, beside Bosta in Connections. Hidden only when the list answers 404.
@@ -85,6 +86,7 @@ function GatewayCard({ gateway, storeId, canManage, onChanged }: { gateway: Gate
             <Button variant="primary" onClick={() => setWebhookUrl(null)}>{`I have added it to ${name}`}</Button>
           </div>
         ) : null}
+        {connected ? <GatewayFees storeId={storeId} gateway={gateway} locked={canManage ? null : "Only owners and admins can change this."} changed={onChanged} /> : null}
         {!connected ? (
           canManage ? (
             <form className="mx-row" onSubmit={(e) => void submit(e)} autoComplete="off">
