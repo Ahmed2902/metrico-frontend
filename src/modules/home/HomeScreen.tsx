@@ -15,6 +15,7 @@ import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
 import { homeMoney } from "@/modules/demo-data/live-home";
 import { LiveSetupChecklist } from "./LiveSetupChecklist";
 import { useSession } from "@/modules/session/SessionProvider";
+import { LastYearNote } from "@/shared/filters/LastYearNote";
 import { DoFirst } from "@/modules/advisor/DoFirst";
 import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
 import { SyncHealthView } from "@/modules/business-performance/components/SyncHealthPanel";
@@ -154,8 +155,9 @@ export function HomeScreen() {
               </ul>
             </Card>
           ) : null}
+          {useNew ? <LastYearNote /> : null}
           {useNew ? (
-            <HomeOverview data={data} fmt={fmt} courier={bosta} live={live} compare={!!filters.comparison} timeZone={timeZone} link={link} products={products.data} regions={regions.data} funnel={tracking.data?.funnel.total ?? null} liveHome={liveHome} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} />
+            <HomeOverview data={data} fmt={fmt} courier={bosta} live={live} compare={filters.compare === "previous"} timeZone={timeZone} link={link} products={products.data} regions={regions.data} funnel={tracking.data?.funnel.total ?? null} liveHome={liveHome} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} />
           ) : (
           <section aria-label="Key numbers">
             <div className="mx-grid mx-grid-kpis">

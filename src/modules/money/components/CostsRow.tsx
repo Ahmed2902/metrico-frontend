@@ -15,7 +15,7 @@ const colorOf = (key: string) => COLOR[key] ?? "var(--mx-border-strong)";
 
 /* Money, top (AHM-322): total costs with one stacked bar and the % of sales, next to cost per order by part. Costs colour an increase as bad (goodWhen down).
    The parts and the returned-parcel fees are the server's own numbers and add up to the total. */
-export function CostsRow({ board, currency = "EGP", live = false }: { board: CostBoard; currency?: string; /** Real data, where an open return can be answered. */ live?: boolean }) {
+export function CostsRow({ board, currency = "EGP", live = false, compare = true }: { board: CostBoard; currency?: string; /** Real data, where an open return can be answered. */ live?: boolean; /** Off when the page does not compare with the period just before. */ compare?: boolean }) {
   const egp = moneyIn(currency);
   // The bar is drawn in proportion to each part of the total; the numbers on screen are the server's.
   const total = board.total.value ?? 0;
@@ -25,8 +25,8 @@ export function CostsRow({ board, currency = "EGP", live = false }: { board: Cos
       <Card title="Total costs" money>
         <div className="mx-costs-head" data-testid="costs-total">
           <strong className="mx-costs-value">{isUnknown(board.total) ? "Unknown" : egp(board.total.value as number)}</strong>
-          <ChangeChip metric={board.total} format={egp} showEmpty />
-          {!isUnknown(board.shareOfSales) ? <span className="mx-note" data-testid="costs-share">{pct1(board.shareOfSales.value as number)} of sales <ChangeChip metric={board.shareOfSales} format={pct1} /></span> : null}
+          {compare ? <ChangeChip metric={board.total} format={egp} showEmpty /> : null}
+          {!isUnknown(board.shareOfSales) ? <span className="mx-note" data-testid="costs-share">{pct1(board.shareOfSales.value as number)} of sales {compare ? <ChangeChip metric={board.shareOfSales} format={pct1} /> : null}</span> : null}
         </div>
         <div className="mx-stackedbar" role="img" aria-label={`Parts of total costs: ${board.parts.map((p) => `${p.label} ${isUnknown(p.metric) ? "unknown" : egp(p.metric.value as number)}`).join(", ")}`}>
           {board.parts.map((p) => (p.metric.value ? <span key={p.key} data-part={p.key} style={{ inlineSize: width(p.metric.value), background: colorOf(p.key) }} /> : null))}
@@ -39,13 +39,13 @@ export function CostsRow({ board, currency = "EGP", live = false }: { board: Cos
               <span className="mx-costparts-name">{p.label}</span>
               <span className="mx-costparts-val">{isUnknown(p.metric) ? "Unknown" : egp(p.metric.value as number)}</span>
               <span className="mx-costparts-share">{p.share === null ? "" : `${pct1(p.share)} of sales`}</span>
-              <ChangeChip metric={p.metric} format={egp} />
+              {compare ? <ChangeChip metric={p.metric} format={egp} /> : null}
             </li>
           ))}
         </ul>
         {board.returnFees ? (
           <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }} data-testid="costs-return-fees" data-value={board.returnFees.value ?? ""}>
-            Courier fees on returned parcels, shown apart: {isUnknown(board.returnFees) ? "Unknown" : egp(board.returnFees.value as number)} <ChangeChip metric={board.returnFees} format={egp} />
+            Courier fees on returned parcels, shown apart: {isUnknown(board.returnFees) ? "Unknown" : egp(board.returnFees.value as number)} {compare ? <ChangeChip metric={board.returnFees} format={egp} /> : null}
             {live && isUnknown(board.returnFees) ? <Link className="mx-card-link" href="/app/finance?tab=returns">Check these returns</Link> : null}
           </p>
         ) : null}
@@ -53,10 +53,10 @@ export function CostsRow({ board, currency = "EGP", live = false }: { board: Cos
       <Card title="Cost per order" money>
         <div className="mx-costs-head" data-testid="costs-per-order-total">
           <strong className="mx-costs-value">{isUnknown(board.perOrder.total) ? "Unknown" : egp(board.perOrder.total.value as number)}</strong>
-          <ChangeChip metric={board.perOrder.total} format={egp} showEmpty />
+          {compare ? <ChangeChip metric={board.perOrder.total} format={egp} showEmpty /> : null}
           <span className="mx-note">per order, all costs</span>
         </div>
-        <CompareBars format={egp} ariaLabel="Cost per order by part" rows={board.perOrder.parts} />
+        <CompareBars format={egp} ariaLabel="Cost per order by part" rows={compare ? board.perOrder.parts : board.perOrder.parts.map((p) => ({ ...p, metric: { ...p.metric, previous: null, change: null } }))} />
       </Card>
     </div>
   );

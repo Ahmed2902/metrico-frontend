@@ -15,6 +15,7 @@ import { AreaPairChart, FlowChart, MetricCard, isUnknown } from "@/shared/design
 import { plainMetric } from "@/modules/home/home-metrics";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import Link from "next/link";
+import { LastYearNote } from "@/shared/filters/LastYearNote";
 import { WhyMoved } from "@/modules/business-performance/WhyMoved";
 import { inOutPoints, statementFlow } from "../money-flow.model";
 import "./money-screen.css";
@@ -146,7 +147,8 @@ function MoneyScreenBody() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { filters, timeZone } = useSharedFilters();
-  const compare = !!filters.comparison;
+  // The changes are the server's, against the period just before. For last year there are none, which is said.
+  const compare = filters.compare === "previous";
   const { store } = useSession();
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "inout";
   const [basis, setBasis] = useMoneyBasis();
@@ -181,6 +183,7 @@ function MoneyScreenBody() {
               id: "inout", label: "Money in and out",
               content: (
                 <div className="mx-stack">
+                  <LastYearNote />
                   {data.revenueBasis ? <RevenueBasisControl info={data.revenueBasis} value={basis ?? data.revenueBasis.applied} onChange={setBasis} format={egp} /> : null}
                   <section aria-label="Key numbers" className="mx-kpis" data-testid="money-kpis">
                     {data.metrics?.netRevenue
@@ -221,7 +224,7 @@ function MoneyScreenBody() {
                       </div>
                     </Card>
                   </div>
-                  {costBoard ? <CostsRow board={costBoard} currency={data?.currency} live={data.live} /> : null}
+                  {costBoard ? <CostsRow compare={compare} board={costBoard} currency={data?.currency} live={data.live} /> : null}
                   {data.moneyFlow ? <MoneyFlowCard flow={data.moneyFlow} format={signed} /> : null}
                   <Card title="From gross sales to net profit" padded={false}>
                     <Waterfall steps={data.waterfall} />
