@@ -166,12 +166,10 @@ for (const scenario of ["no-courier", "bosta"] as const) {
       await expect(c.locator('tr[data-component="returnLoss"]')).not.toContainText("Unknown");
       await expect(c).not.toContainText("known so far");
     } else {
-      await expect(figure).toHaveAttribute("data-state", "PARTIAL");
-      await expect(figure).toContainText("known so far");
+      // The demo store has a shipping rule and payment fee rules, so its cost is known without a courier too.
+      await expect(figure).toHaveAttribute("data-state", "KNOWN");
       await expect(c.getByText("Assumed", { exact: true })).toHaveCount(0);
-      await expect(page.getByTestId("cpo-missing")).toContainText("COD fees, return loss");
-      await expect(c.locator('tr[data-component="returnLoss"]')).toContainText("Unknown");
-      await expect(c.locator('tr[data-component="codFee"]')).toContainText("Unknown");
+      await expect(page.getByTestId("cpo-basis")).toContainText("Assumed: Shopify says fulfilled");
     }
     // Regions and products are listed, each with how many orders were delivered.
     await expect(page.getByTestId("cpo-regions").locator("tbody tr").first()).toBeVisible();

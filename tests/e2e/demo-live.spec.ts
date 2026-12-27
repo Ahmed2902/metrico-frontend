@@ -90,3 +90,13 @@ test("orders returned after delivery are named beside the chart that counts them
   await page.getByLabel("Data shown").selectOption("bosta");
   await expect(page.getByTestId("delivery-returned-after")).toHaveText(/^Delivered includes \d+ orders? returned after delivery\.$/);
 });
+
+test("nine customer figures stand two to a row on a phone, wide enough to read", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await setupApproved(page, {});
+  await page.goto("/app/business?tab=customers");
+  const tiles = page.getByTestId("customers-live").locator(".mx-kpis4 > *");
+  await expect(tiles).toHaveCount(9);
+  const lefts = await tiles.evaluateAll((all) => all.map((t) => Math.round(t.getBoundingClientRect().left)));
+  expect(new Set(lefts).size).toBe(2);
+});

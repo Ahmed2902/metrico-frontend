@@ -92,7 +92,7 @@ function Body({ d: answer, measure, setMeasure }: { d: CustomersResponse; measur
     { key: "t", header: "Revenue", align: "end", render: (g) => { const s = describeSum(g.revenue, cur); return s.known ? s.text : <span className="mx-unknown" data-value-state="unknown">{s.atLeast ?? "Unknown"}</span>; } },
   ];
 
-  const board = d.summary ? customersBoardFromSummary(d.summary, d.cohorts.items) : null;
+  const board = d.summary ? customersBoardFromSummary(d.summary, d.cohorts.items, { current: p.range, previous: prev?.range }) : null;
   return (
     <ComparisonShown.Provider value={on}><ComparedPage>
       <ComparisonNote text={note} />
