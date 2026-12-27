@@ -6,6 +6,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { Badge, BarList, Button, Card, DataTable, DsPageHeader, Drawer, EmptyState, ResetEmbed, KpiTile, ProductImage, SourceLabel, StatusDot, Tabs, Value, type Column, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { MoneyGate } from "@/shared/components/MoneyGate";
+import { StoreLeadTimes } from "./LeadTimes";
 import { LiveInventory } from "./LiveInventory";
 import { BuyingPlan } from "./BuyingPlan";
 import { useDataSource } from "@/modules/demo-data/scenario";
@@ -156,7 +157,7 @@ export function ProductsHubScreen() {
               ),
             },
             ...(liveAds && store ? [{ id: "ads", label: "Ad spend", content: <MoneyGate title="Ad spend by product" what="Ad spend, revenue and contribution for each product, from the ads mapped to it."><ProOnly what="Product × Ads"><LiveProductAds key={store.id} storeId={store.id} currency={store.currencyCode} /></ProOnly></MoneyGate> }] : []),
-            { id: "inventory", label: "Inventory", content: liveAds && store ? <LiveInventory key={store.id} storeId={store.id} role={store.role} timeZone={timeZone} /> : <div className="mx-stack"><LowStock rows={rows} onOpen={(id) => update({ productId: id })} /><Card title="Inventory" padded={false}><DataTable caption="Inventory" rows={rows} rowKey={(p) => p.id} columns={inventory} /></Card></div> },
+            { id: "inventory", label: "Inventory", content: liveAds && store ? <LiveInventory key={store.id} storeId={store.id} role={store.role} timeZone={timeZone} /> : <div className="mx-stack">{store ? <StoreLeadTimes storeId={store.id} role={store.role} demo /> : null}<LowStock rows={rows} onOpen={(id) => update({ productId: id })} /><Card title="Inventory" padded={false}><DataTable caption="Inventory" rows={rows} rowKey={(p) => p.id} columns={inventory} /></Card></div> },
           ]}
         />
       )}

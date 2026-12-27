@@ -38,6 +38,15 @@ export function coverOf(items: ForecastItem[]): CoverView {
   return { days, text: worst.forecast.state === "OUT_OF_STOCK" ? "Out of stock now" : fmtDays(days), missing: null, worst: items.length > 1 ? nameOf(worst.variant as never) : null, variants };
 }
 
+/** What the days lead to: when to order, for the variant that runs out first. Null when the forecast gives no advice. */
+export function orderAdvice(item: ForecastItem | null | undefined, day: (d: string) => string): { label: string; text: string; tone: "danger" | "warning" | "success" } | null {
+  const f = item?.forecast;
+  if (!f?.status) return null;
+  const by = f.reorderDate ? `The last day to order in time: ${day(f.reorderDate)}.` : "", late = f.stockOutBeforeRestock ? "Stock is expected to run out before a new order could arrive." : "";
+  const [label, tone] = f.status === "REORDER_NOW" ? ["Order now", "danger"] as const : f.status === "REORDER_SOON" ? ["Order soon", "warning"] as const : ["Enough stock for now", "success"] as const;
+  return { label, text: [by, late].filter(Boolean).join(" "), tone };
+}
+
 export type LeadTimeView = {
   days: number | null;
   text: string;
@@ -63,7 +72,7 @@ export function leadTimeOf(item: ForecastItem | null | undefined): LeadTimeView 
     confirmed: p.merchantConfirmed,
     supplier: item.supplier,
     supplierSource: item.supplier ? SOURCE_LABEL[item.planningSources.supplierName] : null,
-    missing: none ? "No lead time is saved for this product, so Metrico cannot say when an order would arrive." : !p.merchantConfirmed ? `${fmtDays(p.leadTimeDays)} is a default you have not confirmed, so the reorder date is only an estimate.` : null,
+    missing: none ? "No lead time is saved for this product, so Metrico cannot say when an order would arrive." : !p.merchantConfirmed ? `${fmtDays(p.leadTimeDays)} is Metrico's starting value, so the reorder date is only an estimate. Type your own days below.` : null,
   };
 }
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { LEAD_TIME_HREF } from "@/modules/products/components/LeadTimes";
 import { Button, Card } from "@/shared/design-system";
 import type { SettingsDetail } from "@/modules/demo-data/types";
 import { useLocalState } from "@/shared/hooks/useLocalState";
@@ -78,7 +79,7 @@ export function BrainTab({ seed, storeKey, author }: { seed: Brain; storeKey: st
         <Card title="Personas"><ul className="mx-plain">{brain.personas.map((p) => <li key={p.name}><strong>{p.name}</strong> <span className="mx-note">{p.description}</span></li>)}</ul></Card>
         <Card title="Supplier lead times">
           <ul className="mx-plain">{brain.supplierLeadTimes.map((s) => <li key={s.supplier}><strong>{s.supplier}</strong> <span className="mx-note">{s.days} days</span></li>)}</ul>
-          <Link className="mx-card-link" href="/app/business?tab=products&view=inventory">Edit lead time and safety buffer per product</Link>
+          <Link className="mx-card-link" href={LEAD_TIME_HREF}>Set the days for stock to arrive</Link>
         </Card>
       </div>
     </div>

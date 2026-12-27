@@ -77,7 +77,7 @@ function LiveProductPage({ storeId, productId, currency, back }: { storeId: stri
           {row && row.tags.length ? <p className="mx-note" style={{ margin: "var(--mx-space-3) 0 0" }}>{row.tags.map((t) => <Badge key={t} tone="neutral">{t.replace(/_/g, " ").toLowerCase()}</Badge>)}</p> : null}
         </div>
       </Card>
-      <LiveProductDrawer storeId={storeId} productId={productId} currency={currency} />
+      <LiveProductDrawer storeId={storeId} productId={productId} currency={currency} onPlanningSaved={() => setN((v) => v + 1)} />
     </div>
   );
 }
