@@ -3,7 +3,6 @@
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Card, DsPageHeader, EmbedPage, Tabs } from "@/shared/design-system";
 import { DoFirst } from "@/modules/advisor/DoFirst";
-import { AdFundsAlert } from "./AdFunds";
 import { PillNav } from "@/modules/business/PillNav";
 import { ADS_TABS } from "./AdsHubScreen";
 import { DateRangeControl } from "@/shared/filters/DateRangeControl";
@@ -38,7 +37,7 @@ export function LiveAdsScreen({ storeId, currency }: { storeId: string; currency
   return (
     <div className="mx-page" data-testid="ads-screen">
       <DsPageHeader title="Ads" actions={<><PillNav base="/app/ads" tabs={ADS_TABS} active={tab} label="Ads sections" /><ScenarioSwitch live /><DateRangeControl /></>} />
-      {tab === "overview" ? <><DoFirst storeId={storeId} area="ADS" /><AdFundsAlert storeId={storeId} /></> : null}
+      {tab === "overview" ? <DoFirst storeId={storeId} area="ADS" /> : null}
       <EmbedPage pin={tab}><Tabs
         active={tab}
         onChange={setTab}
