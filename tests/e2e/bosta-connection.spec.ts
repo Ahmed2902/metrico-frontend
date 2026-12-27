@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installSignedInApiMock, testStore } from "./helpers/mock-api";
-import { goLive } from "./helpers/live";
+import { goDemo, goLive } from "./helpers/live";
 
 const scope = "/v1/stores/store_test_1";
 const KEY = "bsk_test_SECRET_123";
@@ -274,4 +274,61 @@ test("a Bosta card that is not connected shows no last-synced line and no fake c
   await expect(card).not.toContainText("Last synced");
   await expect(card.getByText("Connected", { exact: true })).toHaveCount(0);
   await expect(card.locator("details.mx-source-details")).toHaveCount(0);
+});
+
+const fees = (over: Record<string, unknown> = {}) => ({ vat: null, vatPercent: null, codFeeIncluded: null, currencyCode: null, currency: "EGP", currencies: ["EGP", "SAR"], finishedParcels: 120, withFee: 117, withoutFee: 3, ...over });
+const setting = (source: string) => ({ confirmed: true, needsSetup: false, current: { source }, available: { COURIER: true, SHOPIFY_SHIPPING_CHARGE: true, MERCHANT_RULE: true }, recommended: "COURIER", history: [] });
+
+test("the fee form says nothing for the merchant, needs the percent with VAT, and counts the parcels", async ({ page }) => {
+  let current = { ...connectedStatus, fees: fees() };
+  const sent: unknown[] = [];
+  await open(page, {
+    [`GET ${scope}/integrations/bosta/status`]: () => ({ json: current }),
+    [`GET ${scope}/costs/shipping/setting`]: { json: setting("MERCHANT_RULE") },
+    [`PUT ${scope}/integrations/bosta/fees`]: (r) => { sent.push(r.postDataJSON()); current = { ...current, fees: fees({ vat: "ON_TOP", vatPercent: 14, codFeeIncluded: false }) }; return { json: current }; },
+  });
+  const box = page.getByTestId("bosta-fees");
+  await expect(box.getByTestId("bosta-fees-count")).toHaveText("Fee known for 117 of 120 finished parcels.");
+  await expect(box.getByTestId("bosta-fees-source")).toContainText("do not count in profit yet");
+  await expect(box.getByRole("link", { name: "Change the shipping cost source" })).toHaveAttribute("href", "/app/settings?tab=shipping");
+  await expect(box.getByLabel("VAT on the fee")).toHaveValue("");
+  await expect(box.getByLabel("Is the cash collection fee part of the shipping fee?")).toHaveValue("");
+  await expect(box.getByLabel("Currency of the fees")).toHaveCount(0);
+  await box.getByLabel("VAT on the fee").selectOption("ON_TOP");
+  await box.getByRole("button", { name: "Save fees" }).click();
+  await expect(box.getByRole("alert")).toHaveText("Enter the VAT percent written on the invoice.");
+  expect(sent).toEqual([]);
+  await box.getByLabel("VAT percent").fill("14");
+  await box.getByLabel("Is the cash collection fee part of the shipping fee?").selectOption("no");
+  await box.getByRole("button", { name: "Save fees" }).click();
+  await expect(box.getByRole("status")).toHaveText("Saved.");
+  expect(sent).toEqual([{ vat: "ON_TOP", vatPercent: 14, codFeeIncluded: false, currencyCode: null }]);
+});
+
+test("an unknown currency is asked for, and an older server shows no fee form", async ({ page }) => {
+  await open(page, { [`GET ${scope}/integrations/bosta/status`]: { json: { ...connectedStatus, fees: fees({ currency: null }) } }, [`GET ${scope}/costs/shipping/setting`]: { json: setting("COURIER") } });
+  await expect(page.getByTestId("bosta-fees").getByLabel("Currency of the fees")).toHaveValue("");
+  await expect(page.getByTestId("bosta-fees-source")).toHaveCount(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await open(page, { [`GET ${scope}/integrations/bosta/status`]: { json: connectedStatus } });
+  await expect(page.getByTestId("bosta-card")).toContainText("Past shipments");
+  await expect(page.getByTestId("bosta-fees")).toHaveCount(0);
+});
+
+test("sample data shows the fees read only, and nothing where the server has no sample of them", async ({ page }) => {
+  let allowed = true;
+  const sent: string[] = [];
+  page.on("request", (r) => { if (r.method() === "PUT") sent.push(r.url()); });
+  await installSignedInApiMock(page, { [`GET ${scope}/integrations/bosta/status`]: () => (allowed ? { json: { ...connectedStatus, fees: fees({ vat: "INSIDE", vatPercent: 14 }), dataMode: { mode: "DEMO", simulated: true, readOnly: true } } } : { status: 409, json: { error: { code: "DEMO_UNSUPPORTED_SURFACE", message: "This page uses live account settings." } } }) });
+  await page.goto("/app/integrations");
+  await goDemo(page);
+  const box = page.getByTestId("bosta-fees");
+  await expect(box.getByLabel("VAT on the fee")).toHaveValue("INSIDE");
+  await expect(box.getByRole("button", { name: "Save fees" })).toBeDisabled();
+  await expect(box).toContainText("Demo data cannot be changed.");
+  allowed = false;
+  await page.reload();
+  await expect(page.getByTestId("connections-demo-note")).toBeVisible();
+  await expect(page.getByTestId("bosta-fees")).toHaveCount(0);
+  expect(sent).toEqual([]);
 });

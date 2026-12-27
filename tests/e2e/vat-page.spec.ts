@@ -34,6 +34,7 @@ function server({ said = false, label = {} as Record<string, unknown> } = {}) {
     ...flags,
     [`GET ${base}`]: (r: Request) => { const m = new URL(r.url()).searchParams.get("month") ?? "2026-04"; asked.push(m); return { json: month({ said, label, month: m }) }; },
     [`GET ${base}/months`]: (r: Request) => { asked.push(`months${new URL(r.url()).search}`); return { json: { ...months, ...label } }; },
+    [`PUT ${base}/gets-vat-back`]: note,
     [`PATCH ${at}/costs/expenses/Salaries`]: note, [`PATCH ${at}/costs/expenses/Software`]: note, [`PUT ${at}/inventory/purchases/p1/vat`]: note,
     [`POST ${base}/invoices`]: (r: Request) => ({ ...note(r), status: 201 }), [`DELETE ${base}/invoices/i1`]: note,
   };
@@ -135,6 +136,20 @@ test("several months side by side, with the server's total", async ({ page }) =>
   await expect.poll(() => s.asked.at(-1)).toBe("months?from=2026-01");
   await table.getByRole("button", { name: "March 2026" }).click();
   await expect(page.getByTestId("vat-rates")).toBeVisible();
+});
+
+test("whether the business gets VAT back is asked once, and an older server is not asked", async ({ page }) => {
+  const s = server();
+  Object.assign(s.routes, { [`GET ${base}`]: () => ({ json: { ...month(), getsVatBack: null } }) });
+  await open(page, s, { pick: false });
+  const box = page.getByTestId("vat-back");
+  await expect(box.getByRole("button", { name: "Not sure" })).toHaveAttribute("aria-pressed", "true");
+  await box.getByRole("button", { name: "Yes" }).click();
+  await expect.poll(() => s.sent).toEqual([{ method: "PUT", path: "/business-performance/vat/gets-vat-back", body: { getsVatBack: true } }]);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await open(page, server(), { pick: false });
+  await expect(page.getByTestId("vat-rates")).toBeVisible();
+  await expect(page.getByTestId("vat-back")).toHaveCount(0);
 });
 
 test("an analyst reads and has no buttons; a viewer sees no money and asks for none", async ({ page }) => {
