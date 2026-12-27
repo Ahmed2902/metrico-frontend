@@ -45,7 +45,7 @@ test("the Advisor opens on the area of the link, and a critical finding counts a
 test("a store with no Shopify connection starts on the demo, and its requests ask for demo data too", async ({ page }) => {
   const modes: (string | undefined)[] = [];
   page.on("request", (r) => { if (new URL(r.url()).pathname.endsWith("/findings")) modes.push(r.headers()["x-metrico-data-mode"]); });
-  await setupApproved(page, { "GET /v1/stores": { json: { stores: [{ ...testStore, role: "OWNER", shopifyConnection: null }] } }, [`GET ${path}`]: { json: feed([finding(1, {})]), headers: { "X-Metrico-Data-Mode": "demo", "Access-Control-Expose-Headers": "X-Metrico-Data-Mode" } } } as never);
+  await setupApproved(page, { "GET /v1/stores": { json: { stores: [{ ...testStore, role: "OWNER", shopifyConnection: null }] } }, [`GET ${path}`]: { json: { ...feed([finding(1, {})]), dataMode: { mode: "DEMO", simulated: true, readOnly: true } } } } as never);
   await page.addInitScript((id) => window.sessionStorage.removeItem(`metrico:data-source:${id}`), testStore.id);
   await page.goto("/app/business?tab=products");
   await expect(page.getByTestId("do-first")).toBeVisible();

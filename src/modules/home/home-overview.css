@@ -12,7 +12,7 @@
 @media (max-width: 1100px) { .mx-home-top[data-split] { grid-template-columns: minmax(0, 1fr); } }
 
 /* What each 100 of sales is spent on: one line per cost with its share as a bar. */
-.mx-split { display: grid; gap: 14px; }
+.mx-kept { display: grid; gap: 14px; }
 .mx-split-head { margin: 0; }
 .mx-split-head strong { font: 600 26px/1.15 var(--mx-font); letter-spacing: -0.03em; }
 .mx-split-rows { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
