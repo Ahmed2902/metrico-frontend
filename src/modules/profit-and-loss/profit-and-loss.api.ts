@@ -2,6 +2,8 @@ import { api, apiFile, type ApiFile } from "@/shared/lib/api";
 
 /* Monthly profit and loss (backend docs/PROFIT_AND_LOSS.md). Every amount, total, change and status is the server's. Shown only when the store's `profit-and-loss` switch is on.
 Contract v1.0. */
+/** `netRevenue` is what is known of it; the orders whose sales are not known are counted apart. */
+export type Pending = { orders: number; netRevenue: number; unknownOrders: number };
 export type LineState = "KNOWN" | "PARTIAL" | "UNKNOWN";
 export type Missing = { code: string; count: number | null; fixPath: string | null };
 export type LineNote = { code: string; amount?: number | null; date?: string | null; count?: number | null };
@@ -14,7 +16,7 @@ export type PnlLine = {
 export type ProfitAndLoss = {
   month: string; currency: string; timezone: string; firstMonth: string | null; currentMonth: string;
   range: { from: string; to: string }; /** False: the current month, up to today. */ complete: boolean; previousRange: { from: string; to: string };
-  revenue: { basis: string; assumed: boolean; note: string | null }; orders: { counted: number; cancelled: number; otherCurrency: number };
+  revenue: { basis: string; assumed: boolean; note: string | null; /** Placed in the month and not delivered yet: in no figure. Absent on a month closed before this was counted, and without a courier. */ pending?: Pending | null }; orders: { counted: number; cancelled: number; otherCurrency: number };
   lines: PnlLine[];
   /* Month closing (docs/MONTH_CLOSING.md). Absent on a server without it. */
   /** Null: the month is not closed, and every figure is of now. */ closing?: { version: number; closedAt: string; acceptedMissing: boolean; rulesChanged: boolean; changes: ClosingChange[] } | null;
@@ -42,15 +44,16 @@ export const exportProfitAndLoss = (storeId: string, month: string): Promise<Api
 /* The two views behind the statement: months side by side, and every order of a month. A server without them answers 404. */
 export type MonthCell = { amount: number | null; state: LineState; /** Percent of the net sales of that month. Null when those are not known, 0 or below. */ shareOfNetSales: number | null };
 export type MonthsLine = Pick<PnlLine, "key" | "label" | "section" | "kind" | "sign" | "id" | "category"> & { /** One per month, in the order of `months`. */ cells: MonthCell[]; total: MonthCell };
-export type PnlMonths = { currency: string; firstMonth: string | null; currentMonth: string; months: { month: string; complete: boolean; closed?: boolean; orders: ProfitAndLoss["orders"] }[]; /** Months worked out with different rules. */ rulesDiffer?: boolean; revenue: { assumed: boolean }; lines: MonthsLine[] };
+export type PnlMonths = { currency: string; firstMonth: string | null; currentMonth: string; months: { month: string; complete: boolean; closed?: boolean; orders: ProfitAndLoss["orders"]; pending?: Pending | null }[]; /** Months worked out with different rules. */ rulesDiffer?: boolean; revenue: { basis?: string; assumed: boolean }; lines: MonthsLine[] };
 export const ORDER_AMOUNTS = ["grossSales", "discounts", "refunds", "taxInPrices", "netSales", "productCosts", "shippingCharged", "shippingCost", "paymentFees", "otherOrderCosts", "profit"] as const;
 export type OrderAmounts = Partial<Record<(typeof ORDER_AMOUNTS)[number], number | null>>;
-export type MonthOrder = { orderId: string; name: string; date: string; amounts: OrderAmounts; missing: string[]; returnNotChecked: boolean };
+export type MonthOrder = { orderId: string; name: string; date: string; amounts: OrderAmounts; missing: string[]; returnNotChecked: boolean; /** NOT_DELIVERED: refused or returned, so it has costs and no sale. Absent on an older server. */ delivery?: OrderDelivery };
+export type OrderDelivery = "DELIVERED" | "ASSUMED" | "NOT_DELIVERED";
 export type OrderShow = "all" | "missing" | "loss" | "refunded";
 export type OrderQuery = { month: string | null; show: OrderShow; sort: "date" | "netSales" | "profit"; direction: "asc" | "desc"; page: number };
 export type PnlOrders = {
   month: string; currency: string; firstMonth: string | null; currentMonth: string; range: { from: string; to: string }; complete: boolean; /** The orders are as they are now, so in a closed month they can differ from its statement. */ closed?: boolean; /** Too many orders for one read: none are listed and there are no totals. */ truncated: boolean;
-  counts: { total: number; counted: number; cancelled: number; otherCurrency: number; missing: number; loss: number; refunded: number };
+  counts: { total: number; counted: number; cancelled: number; otherCurrency: number; missing: number; loss: number; refunded: number; /** Listed for their costs. They are not in `counted`. */ notDelivered?: number }; revenue?: ProfitAndLoss["revenue"];
   totals: OrderAmounts | null; pagination: { page: number; limit: number; total: number; pages: number }; orders: MonthOrder[];
 };
 const orderParams = ({ month, show, sort, direction }: Omit<OrderQuery, "page">) => `${month ? `month=${month}&` : ""}show=${show}&sort=${sort}&direction=${direction}`;

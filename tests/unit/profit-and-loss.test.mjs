@@ -62,6 +62,7 @@ test('months: a whole one by name, a part by its days', () => {
   assert.equal(x.rangeText({ from: '2026-04-01', to: '2026-04-15' }), 'Apr 1 to 15, 2026');
   assert.equal(x.rangeText({ from: '2026-04-01', to: '2026-04-01' }), 'Apr 1, 2026');
   assert.equal(x.ordersText({ counted: 1, cancelled: 2, otherCurrency: 1 }), '1 order counted. Left out: 2 cancelled and 1 in another currency.');
+  assert.equal(x.ordersText({ counted: 5, cancelled: 0, otherCurrency: 0, notDelivered: 1 }), '5 orders counted. 1 order was not delivered, so only what it cost counts.');
 });
 
 test('returns counted by the setting are said, one or many, and never without a number', () => {
@@ -80,4 +81,16 @@ test('two channels with the same code read as two, each named and with its own p
   assert.match(x.missingView({ code: 'ADS_OTHER_CURRENCY', count: null, fixPath: '/app/integrations#google-ads-integration' }).text, /Google Ads ad account/);
   assert.match(x.missingView({ code: 'SHIPPING_CHARGE', count: 2, fixPath: null }).text, /shipping amount for 2 orders/);
   assert.match(x.missingView({ code: 'OTHER_COST', count: 1, fixPath: null }).text, /1 order has an extra cost/);
+});
+
+test('the closing checklist says which orders were still on their way, and never an amount that is not known', () => {
+  const item = (count, amount) => x.itemView({ code: 'PENDING_DELIVERY', count, fixPath: null, amount }, 'EGP', '2026-03-31');
+  assert.deepEqual(item(3, 900), { text: '3 orders were still on their way, EGP 900. They count in the month they are delivered.', fix: null });
+  assert.equal(item(1).text, '1 order was still on its way. It counts in the month it is delivered.');
+});
+
+test('how the sales of several months count follows the basis', () => {
+  assert.equal(x.countedText({ assumed: true }), ' Sales are assumed at order creation.');
+  assert.equal(x.countedText({ basis: 'DELIVERED', assumed: false }), ' Sales count on the day the courier delivers the order.');
+  assert.match(x.countedText({ basis: 'DELIVERED', assumed: true }), /assumed on the day they were placed/);
 });

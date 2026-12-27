@@ -40,7 +40,7 @@ export function LiveMoneyChannels({ storeId }: { storeId: string }) {
   if (error) return <Card title="Ad spend by channel"><EmptyState title="Could not load ad spend" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /></Card>;
   if (!res || health === undefined) return <Card title="Ad spend by channel"><LoadingState lines={2} compact /></Card>;
 
-  const cur = res.currency;
+  const cur = res.currency, delivered = res.revenueBasis?.applied === "DELIVERED";
   const rows = channelRows(res.total, health, res.dataQuality);
   const allOff = rows.every((r) => r.status.state === "NOT_CONNECTED");
   const total = totalAmount(res.total);
@@ -85,8 +85,8 @@ export function LiveMoneyChannels({ storeId }: { storeId: string }) {
       </div>
       <div className="mx-table-wrap">
         <table className="mx-table mx-table-numeric" data-testid="channel-periods">
-          <caption className="mx-table-caption">Ad spend by channel next to assumed net revenue</caption>
-          <thead><tr><th scope="col">Period</th><th scope="col" data-align="end">Net revenue (assumed)</th>{CHANNELS.map((c) => <th key={c} scope="col" data-align="end">{CHANNEL_NAME[c]}</th>)}<th scope="col" data-align="end">Total ad spend</th></tr></thead>
+          <caption className="mx-table-caption">Ad spend by channel next to {delivered ? "net revenue of delivered orders" : "assumed net revenue"}</caption>
+          <thead><tr><th scope="col">Period</th><th scope="col" data-align="end">Net revenue ({delivered ? "delivered" : "assumed"})</th>{CHANNELS.map((c) => <th key={c} scope="col" data-align="end">{CHANNEL_NAME[c]}</th>)}<th scope="col" data-align="end">Total ad spend</th></tr></thead>
           <tbody>
             {res.buckets.map((b) => {
               const rev = b.statement.revenue.netRevenue;

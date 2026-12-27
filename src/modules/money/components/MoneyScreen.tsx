@@ -149,10 +149,10 @@ function MoneyScreenBody() {
   const { store } = useSession();
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "inout";
   const [basis, setBasis] = useMoneyBasis();
-  const money = useAreaData<MoneyData>("money", (c, r) => c.money(r, { basis }), basis);
+  const money = useAreaData<MoneyData>("money", (c, r) => c.money(r, { basis: basis ?? undefined }), basis ?? "");
   const [granularity, setGranularity] = useState<Granularity | null>(null);
   const effective: Granularity = granularity ?? (filters.days <= 14 ? "day" : filters.days <= 92 ? "week" : "month");
-  const table = useAreaData<MoneyRow[]>("money", (c, r) => c.moneyTable(r, effective, { basis }), basis);
+  const table = useAreaData<MoneyRow[]>("money", (c, r) => c.moneyTable(r, effective, { basis: basis ?? undefined }), basis ?? "");
   const setTab = (id: string) => {
     const next = new URLSearchParams(params.toString());
     if (id === "inout") next.delete("tab"); else next.set("tab", id);
@@ -166,7 +166,7 @@ function MoneyScreenBody() {
   const costBoard = data?.costBoard ?? costBoardFromMetrics(data?.metrics);
   const bosta = money.scenario === "bosta";
   // Without a courier nothing confirms delivery, whichever day the order is counted on.
-  const revenueNote = !bosta ? "Delivery assumed: no courier connected" : data?.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : "Delivered orders only";
+  const revenueNote = !bosta ? "Delivery assumed: no courier connected" : data?.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : data?.revenueBasis?.deliveredBy === "MIXED" ? "Delivered orders, and older ones assumed" : "Delivered orders only";
 
   return (
     <div className="mx-page" data-testid="money-screen">
@@ -180,7 +180,7 @@ function MoneyScreenBody() {
               id: "inout", label: "Money in and out",
               content: (
                 <div className="mx-stack">
-                  {data.revenueBasis ? <RevenueBasisControl info={data.revenueBasis} value={basis} onChange={setBasis} format={egp} /> : null}
+                  {data.revenueBasis ? <RevenueBasisControl info={data.revenueBasis} value={basis ?? data.revenueBasis.applied} onChange={setBasis} format={egp} /> : null}
                   <section aria-label="Key numbers" className="mx-kpis" data-testid="money-kpis">
                     {data.metrics?.netRevenue
                       ? <MetricCard icon={ICON.revenue} comparison={compare} label="Net revenue" metric={data.metrics.netRevenue} format={egp} note={revenueNote} money />

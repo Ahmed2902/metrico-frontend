@@ -55,7 +55,7 @@ export type CustomersResponse = {
   currency: string;
   identity: { state: IdentityState; orders: number; ordersWithCustomer: number; guestOrders: number; customersSeen: number; /** Why customers are missing, when they are (backend): what happened and what to do. */ why?: { cause: string; message: string; nextStep: string } | null };
   basis: { newOrReturning: string; revenue: string; contribution: string; revenueTiming: string };
-  courier: { connected: boolean; mode: "NO_COURIER" | "COURIER_CONNECTED_OUTCOMES_PENDING"; note: string };
+  courier: { connected: boolean; mode: "NO_COURIER" | "COURIER_CONNECTED_OUTCOMES_PENDING" | "COURIER_CONFIRMED"; note: string };
   period: PeriodMetrics;
   previous: PeriodMetrics | null;
   cohorts: { maxMonths: number; firstCohort: string; items: Cohort[]; customersLeftOut: number };

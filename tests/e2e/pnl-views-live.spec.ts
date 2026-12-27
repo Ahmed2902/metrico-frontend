@@ -173,3 +173,42 @@ test("over time draws net sales and net profit: an unknown month is a gap, a los
   const loss = Number(await chart.locator("[data-layer=b] circle").last().getAttribute("cy"));
   expect(loss).toBeGreaterThan(zero);
 });
+
+/* With a courier a sale counts when it is delivered (backend docs/COURIER_PROFIT.md). */
+const deliveredRevenue = { basis: "DELIVERED", assumed: true, note: "Sales are counted on the day the courier delivers the order.", pending: { orders: 3, netRevenue: 900, unknownOrders: 1 } };
+
+test("with a courier the statement says how sales count and what is on its way", async ({ page }) => {
+  const s = pnlServer({ label: { revenue: deliveredRevenue } });
+  await open(page, s);
+  await expect(page.getByTestId("pnl-pending")).toContainText("Pending: 3 orders on their way, at least EGP 900. They count when they are delivered.");
+  await expect(page.getByTestId("pnl-revenue-note")).toHaveText(deliveredRevenue.note);
+  await expect(page.getByTestId("pnl-notes")).toContainText("A refund lowers the day its sale was counted.");
+  await expect(page.getByTestId("pnl-notes")).not.toContainText("on the day the order was placed");
+});
+
+test("the months say the same, with what is on its way per month; a month without it has no line", async ({ page }) => {
+  const s = server();
+  s.routes[`GET ${base}/months`] = { json: { ...months, revenue: { basis: "DELIVERED", assumed: false }, months: months.months.map((m, i) => ({ ...m, pending: i === 2 ? { orders: 1, netRevenue: 450, unknownOrders: 0 } : null })) } };
+  await open(page, s, { path: `${URL_}&view=months` });
+  await expect(page.getByTestId("pnl-months")).toContainText("Sales count on the day the courier delivers the order.");
+  await expect(page.getByTestId("pnl-months")).not.toContainText("Sales are assumed");
+  await expect(page.getByTestId("pnl-months-pending").getByRole("listitem")).toHaveText(["Apr 2026, pending: 1 order on its way, EGP 450. It counts when it is delivered."]);
+});
+
+test("each order says whether it was delivered, and one that was not counts only its costs", async ({ page }) => {
+  const s = server(), list = orders("all", 1), row = list.orders[1]!;
+  s.routes[`GET ${base}/orders`] = { json: { ...list, revenue: { ...deliveredRevenue, pending: null }, counts: { ...list.counts, notDelivered: 2 }, orders: [
+    { ...row, orderId: "d1", delivery: "DELIVERED" }, { ...row, orderId: "d2", delivery: "ASSUMED" },
+    { ...row, orderId: "d3", delivery: "NOT_DELIVERED", amounts: amounts(-60, { grossSales: 0, netSales: 0, productCosts: 0, shippingCharged: 0, shippingCost: 60 }) }, { ...row, orderId: "d4" },
+  ] } };
+  await open(page, s, { path: `${URL_}&view=orders&month=2026-03` });
+  const at_ = (id: string) => page.locator(`[data-order="${id}"]`);
+  await expect(at_("d1").locator("[data-delivery]")).toHaveText("Delivered");
+  await expect(at_("d2").locator("[data-delivery]")).toHaveText("Assumed");
+  await expect(at_("d3").locator("[data-delivery]")).toHaveText("Not delivered");
+  await expect(at_("d3").locator('[data-col="netSales"]')).toHaveText("0");
+  // An older server says nothing about delivery, and neither does the page.
+  await expect(at_("d4").locator("[data-delivery]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "All (62)" })).toBeVisible();
+  await expect(page.getByTestId("pnl-orders")).toContainText("2 orders were not delivered, so only what they cost counts.");
+});

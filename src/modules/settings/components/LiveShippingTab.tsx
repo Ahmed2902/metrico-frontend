@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, EmptyState, KpiTile, LoadingState } from "@/shared/design-system";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { getShippingSetting, getShippingSummary, type ShippingSetting, type ShippingSummary } from "../shipping-cost.api";
-import { SOURCE_HELP, SOURCE_LABEL, costText, count, currentSourceText, money, qualityText, unknownReasons } from "../shipping-cost.model";
+import { SOURCE_HELP, SOURCE_LABEL, costText, count, currentSourceText, usesCourierFees, money, qualityText, unknownReasons } from "../shipping-cost.model";
 import { LiveShippingForm } from "./LiveShippingForm";
 import { CourierFeeCheck } from "./CourierFeeCheck";
 
@@ -37,8 +37,9 @@ export function LiveShippingTab({ storeId, timeZone, role, currency }: { storeId
       {message ? <p className="mx-note" role="status" data-testid="shipping-message">{message}</p> : null}
       <Card title="Where shipping cost comes from" money>
         <div className="mx-stack">
-          <p style={{ margin: 0 }} data-testid="shipping-source"><strong>{currentSourceText(setting)}</strong>{setting.confirmed ? null : <> <Badge tone="warning">Not confirmed</Badge></>}</p>
+          <p style={{ margin: 0 }} data-testid="shipping-source"><strong>{currentSourceText(setting)}</strong>{setting.confirmed || usesCourierFees(setting) ? null : <> <Badge tone="warning">Not confirmed</Badge></>}</p>
           <p className="mx-note" style={{ margin: 0 }}>{SOURCE_HELP[setting.current.source]}</p>
+          {usesCourierFees(setting) ? <p className="mx-note" style={{ margin: 0 }} data-testid="shipping-automatic">Bosta&apos;s own fees are used automatically. You can choose another source below.</p> : null}
           {setting.needsSetup ? <p className="mx-note" style={{ margin: 0 }} data-testid="shipping-needs-setup">No source has been chosen yet, so the default applies. Confirm one so shipping profit and loss mean what you expect.</p> : null}
           <LiveShippingForm key={`${setting.current.id ?? setting.current.source}-${attempt}`} storeId={storeId} setting={setting} currency={currency || cur} timeZone={timeZone} today={storeToday(timeZone)} canEdit={canEdit} onSaved={(m) => { setMessage(m); setAttempt((n) => n + 1); }} />
           {setting.history.length ? (

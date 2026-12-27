@@ -70,3 +70,11 @@ test("Finance Expenses lists the fixed costs and one-off expenses of a store wit
   await expect(entries).toContainText("Rent");
   await expect(entries).toContainText("Photo shoot");
 });
+
+test("with a courier ROAS is on delivered orders, with the server's note", async ({ page }) => {
+  const note = "Net sales per 1 of ad spend, on delivered orders.";
+  await open(page, "/app/business", { [`GET ${scope}/business-performance/overview`]: { json: { ...overview, kpiSeries: { ...overview.kpiSeries, roas: { ...overview.kpiSeries.roas, basis: "DELIVERED", note } } } } });
+  await expect(page.getByTestId("kpi-roas")).toContainText("ROAS on delivered orders, latest day");
+  await expect(page.getByTestId("kpi-roas")).toContainText(note);
+  await expect(page.getByTestId("kpi-roas")).not.toContainText("orders placed");
+});

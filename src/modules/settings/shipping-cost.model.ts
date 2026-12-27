@@ -22,10 +22,12 @@ export const reasonLabel = (code: string) => (code in UNKNOWN_REASON ? UNKNOWN_R
 export const money = guardMoney((n: number, currency: string) => `${n < 0 ? "−" : ""}${currency} ${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: Math.abs(n) < 100 ? 2 : 0, minimumFractionDigits: Math.abs(n) < 100 && n % 1 !== 0 ? 2 : 0 })}`);
 export const count = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 
+/** With a courier connected and nothing chosen, its own fees are the cost and nothing has to be confirmed. */
+export const usesCourierFees = (s: Pick<ShippingSetting, "current">) => s.current.source === "COURIER" && Boolean(s.current.isDefault);
 /** The source in force, with "default, not confirmed" until the merchant has saved one. */
 export function currentSourceText(s: Pick<ShippingSetting, "confirmed" | "current">): string {
   const label = SOURCE_LABEL[s.current.source];
-  return s.confirmed ? label : `${label} (default, not confirmed)`;
+  return s.confirmed || usesCourierFees(s) ? label : `${label} (default, not confirmed)`;
 }
 
 /** Cost with its coverage: a known cost with Unknown orders is "At least", never a total. */

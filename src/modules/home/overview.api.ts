@@ -12,7 +12,7 @@ export type Overview = {
   profitBreakdown: BreakdownLine[];
   marginWarning: { threshold: number; thresholdSource?: string; actual: number | null; message: string } | null;
   kpiSeries: {
-    roas?: { basis: string; daily: DailyPoint[] };
+    roas?: { basis: string; /** What the number counts, in the server's words. */ note?: string; daily: DailyPoint[] };
     rtoExposure?: { state: string; total: number | null; knownTotal?: number | null; returnedParcels?: number | null; daily: DailyPoint[] };
     cashMissing?: { state: string; value: number | null; note?: string | null };
   };

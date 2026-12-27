@@ -248,3 +248,12 @@ test("no segments from the server means no segments cards", async ({ page }) => 
   await openCustomers(page, () => ({ json: { ...b, segments: null } }));
   await expect(page.getByTestId("customer-segments")).toHaveCount(0);
 });
+
+test("with a courier only delivered orders count, and what is left out is said in the server's words", async ({ page }) => {
+  const b = body();
+  await openCustomers(page, () => ({ json: { ...b, basis: { ...b.basis, revenueTiming: "DELIVERED_BY_ORDER_DATE" }, courier: { connected: true, mode: "COURIER_CONFIRMED", note: "Only delivered orders count." }, dataQuality: [
+    { code: "PENDING_DELIVERY", severity: "INFO", message: "These orders are not delivered yet, so they are left out until they arrive.", count: 4 }, { code: "ORDERS_NOT_DELIVERED", severity: "INFO", message: "These orders were refused or returned, so they are not counted as purchases.", count: 2 }] } }));
+  await expect(page.getByTestId("courier-note")).toContainText("Courier connected Only delivered orders count.");
+  await expect(page.getByTestId("customers-data-quality")).toContainText("left out until they arrive. (4)");
+  await expect(page.getByTestId("customers-data-quality")).toContainText("not counted as purchases. (2)");
+});

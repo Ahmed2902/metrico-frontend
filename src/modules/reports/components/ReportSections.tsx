@@ -11,6 +11,7 @@ import type { DataQuality } from "../data-quality.api";
 import { AREA_LABEL, SEVERITY, countText, moneyText, scoreText } from "../data-quality.model";
 import type { Missing, ReportContent } from "../report-snapshots.api";
 import { ReviewSections, hasReview } from "./ReviewSections";
+import { PendingOrders, RevenueNote } from "@/modules/profit-and-loss/RevenueNote";
 import { Result, Statement, ToFix } from "@/modules/profit-and-loss/Statement";
 import type { ProfitAndLoss } from "@/modules/profit-and-loss/profit-and-loss.api";
 import { closedDay, ordersText } from "@/modules/profit-and-loss/profit-and-loss.model";
@@ -59,7 +60,8 @@ function Pnl({ data, links }: { data: ProfitAndLoss; links: boolean }) {
       <Result p={data} />
       <ToFix p={data} links={links} />
       <div className="mx-table-wrap mx-pl-wrap"><Statement p={data} links={links} /></div>
-      {data.revenue?.assumed && data.revenue.note ? <p className="mx-note" style={{ margin: 0 }}>{data.revenue.note}</p> : null}
+      <RevenueNote revenue={data.revenue} />
+      <PendingOrders revenue={data.revenue} currency={data.currency} />
       {data.orders ? <p className="mx-note" style={{ margin: 0 }}>{ordersText(data.orders)}</p> : null}
     </div>
   );
