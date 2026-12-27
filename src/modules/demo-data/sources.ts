@@ -4,13 +4,14 @@ import { createDemoClient } from "./client";
 import { getCostPerOrder } from "@/modules/business-performance/cost-per-order.api";
 import { adFreshness } from "@/modules/business-performance/ad-freshness.model";
 import { getMoneyStatement } from "@/modules/business-performance/money-statement.api";
-import { moneyDataFromResponse, moneyRowsFromResponse, whyOf } from "./live-money";
+import { moneyDataFromResponse, moneyRowsFromResponse, comparedOf, whyOf } from "./live-money";
 import { getDeliveryOverview } from "@/modules/orders/delivery.api";
 import { getFindingsFeed, getTopRecommendations, type FindingItem } from "@/modules/advisor/advisor-feed.api";
 import { getAdsOverview } from "@/modules/ads/ads-read.api";
 import { getOverviewAnalytics } from "@/modules/analytics/analytics.api";
 import { getAttribution } from "@/modules/tracking/storefront.api";
-import { homeMetricsFromApi } from "@/modules/home/home-metrics";
+import { compareQuery } from "@/shared/filters/compare";
+import { homeMetricsFromApi, withoutPrevious } from "@/modules/home/home-metrics";
 import { getSyncHealth } from "@/modules/business-performance/business-performance.api";
 import { adsOf, dailyOf, deliveryOf, findingOf, isTrackingFinding, lineNum } from "./live-home";
 import type { AreaKey, DemoClient, Scenario } from "./types";
@@ -38,15 +39,15 @@ export function createLiveClient(storeId?: string | null): DemoClient {
   return {
     ...base,
     async money(range, options) {
-      const res = await getMoneyStatement(needStore(), { from: range.from, to: range.to, groupBy: "day", compare: true, basis: options?.basis });
-      return { data: { ...moneyDataFromResponse(res), why: whyOf(res) }, meta: { ...liveMeta(range, res.currency, res.range.timezone), scenario: res.courier.connected ? "bosta" : "no-courier" } };
+      const res = await getMoneyStatement(needStore(), { from: range.from, to: range.to, groupBy: "day", ...compareQuery(options?.compare ?? "previous"), basis: options?.basis });
+      return { data: { ...moneyDataFromResponse(res), why: whyOf(res), ...comparedOf(res) }, meta: { ...liveMeta(range, res.currency, res.range.timezone), scenario: res.courier.connected ? "bosta" : "no-courier" } };
     },
-    async home(range) {
+    async home(range, options) {
       const id = needStore();
       // Money is the page: without it there is nothing to show. Delivery and findings fail on their own and say so.
       const [res, delivery, feed, top, overview, attribution] = await Promise.all([
         // A role that may not see money gets a refusal here: Home still loads, with every money figure Not available for your role.
-        getMoneyStatement(id, { from: range.from, to: range.to, groupBy: "day", compare: true }).catch((e: unknown) => { if ((e as { code?: string })?.code === "MONEY_RESTRICTED") return null; throw e; }),
+        getMoneyStatement(id, { from: range.from, to: range.to, groupBy: "day", ...compareQuery(options?.compare ?? "previous") }).catch((e: unknown) => { if ((e as { code?: string })?.code === "MONEY_RESTRICTED") return null; throw e; }),
         getDeliveryOverview(id, { from: range.from, to: range.to }).catch(() => null),
         getFindingsFeed(id, { status: "OPEN", pageSize: 50 }).then((f) => ({ items: f.items.filter((i): i is FindingItem => i.kind === "FINDING") })).catch((e: unknown) => ({ error: e instanceof Error ? e.message : "Could not load the findings." })),
         // A server that does not have the endpoint yet answers 404: Home then keeps its plain findings list.
@@ -65,7 +66,7 @@ export function createLiveClient(storeId?: string | null): DemoClient {
           : { revenue: unknown, orders: unknown, adSpend: unknown, netProfit: unknown, contribution: unknown, roas: unknown },
         delivery: deliveryOf(delivery),
         daily: res ? dailyOf(res) : [],
-        metrics: homeMetricsFromApi(res?.metrics, overview?.metrics),
+        metrics: homeMetricsFromApi(res?.metrics, overview?.metrics && options?.compare === "year" ? withoutPrevious(overview.metrics) : overview?.metrics),
         channels: attribution ? { items: attribution.firstParty.sources.map((x) => ({ key: x.key ?? x.label, label: x.label, orders: x.orders, share: x.share === null ? null : x.share * 100 })), notAttributed: attribution.firstParty.states.noTouches } : undefined,
         topFindings: items.slice(0, 4).map(findingOf),
         trackingFindings: items.filter(isTrackingFinding).slice(0, 2).map(findingOf),
@@ -73,6 +74,7 @@ export function createLiveClient(storeId?: string | null): DemoClient {
         recommendations: top === null ? undefined : "top" in top ? { items: top.top.items, totalWithDecision: top.top.totalWithDecision, checking: top.top.generation !== undefined && top.top.generation.lastSucceededAt === null && top.top.items.length === 0 } : { items: [], totalWithDecision: 0, checking: false, error: top.error },
         currency: res?.currency,
         why: whyOf(res),
+        ...comparedOf(res),
         adFreshness: res ? adFreshness(res) : undefined,
         courierConnected: res ? res.courier.connected : delivery?.courierMode === "bosta",
         partial: t ? { revenue: t.revenue.netRevenue.state === "PARTIAL", adSpend: t.adSpend.state === "PARTIAL", contribution: t.contributionAfterAds.state === "PARTIAL" } : undefined,
@@ -90,7 +92,7 @@ export function createLiveClient(storeId?: string | null): DemoClient {
       return { data, meta: liveMeta({ from: data.day, to: data.day }, "", "UTC") };
     },
     async costPerOrder(range, compare) {
-      const res = await getCostPerOrder(needStore(), { from: range.from, to: range.to, compare });
+      const res = await getCostPerOrder(needStore(), { from: range.from, to: range.to, ...compareQuery(compare) });
       return { data: res, meta: liveMeta(range, res.currency, res.range.timezone) };
     },
     async moneyTable(range, granularity, options) {

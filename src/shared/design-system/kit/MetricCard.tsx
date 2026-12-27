@@ -6,6 +6,7 @@ import { ConnectCourierPrompt, UnknownValue } from "../ValueStates";
 import { Sparkline } from "../Visuals";
 import { moneyAllowed } from "@/shared/lib/money-access";
 import { ChangeChip } from "./ChangeChip";
+import { useComparisonShown } from "./comparison";
 import { SourceMarks } from "./SourceMarks";
 import { isUnknown, knownPoints, type Formatter, type Metric } from "./metric";
 
@@ -41,7 +42,8 @@ function AnimatedValue({ value, format }: { value: number; format: (n: number) =
   return <>{format(useAnimatedNumber(value))}</>;
 }
 
-export function MetricCard({ label, metric, format, shareLabel, unknownReason, note, courierOnly = false, courierConnected = true, money = false, href, comparison = true, icon, size = "default" }: MetricCardProps) {
+export function MetricCard({ label, metric, format, shareLabel, unknownReason, note, courierOnly = false, courierConnected = true, money = false, href, comparison: wanted = true, icon, size = "default" }: MetricCardProps) {
+  const comparison = useComparisonShown() && wanted;
   if (money && !moneyAllowed()) {
     return <div className="mx-metric" data-restricted="true">{icon ? <span className="mx-metric-icon" aria-hidden="true">{icon}</span> : null}<span className="mx-metric-label">{label}</span><strong className="mx-metric-value"><RestrictedValue /></strong></div>;
   }

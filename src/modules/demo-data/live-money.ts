@@ -1,4 +1,5 @@
 import type { MoneyLine, MoneyResponse, MoneyStatement } from "@/modules/business-performance/money-statement.api";
+import { comparisonNoteOf } from "@/shared/filters/compare";
 import { adFreshness } from "@/modules/business-performance/ad-freshness.model";
 import type { MoneyData, MoneyRow, Num, ProfitWhy, WaterfallStep } from "./types";
 
@@ -79,6 +80,9 @@ export const whyOf = (res: Pick<MoneyResponse, "comparison"> | null | undefined)
   const c = res?.comparison;
   return c?.why?.length ? { from: c.range.from, to: c.range.to, lines: c.why } : null;
 };
+
+/** The dates an answer's changes are against, and why there are none. */
+export const comparedOf = (res: Pick<MoneyResponse, "comparison" | "dataQuality"> | null | undefined) => ({ comparedWith: res?.comparison?.range ?? null, comparisonNote: comparisonNoteOf(res?.dataQuality) });
 
 const ROW_KEYS = [
   ["gross", (s: MoneyStatement) => s.revenue.grossSales], ["discounts", (s: MoneyStatement) => s.revenue.discounts], ["refunds", (s: MoneyStatement) => s.revenue.refunds],

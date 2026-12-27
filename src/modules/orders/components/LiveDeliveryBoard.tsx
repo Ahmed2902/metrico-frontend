@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, EmptyState, LoadingState } from "@/shared/design-system";
+import { PreviousPeriodOnly } from "@/shared/filters/Comparison";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import type { Metric } from "@/shared/design-system/kit";
 import type { DeliveryBoard as Board } from "@/modules/demo-data/types";
@@ -87,5 +88,5 @@ export function LiveDeliveryBoard({ storeId, link }: { storeId: string; link: (h
   }, [storeId, filters.from, filters.to, n]);
   if (error) return <EmptyState title="Could not load the delivery summary" description={error} action={<Button onClick={() => setN((v) => v + 1)}>Reload the summary</Button>} />;
   if (!data) return <LoadingState />;
-  return <DeliveryBoard board={buildLiveBoard(data)} link={link} live />;
+  return <PreviousPeriodOnly yearNote={'Only cost per delivered order compares with last year here. Choose "Previous period" under Compare to in the dates to see the other changes.'}><DeliveryBoard board={buildLiveBoard(data)} link={link} live /></PreviousPeriodOnly>;
 }

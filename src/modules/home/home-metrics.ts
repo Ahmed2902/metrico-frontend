@@ -35,13 +35,10 @@ export function heroBreakdown(hero: "netProfit" | "profit" | "roas" | "profitPer
 }
 
 /** The Compare filter is off: the same numbers with no previous period, no change and no previous layer on the charts. Nothing is recalculated, only hidden. */
-export function withoutComparison(m: import("@/modules/demo-data/types").HomeMetrics): import("@/modules/demo-data/types").HomeMetrics {
-  const out: import("@/modules/demo-data/types").HomeMetrics = {};
-  for (const [key, metric] of Object.entries(m) as [keyof typeof m, Metric][]) {
-    out[key] = { ...metric, previous: null, change: null, series: metric.series ? { current: metric.series.current, previous: metric.series.previous.map((p) => ({ ...p, value: null })) } : null };
-  }
-  return out;
+export function withoutPrevious<T extends Partial<Record<string, Metric>>>(m: T): T {
+  return Object.fromEntries(Object.entries(m).map(([key, metric]) => [key, metric && { ...metric, previous: null, change: null, series: metric.series ? { current: metric.series.current, previous: metric.series.previous.map((p) => ({ ...p, value: null })) } : null }])) as T;
 }
+export const withoutComparison = (m: HomeMetrics): HomeMetrics => withoutPrevious(m);
 
 /** Whether the server sent the costs that add up to net profit (older servers send only the first nine Money keys). */
 export const hasNetProfitBreakdown = (m: import("@/modules/demo-data/types").HomeMetrics) => !!(m.netProfit && (m.fixedCosts || m.oneOffExpenses || m.returnLoss || m.otherCosts));

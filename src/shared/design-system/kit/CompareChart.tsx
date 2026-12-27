@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useComparisonShown } from "./comparison";
 import type { Formatter, MetricSeries } from "./metric";
 
 /* This period against the previous one, bars or a line, the previous period as a lighter layer. A day with no value is a gap, never a zero.
@@ -11,6 +12,7 @@ const niceStep = (v: number) => { const p = 10 ** Math.floor(Math.log10(v || 1))
 export function CompareChart({ series, format, mode = "bars", ariaLabel, currentLabel = "This period", previousLabel = "Previous period", height = 180 }: { series: MetricSeries; format: Formatter; mode?: "bars" | "line"; ariaLabel: string; currentLabel?: string; previousLabel?: string; height?: number }) {
   const id = useId().replace(/:/g, "");
   const wrap = useRef<HTMLDivElement>(null);
+  const shown = useComparisonShown();
   const [W, setW] = useState(640);
   const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
@@ -34,7 +36,7 @@ export function CompareChart({ series, format, mode = "bars", ariaLabel, current
   const slot = plotW / n;
   const y = (v: number) => padT + ((top - v) / (top - bottom)) * plotH;
   const x = (i: number) => padL + slot * i + slot / 2;
-  const hasPrevious = series.previous.some((p) => p.value !== null);
+  const hasPrevious = shown && series.previous.some((p) => p.value !== null);
   const barW = Math.max(3, Math.min(20, slot * 0.62));
   const radius = Math.min(6, barW / 2);
   const path = (points: MetricSeries["current"]) => {

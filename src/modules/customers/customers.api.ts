@@ -63,7 +63,7 @@ export type CustomersResponse = {
   dataQuality: CustomersDataQuality[];
 };
 
-export type CustomersQuery = { from?: string; to?: string; days?: number; compare?: boolean };
+export type CustomersQuery = { from?: string; to?: string; days?: number; compare?: boolean; compareWith?: "year" };
 
 /* A role that may not see money is sent null in place of each money block. Each becomes an unknown amount in its own shape, so the counts and rates on the page still show. */
 const NO_SUM: Sum = { amount: null, knownAmount: 0, state: "UNKNOWN", coverage: { known: 0, total: 0 } };
@@ -82,6 +82,7 @@ export function getCustomers(storeId: string, query: CustomersQuery = {}, option
   const q = new URLSearchParams();
   if (query.from && query.to) { q.set("from", query.from); q.set("to", query.to); } else if (query.days) q.set("days", String(query.days));
   if (query.compare !== undefined) q.set("compare", String(query.compare));
+  if (query.compareWith) q.set("compareWith", query.compareWith);
   const s = q.toString();
   return api<CustomersResponse>(`/v1/stores/${storeId}/customers${s ? `?${s}` : ""}`, {}, options).then(customersShape);
 }

@@ -30,12 +30,13 @@ export type CostPerOrderResponse = {
   dataQuality: { code: string; severity: "INFO" | "WARNING"; message: string; count?: number }[];
 };
 
-export type CostPerOrderQuery = { from?: string; to?: string; days?: number; compare?: boolean };
+export type CostPerOrderQuery = { from?: string; to?: string; days?: number; compare?: boolean; compareWith?: "year" };
 
 export function getCostPerOrder(storeId: string, query: CostPerOrderQuery = {}) {
   const q = new URLSearchParams();
   if (query.from && query.to) { q.set("from", query.from); q.set("to", query.to); } else if (query.days) q.set("days", String(query.days));
   if (query.compare !== undefined) q.set("compare", String(query.compare));
+  if (query.compareWith) q.set("compareWith", query.compareWith);
   const s = q.toString();
   return api<CostPerOrderResponse>(`/v1/stores/${storeId}/business-performance/cost-per-order${s ? `?${s}` : ""}`);
 }

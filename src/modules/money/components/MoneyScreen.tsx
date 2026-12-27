@@ -15,7 +15,7 @@ import { AreaPairChart, FlowChart, MetricCard, isUnknown } from "@/shared/design
 import { plainMetric } from "@/modules/home/home-metrics";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import Link from "next/link";
-import { LastYearNote } from "@/shared/filters/LastYearNote";
+import { ComparisonNote, useComparison } from "@/shared/filters/Comparison";
 import { WhyMoved } from "@/modules/business-performance/WhyMoved";
 import { inOutPoints, statementFlow } from "../money-flow.model";
 import "./money-screen.css";
@@ -147,12 +147,10 @@ function MoneyScreenBody() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { filters, timeZone } = useSharedFilters();
-  // The changes are the server's, against the period just before. For last year there are none, which is said.
-  const compare = filters.compare === "previous";
   const { store } = useSession();
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "inout";
   const [basis, setBasis] = useMoneyBasis();
-  const money = useAreaData<MoneyData>("money", (c, r) => c.money(r, { basis: basis ?? undefined }), basis ?? "");
+  const money = useAreaData<MoneyData>("money", (c, r) => c.money(r, { basis: basis ?? undefined, compare: filters.compare }), `${basis ?? ""}|${filters.compare}`);
   const [granularity, setGranularity] = useState<Granularity | null>(null);
   const effective: Granularity = granularity ?? (filters.days <= 14 ? "day" : filters.days <= 92 ? "week" : "month");
   const table = useAreaData<MoneyRow[]>("money", (c, r) => c.moneyTable(r, effective, { basis: basis ?? undefined }), basis ?? "");
@@ -162,6 +160,9 @@ function MoneyScreenBody() {
     router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
   const data = money.data;
+  const { on: compare, note: compareNote } = useComparison(data);
+  // The reason there is no change is said at the top of the page, so it is not said again here.
+  const missing = (data?.dataQuality ?? []).filter((q) => q.message !== compareNote);
   const fresh = data?.adFreshness;
   const late = fresh?.knownThrough && table.data ? table.data.findIndex((r) => r.to > fresh.knownThrough!) : -1;
   const waiting = late >= 0 ? { from: late, text: `Ad spend not complete yet after ${dayText(fresh!.knownThrough!, data?.to ?? "")}` } : undefined;
@@ -183,7 +184,7 @@ function MoneyScreenBody() {
               id: "inout", label: "Money in and out",
               content: (
                 <div className="mx-stack">
-                  <LastYearNote />
+                  <ComparisonNote text={compareNote} />
                   {data.revenueBasis ? <RevenueBasisControl info={data.revenueBasis} value={basis ?? data.revenueBasis.applied} onChange={setBasis} format={egp} /> : null}
                   <section aria-label="Key numbers" className="mx-kpis" data-testid="money-kpis">
                     {data.metrics?.netRevenue
@@ -236,7 +237,7 @@ function MoneyScreenBody() {
                   {data.live ? (
                     <Card title="What this statement could not work out">
                       <ul className="mx-plain" data-testid="money-data-quality">
-                        {(data.dataQuality ?? []).length === 0 ? <li className="mx-note">Nothing is missing for this period.</li> : (data.dataQuality ?? []).map((q) => (
+                        {missing.length === 0 ? <li className="mx-note">Nothing is missing for this period.</li> : missing.map((q) => (
                           <li key={`${q.code}-${q.provider ?? ""}`} data-code={q.code}><Badge tone={q.severity === "WARNING" ? "warning" : "neutral"}>{q.severity === "WARNING" ? "Check" : "Note"}</Badge> {itemText(q, data.to ?? "")}{q.count ? <span className="mx-note"> ({q.count})</span> : null}</li>
                         ))}
                         {data.refusedOrdersMessage ? <li data-code="REFUSED_ORDER_LOSSES"><Badge tone="neutral">Refused orders</Badge> {data.refusedOrdersMessage}</li> : null}

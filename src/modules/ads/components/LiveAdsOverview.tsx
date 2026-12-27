@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChannelChip, DataTable, EmptyState, KpiTile, type Column, LoadingState } from "@/shared/design-system";
 import type { ReactNode } from "react";
 import { LiveTopCreatives } from "./LiveTopCreatives";
+import { PreviousPeriodOnly } from "@/shared/filters/Comparison";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { itemText } from "@/modules/business-performance/ad-freshness.model";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -89,7 +90,7 @@ export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: strin
     />
   );
   return (
-    <div className="mx-stack" data-testid="ads-overview-live">
+    <PreviousPeriodOnly><div className="mx-stack" data-testid="ads-overview-live">
       <AdFundsAlert key={`funds-alert-${storeId}`} storeId={storeId} />
       <div className="mx-ads-kpis" data-testid="ads-kpis">
         <KpiTile icon={ADS_ICON.spend} label="Total spend" state={knownSpend !== null ? { kind: "number", value: knownSpend } : { kind: "unknown" }} format={(n) => money(n, cur)} hint={total.atLeast ?? "All platforms"} spark={spark("all")} sparkColor="var(--mx-chart-1)" />
@@ -126,7 +127,7 @@ export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: strin
       <p className="mx-note" data-testid="first-party-coverage" style={{ margin: 0 }}>
         {data.firstParty.coverage === null ? "No orders in this period yet." : `${percent(data.firstParty.coverage)} of orders (${count(data.firstParty.ordersWithEvidence)} of ${count(data.firstParty.orders)}) have attribution evidence from the Metrico Pixel.`} {data.firstParty.note}
       </p>
-    </div>
+    </div></PreviousPeriodOnly>
   );
 }
 

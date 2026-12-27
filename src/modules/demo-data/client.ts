@@ -194,7 +194,7 @@ export function createDemoClient(scenario: Scenario, today: string): DemoClient 
       return delay(wrap(range, data));
     },
     async costPerOrder(range, compare) {
-      return delay(wrap(range, buildCostPerOrder(w, range, compare)));
+      return delay(wrap(range, buildCostPerOrder(w, range, compare !== "none")));
     },
     async moneyTable(range, granularity, options) {
       return delay(wrap(range, buildMoneyTable(worldForBasis(w, options?.basis ?? defaultBasis(scenario)), range, granularity)));

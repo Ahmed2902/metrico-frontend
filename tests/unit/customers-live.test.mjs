@@ -35,6 +35,24 @@ test('the request uses the backend path with the range and compare', async () =>
   assert.equal(calls.at(-1).path, '/v1/stores/s1/customers');
 });
 
+test('last year is asked for by name', async () => {
+  await apiMod.getCustomers('s1', { from: '2026-11-06', to: '2026-12-05', compare: true, compareWith: 'year' });
+  assert.equal(calls.at(-1).path, '/v1/stores/s1/customers?from=2026-11-06&to=2026-12-05&compare=true&compareWith=year');
+});
+
+test('nothing to compare with: every earlier value and change goes, the period stays as it was', () => {
+  const figure = { value: 3, previous: 2, change: { absolute: 1, percent: 50 } };
+  const d = { period: { newCustomers: 3 }, previous: { newCustomers: 2 }, summary: { newCustomers: figure, newSales: figure, contributionCoverage: { known: 1, total: 2 }, repeatSplit: { current: { newCustomers: 3 }, previous: { newCustomers: 2 } }, series: { current: [{ date: 'a' }], previous: [{ date: 'b' }] } } };
+  const out = model.withoutPreviousCustomers(d), bare = { value: 3, previous: null, change: null };
+  assert.deepEqual(out, { period: { newCustomers: 3 }, previous: null, summary: { newCustomers: bare, newSales: bare, contributionCoverage: { known: 1, total: 2 }, repeatSplit: { current: { newCustomers: 3 }, previous: null }, series: { current: [{ date: 'a' }], previous: [] } } });
+  assert.equal(d.summary.newCustomers.change.percent, 50);
+});
+
+test('a change names the period it is against', () => {
+  assert.equal(model.changeText(3, 2, 'count').text, '50% vs previous period');
+  assert.equal(model.changeText(3, 2, 'count', 'the same dates last year').text, '50% vs the same dates last year');
+});
+
 test('money blocks sent as null (a role that may not see money) become unknown amounts, and the counts stay', async () => {
   const r = await apiMod.getCustomers('s1');
   assert.equal(r.period.newCustomers, 3);
