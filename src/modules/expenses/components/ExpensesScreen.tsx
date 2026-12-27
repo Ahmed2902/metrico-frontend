@@ -12,6 +12,9 @@ import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { getExpenseMonth, listDepartments, listExpenses, listGroups, listPayments, type Expense, type ExpenseList, type ExpenseMonth, type NamedPart, type Sum } from "../expenses.api";
 import { date, groupExpenses, isMonth, lastDay, lastPaymentText, missingRate, monthName, monthOf, nextLabel, repeatText, sections, sumText, type GroupBy } from "../expenses.model";
 import { ReadError, readAll, useRead, type Ctx } from "./expense-kit";
+import { listSalaries } from "../salaries.api";
+import { SalaryForm } from "./SalaryForm";
+import { SalaryDetail } from "./SalaryDetail";
 import { ExpenseDetail } from "./ExpenseDetail";
 import { ExpenseForm } from "./ExpenseForm";
 import { TurnOffExpenses, TurnOnExpenses } from "./ExpensesSwitch";
@@ -21,7 +24,7 @@ import { OlderCosts } from "./OlderCosts";
 import { PaymentRow } from "./PaymentRow";
 import "./expenses.css";
 
-type Panel = { is: "add" } | { is: "names" } | { is: "expense"; id: string; name: string } | null;
+type Panel = { is: "salary-add" } | { is: "salary"; id: string; name: string } | { is: "add" } | { is: "names" } | { is: "expense"; id: string; name: string } | null;
 
 function Figure({ id, label, sum, currency, children }: { id: string; label: string; sum: Sum; currency: string; children: ReactNode }) {
   const left = missingRate(sum);
@@ -83,7 +86,19 @@ function ExpenseRow({ e, ctx, open }: { e: Expense; ctx: Ctx; open: () => void }
   );
 }
 
-function AllExpenses({ ctx, month, figures, open, names }: { ctx: Ctx; month: string; figures: ExpenseMonth | null; open: (id: string, name: string) => void; names: () => void }) {
+/** The expenses of one salary stand together, under its name, in the place of the first of them. */
+function withSalaries(items: Expense[]): ({ salaryId: null; e: Expense } | { salaryId: string; name: string; parts: Expense[] })[] {
+  const seen = new Set<string>();
+  return items.flatMap((e): ReturnType<typeof withSalaries> => {
+    if (!e.salaryId) return [{ salaryId: null, e }];
+    if (seen.has(e.salaryId)) return [];
+    seen.add(e.salaryId);
+    const order = ["PAY", "INCOME_TAX", "EMPLOYEE_INSURANCE", "COMPANY_INSURANCE"], parts = items.filter((x) => x.salaryId === e.salaryId).sort((a, b) => order.indexOf(a.salaryPart!) - order.indexOf(b.salaryPart!)), pay = parts.find((x) => x.salaryPart === "PAY") ?? e;
+    return [{ salaryId: e.salaryId, name: pay.name.split(", ")[0]!, parts }];
+  });
+}
+
+function AllExpenses({ ctx, month, figures, open, names, salary }: { ctx: Ctx; month: string; figures: ExpenseMonth | null; open: (id: string, name: string) => void; names: () => void; salary: (id: string, name: string) => void }) {
   const cashOn = useStoreFlag(CASH_FORECAST_FLAG);
   const [by, setBy] = useState<GroupBy>("group");
   const [state, setState] = useState<"ACTIVE" | "ENDED">("ACTIVE");
@@ -104,7 +119,12 @@ function AllExpenses({ ctx, month, figures, open, names }: { ctx: Ctx; month: st
             <section key={g.key} aria-label={g.name} data-group={g.key}>
               <h3><span>{g.name}</span>{part && figures ? <span className="mx-note" data-testid="group-total">{name}: {sumText(part, figures.currency)}</span> : null}</h3>
               {g.cashOnly ? <p className="mx-note">Loan repayments and money the owner takes out. {cashOn ? "They lower your cash forecast, never your profit." : "They never lower your profit."}</p> : null}
-              <ul className="mx-exp-list">{g.items.map((e) => <ExpenseRow key={e.id} e={e} ctx={ctx} open={() => open(e.id, e.name)} />)}</ul>
+              <ul className="mx-exp-list">{withSalaries(g.items).map((row) => (row.salaryId === null ? <ExpenseRow key={row.e.id} e={row.e} ctx={ctx} open={() => open(row.e.id, row.e.name)} /> : (
+                <li key={row.salaryId} data-salary={row.salaryId} className="mx-exp-salary">
+                  <div className="mx-exp-line"><span className="mx-exp-what"><strong>{row.name}</strong><span className="mx-note">Salary</span></span><Button variant="ghost" onClick={() => salary(row.salaryId!, row.name)} aria-label={`Open the salary of ${row.name}`}>Open salary</Button></div>
+                  <ul className="mx-exp-list">{row.parts.map((e) => <ExpenseRow key={e.id} e={e} ctx={ctx} open={() => open(e.id, e.name)} />)}</ul>
+                </li>
+              )))}</ul>
             </section>
           );
         })}
@@ -125,6 +145,8 @@ export function ExpensesScreen({ storeId, demo, role, older }: { storeId: string
   const names = useRead(async () => (first.data ? { groups: await listGroups(storeId, demo), departments: await listDepartments(storeId, demo) } : null), `${storeId}:${first.data ? "on" : "off"}`, version);
   const figures = useRead(async () => (first.data && month ? getExpenseMonth(storeId, month, demo) : null), `${storeId}:${first.data ? month : "off"}`, version);
 
+  // A server without salaries answers 404: then there is no "Add salary", and nothing else changes.
+  const salaries = useRead(async () => (first.data ? listSalaries(storeId, demo) : null), `${storeId}:${first.data ? "on" : "off"}`, version);
   const changed = (text: string) => { setMessage(text); setVersion((v) => v + 1); };
   const canSwitch = can(role, "manageFeatureFlags") && !demo;
   if (first.status === 404) return (
@@ -152,18 +174,18 @@ export function ExpensesScreen({ storeId, demo, role, older }: { storeId: string
     <div className="mx-stack mx-exp" data-testid="expenses">
       <div className="mx-exp-top">
         <MonthPicker month={month} current={monthOf(today)} choose={choose} />
-        {ctx.canEdit ? <Button variant="primary" onClick={() => openPanel({ is: "add" })}>Add an expense</Button> : <span className="mx-note">{demo ? "Demo data cannot be changed." : "Only owners and admins can change this."}</span>}
+        <div className="mx-exp-actions">{ctx.canEdit ? null : <span className="mx-note">{demo ? "Demo data cannot be changed." : "Only owners and admins can change this."}</span>}{salaries.data && (ctx.canEdit || demo) ? <Button onClick={() => openPanel({ is: "salary-add" })}>{demo ? "Try adding a salary" : "Add salary"}</Button> : null}{ctx.canEdit ? <Button variant="primary" onClick={() => openPanel({ is: "add" })}>Add an expense</Button> : null}</div>
       </div>
       <p role="status" className="mx-exp-said" data-testid="expenses-said">{message}</p>
       {names.error ? <ReadError what="your groups and departments" error={names.error} retry={names.reload} /> : null}
       {figures.error ? <ReadError what="the figures of this month" error={figures.error} retry={figures.reload} /> : figures.data ? <MonthFigures m={figures.data} name={monthName(month, today)} open={month === monthOf(today)} /> : <Card title={monthName(month, today)}><LoadingState lines={2} compact /></Card>}
       <ToPay month={month} ctx={ctx} open={open} />
-      <AllExpenses ctx={ctx} month={month} figures={figures.data} open={open} names={() => openPanel({ is: "names" })} />
+      <AllExpenses ctx={ctx} month={month} figures={figures.data} open={open} names={() => openPanel({ is: "names" })} salary={(id, name) => openPanel({ is: "salary", id, name })} />
       <OlderCosts costs={first.data.withoutPaymentDay} ctx={ctx} />
       <p className="mx-note">Ad spend, shipping, payment fees and product costs are counted on their own. <Link className="mx-card-link" href="/app/finance?tab=costs">See your costs</Link></p>
       {canSwitch ? <TurnOffExpenses storeId={storeId} onDone={changed} /> : null}
-      <Drawer open={panel !== null} onClose={close} title={panel?.is === "add" ? "Add an expense" : panel?.is === "names" ? "Groups and departments" : panel?.is === "expense" ? panel.name : ""}>
-        {panel?.is === "add" ? <div className="mx-exp"><ExpenseForm ctx={ctx} onDone={close} /></div> : panel?.is === "names" ? <ExpenseNames ctx={ctx} message={message} /> : panel?.is === "expense" ? <ExpenseDetail key={panel.id} id={panel.id} ctx={ctx} message={message} onGone={close} /> : null}
+      <Drawer open={panel !== null} onClose={close} title={panel?.is === "salary-add" ? "Add salary" : panel?.is === "salary" ? panel.name : panel?.is === "add" ? "Add an expense" : panel?.is === "names" ? "Groups and departments" : panel?.is === "expense" ? panel.name : ""}>
+        {panel?.is === "salary-add" ? <div className="mx-exp"><SalaryForm ctx={ctx} onDone={close} /></div> : panel?.is === "salary" ? <div className="mx-exp"><SalaryDetail key={panel.id} id={panel.id} ctx={ctx} onDone={close} /></div> : panel?.is === "add" ? <div className="mx-exp"><ExpenseForm ctx={ctx} onDone={close} /></div> : panel?.is === "names" ? <ExpenseNames ctx={ctx} message={message} /> : panel?.is === "expense" ? <ExpenseDetail key={panel.id} id={panel.id} ctx={ctx} message={message} onGone={close} /> : null}
       </Drawer>
     </div>
   );

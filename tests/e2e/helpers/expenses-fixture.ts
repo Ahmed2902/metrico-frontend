@@ -10,7 +10,7 @@ export const GROUPS = [
   { id: "g-rent", name: "Rent", starterKey: "RENT", category: "OPERATIONS", archived: false, inUse: true },
   { id: "g-soft", name: "Software", starterKey: "SOFTWARE", category: "OPERATIONS", archived: false, inUse: true },
 ];
-const expense = (id: string, name: string, over: Row = {}) => ({
+export const expense = (id: string, name: string, over: Row = {}) => ({
   id, name, kind: "EXPENSE", amount: 5000, currencyCode: "EGP", groupId: "g-sal", groupName: "Salaries", category: "OPERATIONS", departmentId: null, departmentName: null, paidTo: null, notes: null, repeat: "MONTHLY", payDay: 28, coversMonth: "SAME",
   startDate: "2026-10-28", endDate: null, trackPayments: true, state: "ACTIVE", nextPayment: null, nextChange: null, canRemove: true, lastPayment: null, hints: [], ...over,
 });

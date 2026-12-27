@@ -6,8 +6,11 @@ let demoOn = false;
 export const setDemoDataOn = (value: boolean) => { demoOn = value; };
 export const demoDataOn = () => demoOn;
 
+/** A salary preview is a POST that only works figures out and saves nothing, so sample data may ask it too. */
+export const onlyAsks = (method: string, path: string) => method.toUpperCase() === "POST" && /\/costs\/salaries\/preview$/.test(path);
+
 /** True when this request must not be sent: a write to a store while demo data is on. */
 export function isBlockedInDemo(method: string, path: string): boolean {
   const m = method.toUpperCase();
-  return demoOn && m !== "GET" && m !== "HEAD" && path.startsWith("/v1/stores/");
+  return demoOn && m !== "GET" && m !== "HEAD" && path.startsWith("/v1/stores/") && !onlyAsks(m, path);
 }

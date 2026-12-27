@@ -21,6 +21,7 @@ export type ExpenseInput = {
   /** True: the amount was entered without VAT and VAT comes on top. False: it is inside the amount. */ vatOnTop?: boolean;
 };
 export type Expense = ExpenseInput & {
+  /** A part of a salary typed once. Absent on an older server. */ salaryId?: string | null; salaryPart?: "PAY" | "INCOME_TAX" | "EMPLOYEE_INSURANCE" | "COMPANY_INSURANCE" | null;
   id: string; currencyCode: string; category: GroupCategory | null; groupName: string | null; departmentName: string | null; state: "ACTIVE" | "ENDED" | "REMOVED";
   nextPayment: Payment | null; nextChange: { fromDate: string; amount: number } | null; canRemove: boolean; lastPayment: LastPayment | null; hints: string[];
 };

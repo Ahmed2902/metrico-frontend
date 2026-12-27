@@ -1,0 +1,81 @@
+"use client";
+
+import { useState } from "react";
+import { Button, LoadingState } from "@/shared/design-system";
+import { Field, FormErrors } from "@/modules/settings/components/form-kit";
+import { exactAmount } from "@/modules/business/cash-forecast.model";
+import { changeSalary, endSalary, getSalary, removeSalary, type Salary, type SalaryPart } from "../salaries.api";
+import { date, monthName } from "../expenses.model";
+import { amountsOf, choiceOf, PART_LABEL } from "../salaries.model";
+import { ReadError, useRead, useSave, type Ctx } from "./expense-kit";
+import { AmountChoice, Suggest } from "./SalaryForm";
+
+const PARTS: [SalaryPart, "pay" | "incomeTax" | "employeeInsurance" | "companyInsurance"][] = [["PAY", "pay"], ["INCOME_TAX", "incomeTax"], ["EMPLOYEE_INSURANCE", "employeeInsurance"], ["COMPANY_INSURANCE", "companyInsurance"]];
+
+function Change({ s, ctx }: { s: Salary; ctx: Ctx }) {
+  const [from, setFrom] = useState(ctx.today.slice(0, 7)), [gross, setGross] = useState(String(s.gross));
+  const [tax, setTax] = useState(() => choiceOf(s.incomeTax?.amount)), [employee, setEmployee] = useState(() => choiceOf(s.employeeInsurance?.amount)), [company, setCompany] = useState(() => choiceOf(s.companyInsurance?.amount));
+  const save = useSave(), [local, setLocal] = useState<string[]>([]);
+  return (
+    <form className="mx-exp-form" aria-label="Change the salary" noValidate onSubmit={(e) => {
+      e.preventDefault();
+      const errors: string[] = [], amounts = amountsOf({ gross, tax, employee, company }, errors);
+      setLocal(errors);
+      if (errors.length) return;
+      void save.run(() => changeSalary(ctx.storeId, s.id, { fromMonth: from, ...amounts }), () => ctx.changed(`"${s.name}" changed from ${monthName(from)}.`));
+    }}>
+      <h3>Change from a month</h3>
+      <Field label="From month"><input type="month" min={ctx.today.slice(0, 7)} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+      <Field label={`Gross salary a month (${s.currencyCode})`}><input inputMode="decimal" value={gross} onChange={(e) => setGross(e.target.value)} /></Field>
+      <AmountChoice label="Income tax" value={tax} onChange={setTax} />
+      <AmountChoice label="Employee's insurance" value={employee} onChange={setEmployee} />
+      <AmountChoice label="Company's insurance" value={company} onChange={setCompany} />
+      <Suggest storeId={ctx.storeId} gross={gross} currency={s.currencyCode} fill={(e, c) => { setEmployee({ mode: "amount", text: String(e) }); setCompany({ mode: "amount", text: String(c) }); }} />
+      <FormErrors errors={local.length ? local : save.errors} />
+      <div><Button type="submit" variant="primary" disabled={save.busy}>{save.busy ? "Saving…" : "Save the change"}</Button></div>
+    </form>
+  );
+}
+
+function End({ s, ctx, onDone }: { s: Salary; ctx: Ctx; onDone: () => void }) {
+  const [last, setLast] = useState(ctx.today.slice(0, 7)), [asking, setAsking] = useState(false), end = useSave(), remove = useSave();
+  return (
+    <div className="mx-stack">
+      <form className="mx-exp-form" aria-label="End the salary" noValidate onSubmit={(e) => { e.preventDefault(); void end.run(() => endSalary(ctx.storeId, s.id, last), () => ctx.changed(`"${s.name}" ends with ${monthName(last)}.`)); }}>
+        <h3>End it</h3>
+        <Field label="Last month worked"><input type="month" value={last} onChange={(e) => setLast(e.target.value)} /></Field>
+        <FormErrors errors={end.errors} />
+        <div><Button type="submit" disabled={end.busy || !last}>{end.busy ? "Saving…" : "End with this month"}</Button></div>
+      </form>
+      {s.canRemove ? (
+        <div className="mx-stack">
+          {asking ? (
+            <div role="group" aria-label="Confirm remove" className="mx-exp-actions">
+              <span className="mx-note">Remove it only if it was typed by mistake: past months change too.</span>
+              <Button variant="primary" disabled={remove.busy} onClick={() => void remove.run(() => removeSalary(ctx.storeId, s.id), () => { ctx.changed(`"${s.name}" removed.`); onDone(); })}>Yes, remove it</Button>
+              <Button variant="ghost" onClick={() => setAsking(false)}>Cancel</Button>
+            </div>
+          ) : <div><Button variant="ghost" onClick={() => setAsking(true)}>Remove salary</Button></div>}
+          <FormErrors errors={remove.errors} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function SalaryDetail({ id, ctx, onDone }: { id: string; ctx: Ctx; onDone: () => void }) {
+  const read = useRead(() => getSalary(ctx.storeId, id, ctx.demo), `${ctx.storeId}:${id}`, ctx.version), s = read.data;
+  if (read.error && !s) return <ReadError what="this salary" error={read.error} retry={read.reload} />;
+  if (!s) return <LoadingState lines={5} compact />;
+  const money = (n: number) => exactAmount(n, s.currencyCode);
+  return (
+    <div className="mx-stack" data-testid="salary-detail">
+      <p className="mx-note">{s.departmentName ? `${s.departmentName} · ` : ""}from {monthName(s.fromMonth)}{s.lastMonth ? ` to ${monthName(s.lastMonth)}` : ""}</p>
+      <dl className="mx-tiles"><div><dt>Gross a month</dt><dd>{money(s.gross)}</dd></div><div><dt>Cost a month, with the company&apos;s share</dt><dd>{money(s.total)}</dd></div></dl>
+      <ul className="mx-exp-list">{PARTS.map(([key, field]) => { const p = s[field]; return (
+        <li key={key} data-part={key}><div className="mx-exp-line"><span className="mx-exp-what"><span>{PART_LABEL[key]}</span>{p?.nextPayment ? <span className="mx-note">next {date(p.nextPayment.date, ctx.today)}</span> : null}{p?.nextChange ? <span className="mx-note">{money(p.nextChange.amount)} from {date(p.nextChange.fromDate, ctx.today)}</span> : null}</span><span className="mx-exp-amount"><strong>{p ? money(p.amount) : "Not entered"}</strong></span></div></li>
+      ); })}</ul>
+      {ctx.canEdit && s.state === "ACTIVE" ? <><Change key={`${s.id}-${ctx.version}`} s={s} ctx={ctx} /><End s={s} ctx={ctx} onDone={onDone} /></> : ctx.canEdit ? <p className="mx-note">This salary has ended.</p> : <p className="mx-note">{ctx.demo ? "Demo data cannot be changed." : "Only owners and admins can change this."}</p>}
+    </div>
+  );
+}
