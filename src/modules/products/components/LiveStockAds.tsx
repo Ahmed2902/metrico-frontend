@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, KpiTile, LoadingState } from "@/shared/design-system";
 import { getUnifiedProductAdsDetail } from "@/modules/analytics/analytics.api";
 import type { UnifiedProductAdsDetail } from "@/modules/analytics/unified-analytics.types";
@@ -13,11 +13,13 @@ import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getForecastItem, type ForecastItem } from "../forecast.api";
 import { getDemoForecast, getDemoProductAds } from "../demo-products.api";
+import { useSession } from "@/modules/session/SessionProvider";
+import { formatStoreDate } from "@/shared/lib/store-time";
+import { LEAD_TIME_HREF, ProductLeadTimes } from "./LeadTimes";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { money, percent } from "../product-ads.model";
-import { campaignsOf, coverOf, decisionsFor, leadTimeOf, spendShare, stockLines } from "../stock-ads.model";
+import { campaignsOf, coverOf, decisionsFor, leadTimeOf, orderAdvice, spendShare, stockLines } from "../stock-ads.model";
 
-const LEAD_TIME_HREF = "/app/brain";
 const CAMPAIGNS_HREF = "/app/ads?tab=campaigns";
 const MAPPING_HREF = "/app/ads?tab=creatives";
 
@@ -35,7 +37,7 @@ async function demoForecasts(storeId: string, productId: string) {
 /* A product's stock next to the ads running on it: days of cover, the lead time and supplier (with where each came from), the campaigns mapped to it, its share of
    the mapped ad spend, and the decision that joins them. Cover or lead time that is not known says what is missing and where to fill it: never 0. A role that cannot see
    money gets the stock and no spend; a plan without ad-level reads gets the stock and the decision, with a note where the ads would be. */
-export function LiveStockAds({ storeId, productId, variants, currency, demo = false }: { storeId: string; productId: string; variants: Variant[]; currency: string; /** Read the server's demo dataset (its forecast, ads and findings) instead of the real store's. */ demo?: boolean }) {
+export function LiveStockAds({ storeId, productId, variants, currency, demo = false, onPlanningSaved }: { storeId: string; productId: string; variants: Variant[]; currency: string; /** Read the server's demo dataset (its forecast, ads and findings) instead of the real store's. */ demo?: boolean; /** The product's days were changed, so what was worked out from them is old. */ onPlanningSaved?: () => void }) {
   const { filters } = useSharedFilters();
   const [scenario] = useDemoScenario(storeId);
   const canMoney = useCanViewMoney();
@@ -44,10 +46,14 @@ export function LiveStockAds({ storeId, productId, variants, currency, demo = fa
   const adLevel = !access.billing || access.loading || Boolean(access.error) || access.advertising;
   const [data, setData] = useState<Loaded | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const { store } = useSession(), [said, setSaid] = useState("");
+  // After the days are saved the old answer stays until the new one is in, so the form and its message do not jump.
+  const keep = useRef(false);
   const variantKey = variants.map((v) => v.id).join(",");
   useEffect(() => {
     let cancelled = false;
-    setData(null);
+    if (!keep.current) setData(null);
+    keep.current = false;
     (async () => {
       const ids = variants.slice(0, 10).map((v) => v.id);
       const range = { from: filters.from, to: filters.to };
@@ -71,6 +77,7 @@ export function LiveStockAds({ storeId, productId, variants, currency, demo = fa
   // The variant that sets the cover is also the one whose lead time matters most.
   const driver = data.items.length ? data.items.reduce((a, b) => ((a.forecast.daysOfCover ?? Infinity) <= (b.forecast.daysOfCover ?? Infinity) ? a : b)) : null;
   const lead = leadTimeOf(driver);
+  const advice = orderAdvice(driver, (d) => formatStoreDate(d, store?.ianaTimezone ?? "UTC", { month: "short", day: "numeric" }));
   const campaigns = campaignsOf(data.ads);
   const cur = data.ads?.summary?.currency || currency;
   const spend = data.ads?.current?.advertising?.spend ?? null;
@@ -84,7 +91,11 @@ export function LiveStockAds({ storeId, productId, variants, currency, demo = fa
           <KpiTile label="Supplier" state={lead.supplier ? { kind: "number", value: 0 } : { kind: "unknown" }} format={() => lead.supplier ?? "Unknown"} hint={lead.supplier ? lead.supplierSource ?? undefined : "No supplier saved"} />
         </div>
         {cover.missing ? <p className="mx-note" style={{ margin: 0 }} data-testid="stock-cover-missing">{cover.missing} <Link className="mx-card-link" href="/app/business?tab=products&view=inventory">Open Inventory</Link></p> : null}
-        {lead.missing ? <p className="mx-note" style={{ margin: 0 }} data-testid="stock-lead-missing">{lead.missing} <Link className="mx-card-link" href={LEAD_TIME_HREF}>Where to fill it in</Link></p> : null}
+        {lead.missing ? <p className="mx-note" style={{ margin: 0 }} data-testid="stock-lead-missing">{lead.missing} <Link className="mx-card-link" href={LEAD_TIME_HREF}>Set the days for every product</Link></p> : null}
+        {advice ? <p style={{ margin: 0 }} data-testid="stock-order-advice"><Badge tone={advice.tone}>{advice.label}</Badge> {advice.text}</p> : null}
+        <ProductLeadTimes storeId={storeId} productId={productId} role={store?.role} demo={demo} variantsWithOwn={data.items.filter((i) => i.planningSources.leadTimeDays === "VARIANT" || i.planningSources.safetyBufferDays === "VARIANT").length}
+          onSaved={() => { setSaid("Saved. The advice above now uses your days."); keep.current = true; setAttempt((n) => n + 1); onPlanningSaved?.(); }} />
+        <p role="status" className="mx-note mx-lead-said">{said}</p>
         {cover.variants.length > 1 ? (
           <ul className="mx-plain" aria-label="Cover by variant" data-testid="stock-variants">
             {cover.variants.map((v) => <li key={v.id}><strong>{v.name}</strong> <span className="mx-note">{v.cover}</span>{v.reorder ? <> <Badge tone={v.reorder === "Reorder now" ? "danger" : "warning"}>{v.reorder}</Badge></> : null}</li>)}
