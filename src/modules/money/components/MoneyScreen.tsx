@@ -15,7 +15,7 @@ import { AreaPairChart, FlowChart, MetricCard, isUnknown } from "@/shared/design
 import { plainMetric } from "@/modules/home/home-metrics";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import Link from "next/link";
-import { ComparisonNote, useComparison } from "@/shared/filters/Comparison";
+import { ComparedPage, ComparisonNote, useComparison } from "@/shared/filters/Comparison";
 import { WhyMoved } from "@/modules/business-performance/WhyMoved";
 import { inOutPoints, statementFlow } from "../money-flow.model";
 import "./money-screen.css";
@@ -137,7 +137,7 @@ const bucketLabel = (r: MoneyRow, by: Granularity) => new Date(`${r.from}T00:00:
 export function MoneyScreen() {
   return (
     <MoneyScreenGate title="Money" description="Money in, every cost going out, and what is left, with the source of each number." what="Revenue, costs, fees, ad spend, profit and the statement for each period.">
-      <MoneyScreenBody />
+      <ComparedPage><MoneyScreenBody /></ComparedPage>
     </MoneyScreenGate>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { useComparisonShown } from "./comparison";
+import { comparedLabel, useComparedTo, useComparisonShown } from "./comparison";
 import type { Formatter, MetricSeries } from "./metric";
 
 /* This period against the previous one, bars or a line, the previous period as a lighter layer. A day with no value is a gap, never a zero.
@@ -9,10 +9,11 @@ const compact = (n: number) => (Math.abs(n) >= 1_000_000 ? `${Number((n / 1_000_
 const niceMax = (v: number) => { const p = 10 ** Math.floor(Math.log10(v || 1)); const f = v / p; return ([1, 1.2, 1.6, 2, 2.4, 3.2, 4, 6, 8].find((s) => f <= s) ?? 10) * p; };
 const niceStep = (v: number) => { const p = 10 ** Math.floor(Math.log10(v || 1)); const f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
 
-export function CompareChart({ series, format, mode = "bars", ariaLabel, currentLabel = "This period", previousLabel = "Previous period", height = 180 }: { series: MetricSeries; format: Formatter; mode?: "bars" | "line"; ariaLabel: string; currentLabel?: string; previousLabel?: string; height?: number }) {
+export function CompareChart({ series, format, mode = "bars", ariaLabel, currentLabel = "This period", previousLabel: wantedLabel, height = 180 }: { series: MetricSeries; format: Formatter; mode?: "bars" | "line"; ariaLabel: string; currentLabel?: string; previousLabel?: string; height?: number }) {
   const id = useId().replace(/:/g, "");
   const wrap = useRef<HTMLDivElement>(null);
   const shown = useComparisonShown();
+  const against = useComparedTo(), previousLabel = wantedLabel ?? comparedLabel(against);
   const [W, setW] = useState(640);
   const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {

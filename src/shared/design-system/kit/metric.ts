@@ -52,12 +52,12 @@ export function changeText(change: MetricChange, format: Formatter): string {
 }
 
 /** Spoken form of the change chip: the direction, the amount and whether it is good, since colour alone is not enough. */
-export function changeLabel(metric: Pick<Metric, "change" | "goodWhen">, format: Formatter): string {
+export function changeLabel(metric: Pick<Metric, "change" | "goodWhen">, format: Formatter, against = "the previous period"): string {
   if (!metric.change) return "No previous period to compare with";
   const tone = changeTone(metric);
-  if (tone === "flat") return "No change compared with the previous period";
+  if (tone === "flat") return `No change compared with ${against}`;
   const direction = metric.change.absolute > 0 ? "Up" : "Down";
-  return `${direction} ${changeText(metric.change, format).replace(/^[+−]/, "")} compared with the previous period, ${tone === "good" ? "better" : "worse"}`;
+  return `${direction} ${changeText(metric.change, format).replace(/^[+−]/, "")} compared with ${against}, ${tone === "good" ? "better" : "worse"}`;
 }
 
 /** Points of a series without gaps, for a sparkline. A day with no value is skipped, never drawn as 0. */

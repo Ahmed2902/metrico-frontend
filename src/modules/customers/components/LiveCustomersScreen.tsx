@@ -9,7 +9,7 @@ import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { CustomersBoardView } from "./CustomersBoard";
 import { ComparisonShown } from "@/shared/design-system/kit/comparison";
-import { ComparisonNote, useComparison } from "@/shared/filters/Comparison";
+import { ComparedPage, ComparisonNote, useComparison } from "@/shared/filters/Comparison";
 import { compareQuery, comparisonNoteOf } from "@/shared/filters/compare";
 import { customersBoardFromSummary } from "../customers-board.model";
 import { getCustomers, type BreakdownGroup, type CustomersResponse, type Sum } from "../customers.api";
@@ -94,7 +94,7 @@ function Body({ d: answer, measure, setMeasure }: { d: CustomersResponse; measur
 
   const board = d.summary ? customersBoardFromSummary(d.summary, d.cohorts.items) : null;
   return (
-    <ComparisonShown.Provider value={on}>
+    <ComparisonShown.Provider value={on}><ComparedPage>
       <ComparisonNote text={note} />
       <section aria-label="Key numbers">
         <div className="mx-kpis4">
@@ -249,6 +249,6 @@ function Body({ d: answer, measure, setMeasure }: { d: CustomersResponse; measur
           ) : null}
         </div>
       </Card>
-    </ComparisonShown.Provider>
+    </ComparedPage></ComparisonShown.Provider>
   );
 }

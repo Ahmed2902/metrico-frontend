@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ComparisonShown } from "@/shared/design-system/kit/comparison";
+import { ComparedTo, ComparisonShown, LAST_YEAR } from "@/shared/design-system/kit/comparison";
 import { comparesWith } from "./compare";
 import type { ComparePeriod } from "./shared-filters";
 import { useSharedFilters } from "./useSharedFilters";
@@ -22,4 +22,10 @@ export const ComparisonNote = ({ text }: { text: string | null }) => (text ? <p 
 export function PreviousPeriodOnly({ children, yearNote }: { children: ReactNode; /** Said instead when one part of the page can compare with last year. */ yearNote?: string }) {
   const { on, note } = useComparison({ comparisonNote: yearNote });
   return <ComparisonShown.Provider value={on}><ComparisonNote text={note} />{children}</ComparisonShown.Provider>;
+}
+
+/** Around a page's figures that can be against last year, so their labels name the dates they are against. */
+export function ComparedPage({ children }: { children: ReactNode }) {
+  const { filters } = useSharedFilters();
+  return <ComparedTo.Provider value={filters.compare === "year" ? LAST_YEAR : "the previous period"}>{children}</ComparedTo.Provider>;
 }

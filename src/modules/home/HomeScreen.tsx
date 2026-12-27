@@ -15,7 +15,7 @@ import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
 import { homeMoney } from "@/modules/demo-data/live-home";
 import { LiveSetupChecklist } from "./LiveSetupChecklist";
 import { useSession } from "@/modules/session/SessionProvider";
-import { ComparisonNote, useComparison } from "@/shared/filters/Comparison";
+import { ComparedPage, ComparisonNote, useComparison } from "@/shared/filters/Comparison";
 import { DoFirst } from "@/modules/advisor/DoFirst";
 import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
 import { SyncHealthView } from "@/modules/business-performance/components/SyncHealthPanel";
@@ -158,9 +158,9 @@ export function HomeScreen() {
               </ul>
             </Card>
           ) : null}
-          {useNew ? <ComparisonNote text={compareNote} /> : null}
+          {useNew ? <ComparisonNote text={compareNote ?? (live && filters.compare === "year" ? "MER and orders have no change against last year here yet." : null)} /> : null}
           {useNew ? (
-            <HomeOverview data={data} fmt={fmt} courier={bosta} live={live} compare={compareOn} timeZone={timeZone} link={link} products={products.data} regions={regions.data} funnel={tracking.data?.funnel.total ?? null} liveHome={liveHome} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} />
+            <ComparedPage><HomeOverview data={data} fmt={fmt} courier={bosta} live={live} compare={compareOn} timeZone={timeZone} link={link} products={products.data} regions={regions.data} funnel={tracking.data?.funnel.total ?? null} liveHome={liveHome} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} /></ComparedPage>
           ) : (
           <section aria-label="Key numbers">
             <div className="mx-grid mx-grid-kpis">

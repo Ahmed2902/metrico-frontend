@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "@/shared/design-system";
 import { ChangeChip, CollapsibleSection, CompareChart, DonutCard, FilterChips, MetricCard, TabbedCard, isUnknown, useUrlChoice, type TabbedCardTab } from "@/shared/design-system/kit";
+import { useComparedTo } from "@/shared/design-system/kit/comparison";
 import type { CustomersBoard as Board } from "@/modules/demo-data/types";
 import "./customers-board.css";
 import { displayCurrency, egp } from "@/shared/lib/display-currency";
@@ -17,6 +18,7 @@ const monthLabel = (cohort: string) => new Date(`${cohort}-01T00:00:00Z`).toLoca
    and the by-channel and by-product tables in one tabbed card. Aggregates only: no customer is named, located or contacted. */
 export function CustomersBoardView({ board, tables }: { board: Board; tables: TabbedCardTab[] }) {
   const [side, setSide] = useUrlChoice("nvr", ["new", "returning"], "new");
+  const against = useComparedTo();
   const v = board.value, nvr = board.newVsReturning;
   const rough = v.coverage !== null && v.coverage.known < v.coverage.total;
   const costed = v.costedOrders && v.costedOrders.known < v.costedOrders.total ? v.costedOrders : null;
@@ -63,7 +65,7 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
           <ChangeChip metric={chosen} format={egp} showEmpty />
           <span className="mx-note">sales from {side === "new" ? "first orders" : "returning orders"}</span>
         </div>
-        {chosen.series ? <CompareChart mode="line" series={chosen.series} format={egp} height={220} ariaLabel={`Sales from ${side === "new" ? "first" : "returning"} orders by day against the previous period`} /> : null}
+        {chosen.series ? <CompareChart mode="line" series={chosen.series} format={egp} height={220} ariaLabel={`Sales from ${side === "new" ? "first" : "returning"} orders by day against ${against}`} /> : null}
       </Card>
 
       <CollapsibleSection id="customers-cohorts" index={2} title="Buy-again by first-order month" defaultOpen>

@@ -8,6 +8,7 @@ import { Card, EmptyState, LoadingState, PerformanceChart } from "@/shared/desig
 import {
   ChangeChip, CollapsibleSection, CompareChart, GaugeCard, HeroTabStrip, MetricCard, MetricGrid, RankedList, TabbedCard, isUnknown, type HeroItem,
 } from "@/shared/design-system/kit";
+import { LAST_YEAR, useComparedTo } from "@/shared/design-system/kit/comparison";
 import { moneyAllowed } from "@/shared/lib/money-access";
 import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
 import { ORDER_VALUE_NOTE, SALES_WITHOUT_TAX_FLAG } from "@/shared/lib/vat";
@@ -109,6 +110,9 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
   const withoutVat = useStoreFlag(SALES_WITHOUT_TAX_FLAG) && Boolean(live);
   // With the Compare filter off, the same numbers show with no change and no previous layer.
   const m = compare ? data.metrics! : withoutComparison(data.metrics!);
+  const against = useComparedTo();
+  // Orders and MER come from a read that compares only with the period before.
+  const wholeCompare = compare && against !== LAST_YEAR;
   const heroId = useId();
   const unavailable = unavailableMetric();
   // Net profit leads when the server sends the costs that add up to it; an older server leads with profit after ads.
@@ -144,8 +148,8 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
         <MetricGrid ariaLabel="Key numbers">
           <MetricCard icon={ICON.sales} comparison={compare} label="Net sales" metric={m.netRevenue ?? unavailable} format={fmt} note={courier ? undefined : "Delivery assumed: no courier connected"} money href={link("/app/money")} />
           <MetricCard icon={ICON.ads} comparison={compare} label="Ad spend" metric={m.adSpend ?? unavailable} format={fmt} shareLabel="net sales" money href={link("/app/ads")} />
-          <MetricCard icon={ICON.mer} comparison={compare} label="MER" metric={m.blendedRoas ?? unavailable} format={x2} money unknownReason={m.adSpend && !isUnknown(m.adSpend) ? "Not worked out for this store yet" : "Needs ad spend"} />
-          <MetricCard icon={ICON.orders} comparison={compare} label="Orders" metric={m.orders ?? unavailable} format={n0} href={link("/app/orders")} />
+          <MetricCard icon={ICON.mer} comparison={wholeCompare} label="MER" metric={m.blendedRoas ?? unavailable} format={x2} money unknownReason={m.adSpend && !isUnknown(m.adSpend) ? "Not worked out for this store yet" : "Needs ad spend"} />
+          <MetricCard icon={ICON.orders} comparison={wholeCompare} label="Orders" metric={m.orders ?? unavailable} format={n0} href={link("/app/orders")} />
         </MetricGrid>
       </section>
 
@@ -162,7 +166,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
                 : !item.metric.series || hasNoSeriesData(item.metric) ? (m.orders?.value === 0
                     ? <EmptyState title="No orders in this range" description="Nothing was ordered on these dates. Older orders are not lost." action={<Link className="mx-card-link" href={link("/app/overview?days=90")} data-testid="widen-range">Show the last 90 days</Link>} />
                     : <EmptyState title="No data in this period" description="There are no daily figures to draw for these dates." />)
-                : <CompareChart series={item.metric.series} format={item.format} height={300} ariaLabel={`${item.label}, by day, against the previous period`} />}
+                : <CompareChart series={item.metric.series} format={item.format} height={300} ariaLabel={`${item.label}, by day, against ${against}`} />}
               {item.id === "profit" && data.adFreshness ? [data.adFreshness.note, ...data.adFreshness.warnings].filter(Boolean).map((text) => <p key={text} className="mx-note" style={{ margin: 0 }} data-testid="hero-ad-spend">{text}</p>) : null}
               {item.id === "roas" ? <Breakdown rows={heroBreakdown("roas", m)} format={fmt} formatOf={{ roasOnDelivered: x2 }} />
                 : item.id === "per-order" ? <Breakdown rows={heroBreakdown("profitPerOrder", m)} format={fmt} formatOf={{ orders: n0 }} />
@@ -253,7 +257,7 @@ export function HomeOverview({ data, fmt, courier, live, compare, timeZone, link
       <CollapsibleSection id="home-sales-detail" index={3} title="Sales detail" defaultOpen>
         <div className="mx-grid mx-grid-2" data-testid="home-sales-detail">
           <Card title="Total sales, this period against the previous" money>
-            {m.netRevenue?.series ? <CompareChart series={m.netRevenue.series} format={fmt} ariaLabel="Net sales by day against the previous period" /> : <p className="mx-note" style={{ margin: 0 }}>No daily figures for this number.</p>}
+            {m.netRevenue?.series ? <CompareChart series={m.netRevenue.series} format={fmt} ariaLabel={`Net sales by day against ${against}`} /> : <p className="mx-note" style={{ margin: 0 }}>No daily figures for this number.</p>}
           </Card>
           <Card title="Gross to net sales" money>
             <Breakdown rows={grossToNetRows(m, withoutVat && !m.taxInPrices)} format={fmt} />

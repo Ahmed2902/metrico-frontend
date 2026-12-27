@@ -30,7 +30,9 @@ export function DateRangeControl() {
   const range = filters.from === filters.to
     ? formatStoreDate(filters.from, timeZone)
     : `${formatStoreDate(filters.from, timeZone, sameYear ? short : { ...short, year: "numeric" })} – ${formatStoreDate(filters.to, timeZone)}`;
-  const vs = filters.comparison ? ` vs ${formatStoreDate(filters.comparison.from, timeZone, short)}${filters.comparison.from === filters.comparison.to ? "" : ` – ${formatStoreDate(filters.comparison.to, timeZone, short)}`}` : "";
+  // The same days a year earlier read the same without their year.
+  const back = filters.compare === "year" ? { ...short, year: "numeric" as const } : short;
+  const vs = filters.comparison ? ` vs ${formatStoreDate(filters.comparison.from, timeZone, filters.comparison.from === filters.comparison.to ? back : short)}${filters.comparison.from === filters.comparison.to ? "" : ` – ${formatStoreDate(filters.comparison.to, timeZone, back)}`}` : "";
   return (
     <div className="mx-daterange" data-testid="date-range-control" ref={box}>
       <div className="mx-daterange-presets" role="group" aria-label="Date presets">

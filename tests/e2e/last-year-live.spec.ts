@@ -88,7 +88,13 @@ for (const [name, to, box, path] of PAGES) {
     await page.goto(`${to}&compare=year`);
     await expect(page.getByTestId(box)).toContainText("37%");
     await expect(page.getByTestId(box)).not.toContainText("25%");
-    await expect(page.getByTestId("last-year-note")).toHaveCount(0);
+    // What is compared is named, and Home says which of its figures are not.
+    await expect(page.getByTestId(box)).not.toContainText("No previous data");
+    await expect(page.getByRole("button", { name: /vs .*, 20\d\d/ })).toBeVisible();
+    if (name === "Home") await expect(page.getByTestId("last-year-note")).toHaveText("MER and orders have no change against last year here yet.");
+    else await expect(page.getByTestId("last-year-note")).toHaveCount(0);
+    if (name === "Customers") await expect(page.locator("li", { hasText: /^Same dates last year$/ })).toBeVisible();
+    else await expect(page.getByLabel(/37% compared with the same dates last year/).first()).toBeAttached();
     expect(server.compared(path)).toEqual(["year"]);
     await page.goto(`${to}&compare=none`);
     await expect(page.getByTestId(box)).toBeVisible();

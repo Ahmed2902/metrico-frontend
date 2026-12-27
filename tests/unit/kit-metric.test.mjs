@@ -44,6 +44,7 @@ test('the spoken change says the direction, the amount and whether it is better 
   assert.equal(changeLabel(metric(5_280, 14.7, 'down'), money), 'Up 14.7% compared with the previous period, worse');
   assert.equal(changeLabel(metric(-1_450, -8.5, 'down'), money), 'Down 8.5% compared with the previous period, better');
   assert.equal(changeLabel(metric(0, 0, 'up'), money), 'No change compared with the previous period');
+  assert.equal(changeLabel(metric(-1_450, -8.5, 'down'), money, 'the same dates last year'), 'Down 8.5% compared with the same dates last year, better');
   assert.equal(changeLabel(metric(null, null, 'up'), money), 'No previous period to compare with');
 });
 
