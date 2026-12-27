@@ -36,7 +36,7 @@ export function LiveAdvisorScreen({ storeId, currency, role, demo = false }: Pro
   const router = useRouter();
   const pathname = usePathname();
   const today = useMemo(() => storeToday(timeZone), [timeZone]);
-  const [area, setArea] = useState<FindingArea | "">("");
+  const [area, setArea] = useState<FindingArea | "">(() => { const a = params.get("area"); return (FINDING_AREAS as string[]).includes(a ?? "") ? (a as FindingArea) : ""; });
   const [status, setStatus] = useState<StatusFilter>("OPEN");
   const [page, setPage] = useState(1);
   const [feed, setFeed] = useState<FeedResponse | null>(null);
@@ -128,7 +128,7 @@ export function LiveAdvisorScreen({ storeId, currency, role, demo = false }: Pro
               {STATUS_FILTERS.map((s) => <option key={s.id} value={s.id}>{s.label}{count(s.id) === null ? "" : ` (${count(s.id)})`}</option>)}
             </select>
           </label>
-          {feed ? <span className="mx-filter-meta">{feed.total === 0 ? "No items" : `${feed.total} ${feed.total === 1 ? "item" : "items"}`}</span> : null}
+          {feed ? <span className="mx-filter-meta">{feed.total === 0 ? "No findings" : `${feed.total} ${feed.total === 1 ? "finding" : "findings"}`}</span> : null}
         </FilterBar>
 
         {error ? <EmptyState title="Could not load the Advisor" description={error} action={<Button onClick={load}>Try again</Button>} /> : !feed ? <LoadingState /> : (
@@ -142,7 +142,7 @@ export function LiveAdvisorScreen({ storeId, currency, role, demo = false }: Pro
               // Amounts in another currency are never added to these: they count as having no known amount here.
               const impactOf = (f: (typeof findings)[number]) => (f.impact.currency && f.impact.currency !== cur ? null : f.impact.amount);
               const text = (amount: number) => formatImpact({ amount, currency: cur, state: "KNOWN", score: 0 } as FindingItem["impact"], cur).text;
-              return <AdvisorSummary high={n("HIGH")} medium={n("MEDIUM")} low={n("LOW")} format={text} areas={advisorAreas(findings.map((f) => ({ area: AREA_LABEL[f.area], amount: impactOf(f) })))} unknownImpact={findings.filter((f) => impactOf(f) === null).length} note={pages > 1 ? `These numbers cover the ${findings.length} findings on this page, of ${feed.total}.` : undefined} />;
+              return <AdvisorSummary high={n("CRITICAL") + n("HIGH")} medium={n("MEDIUM")} low={n("LOW")} format={text} areas={advisorAreas(findings.map((f) => ({ area: AREA_LABEL[f.area], amount: impactOf(f) })))} unknownImpact={findings.filter((f) => impactOf(f) === null).length} note={pages > 1 ? `These numbers cover the ${findings.length} findings on this page, of ${feed.total}.` : undefined} />;
             })() : null}
             {findings.length > 0 ? (
               <Card title={area ? AREA_LABEL[area] : "Findings"} padded={false}>

@@ -15,6 +15,7 @@ import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
 import { homeMoney } from "@/modules/demo-data/live-home";
 import { LiveSetupChecklist } from "./LiveSetupChecklist";
 import { useSession } from "@/modules/session/SessionProvider";
+import { DoFirst } from "@/modules/advisor/DoFirst";
 import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
 import { SyncHealthView } from "@/modules/business-performance/components/SyncHealthPanel";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
@@ -138,6 +139,7 @@ export function HomeScreen() {
       {home.error ? <EmptyState title="Could not load Home" description={home.error} /> : !data ? <LoadingState /> : (
         <div className="mx-stack">
           {liveSetup && store ? <LiveSetupChecklist key={store.id} storeId={store.id} role={store.role} /> : <SetupChecklist />}
+          {store && (live || dataSource === "demo") ? <DoFirst key={`do-${store.id}`} storeId={store.id} scope={`${dataSource}|${home.scenario}`} /> : null}
           {store && (live || dataSource === "demo") ? <AdFundsAlert key={`funds-${live ? "" : "demo-"}${store.id}`} storeId={store.id} demo={!live} link={link("/app/ads")} /> : null}
           {cashOn && store && (live || dataSource === "demo") ? <CashForecastAlert key={`cash-${live ? "" : `demo-${home.scenario}-`}${store.id}`} storeId={store.id} demo={!live} link={link("/app/finance?tab=cash")} /> : null}
           {live && data.trackingFindings && data.trackingFindings.length > 0 ? (

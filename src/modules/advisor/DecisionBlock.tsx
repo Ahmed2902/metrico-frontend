@@ -3,6 +3,7 @@
 import { Badge } from "@/shared/design-system";
 import type { EvidenceItem, FindingDecision, FindingOutcome } from "./advisor-feed.api";
 import type { StockLine } from "@/modules/products/stock-ads.model";
+import "./advisor.css";
 import { DECISION_LABEL, DECISION_TONE, changeText, decisionHeadline, heldDecisionCount, moneyAtStakeText, outcomeLine } from "./advisor-feed.model";
 
 /* One decision, in words: what to do, what it would change, how much money is at stake and what it rests on.
@@ -15,7 +16,7 @@ export function DecisionBlock({ decision, currency, full = false, testid, outcom
   return (
     <section className="mx-decision" aria-label="Suggested decision" data-testid={testid ?? "decision"} data-action={decision.action}>
       <p className="mx-decision-head">
-        <Badge tone={DECISION_TONE[decision.action]}>{DECISION_LABEL[decision.action]}</Badge> <strong data-testid="decision-headline">{decisionHeadline(decision)}</strong>
+        <strong data-testid="decision-headline" data-tone={DECISION_TONE[decision.action]}>{decisionHeadline(decision)}</strong>
       </p>
       {change ? <p className="mx-decision-change" data-testid="decision-change">{change}</p> : null}
       {stake ? (

@@ -201,8 +201,8 @@ test("the demo Advisor is unchanged without the live switch", async ({ page }) =
 test("with no findings and no courier the Advisor says nothing needs attention, with the courier prompt as a small note and no item count", async ({ page }) => {
   await openAdvisor(page, feedApi({ findings: [] }));
   await expect(page.getByText("Nothing needs attention")).toBeVisible();
-  await expect(page.getByText("No items", { exact: true })).toBeVisible();
-  await expect(page.getByText("1 item")).toHaveCount(0);
+  await expect(page.getByText("No findings", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 finding", { exact: true })).toHaveCount(0);
   const note = page.getByTestId("courier-prompt");
   await expect(note).toContainText("Connect a courier");
   await expect(note.getByRole("link", { name: "Connect a courier" })).toBeVisible();

@@ -1,5 +1,6 @@
 "use client";
 
+import { noteShownSource } from "@/modules/demo/demo-mode";
 import { useCallback, useSyncExternalStore } from "react";
 import type { Scenario } from "./types";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -55,7 +56,9 @@ export function useDataSource(storeId: string | null | undefined): [DataSourceCh
   const set = useCallback((next: DataSourceChoice) => saveDataSource(storeId, next), [storeId]);
   // Demo data is only for development stores. A real store always shows its real data, whatever was stored before.
   const allowed = useDemoAllowed(storeId);
-  return [allowed ? stored : store && store.id === storeId ? "live" : stored, set];
+  const shown: DataSourceChoice = allowed ? stored : store && store.id === storeId ? "live" : stored;
+  if (storeId && store?.id === storeId && typeof window !== "undefined") noteShownSource(storeId, shown);
+  return [shown, set];
 }
 
 /* The one switch the person sees: three choices. Demo data with no courier, demo data with a courier (Bosta), and real data. It is two stored values

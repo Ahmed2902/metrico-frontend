@@ -9,6 +9,7 @@ import { LiveEntries } from "@/modules/settings/components/LiveCostsTab";
 import { useStoreFlags } from "@/shared/hooks/useStoreFlag";
 import { CASH_FORECAST_FLAG, PROFIT_AND_LOSS_FLAG, VAT_FLAG, WHO_OWES_WHAT_FLAG } from "@/modules/shell/route-map";
 import { useSession } from "@/modules/session/SessionProvider";
+import { DoFirst } from "@/modules/advisor/DoFirst";
 import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { RestrictedState } from "@/shared/design-system";
@@ -106,7 +107,7 @@ export function FinanceScreen() {
   const tab: Tab = (tabs as readonly { id: string }[]).some((t) => t.id === raw) ? (raw as Tab) : "money";
   const canMoney = useCanViewMoney();
   const { store } = useSession();
-  const [source] = useDataSource(store?.id);
+  const [source] = useDataSource(store?.id), [scenario] = useDemoScenario(store?.id);
   const title = tab === "returns" ? "Returns to check" : FINANCE_TABS.find((t) => t.id === tab)!.label;
   return (
     <div className="mx-page" data-testid="finance-screen" data-tab={tab}>
@@ -115,7 +116,7 @@ export function FinanceScreen() {
       <div data-testid={`finance-${tab}`}>
         {!canMoney ? <RestrictedState title="Finance" what="Money in and out, costs and break-even figures." /> : (
           <>
-            {tab === "money" ? <div className="mx-stack"><EmbedPage pin="inout"><MoneyScreen /></EmbedPage></div> : null}
+            {tab === "money" ? <div className="mx-stack">{store ? <DoFirst key={store.id} storeId={store.id} area="MONEY" scope={`${source}|${scenario}`} /> : null}<EmbedPage pin="inout"><MoneyScreen /></EmbedPage></div> : null}
             {tab === "profit-and-loss" ? <Statement /> : null}
             {tab === "who-owes-what" ? <Owes /> : null}
             {tab === "vat" ? <Vat /> : null}

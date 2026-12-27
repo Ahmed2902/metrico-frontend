@@ -19,3 +19,20 @@ html body .mx-fcard .mx-fcard-side { display: grid; gap: 12px; align-content: st
   html body .mx-fcard .mx-fcard-side { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: 12px 0 0; border-inline-start: 0; border-block-start: 1px solid var(--mx-border); }
   .mx-fcard-impact { grid-column: 1 / -1; }
 }
+
+/* The one thing to do first, under a page's title. On Home it stands above the numbers, which are lifted with order -1. */
+.mx-do-first { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: var(--mx-space-3) var(--mx-space-4); order: -2; }
+.mx-do-first > div:nth-child(2) { display: grid; flex: 1 1 18rem; gap: 1px; min-inline-size: 0; overflow-wrap: anywhere; }
+.mx-do-first p { margin: 0; color: var(--mx-text-secondary); font-size: var(--mx-text-sm); }
+/* Where the page has no even gap of its own. */
+:not(.mx-stack) > .mx-do-first, :not(.mx-stack) > .mx-funds-alerts { margin-block: 0 14px; order: 0; }
+html body .mx-do-first a.mx-button-primary { color: var(--mx-on-accent); }
+.mx-do-first-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+@media (max-width: 720px) { .mx-do-first-acts { inline-size: 100%; } html body .mx-do-first .mx-button { min-block-size: 44px; } .mx-do-first-acts .mx-card-link { display: inline-flex; align-items: center; min-block-size: 44px; } }
+
+.mx-fcard .mx-decision { margin-block-start: 10px; }
+.mx-decision-head strong[data-tone="danger"] { color: var(--mx-danger); }
+.mx-decision-head strong[data-tone="warning"] { color: var(--mx-warning); }
+.mx-decision-head strong[data-tone="success"] { color: var(--mx-success); }
+/* On a phone the findings come before what they add up to. */
+@media (max-width: 720px) { [data-testid="advisor-live"] > .mx-adv-summary { order: 1; } [data-testid="advisor-live"] > [aria-label="Advisor pages"] { order: 0; } }

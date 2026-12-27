@@ -18,7 +18,7 @@ import { formatStoreDate } from "@/shared/lib/store-time";
 import { LEAD_TIME_HREF, ProductLeadTimes } from "./LeadTimes";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { money, percent } from "../product-ads.model";
-import { campaignsOf, coverOf, decisionsFor, leadTimeOf, orderAdvice, spendShare, stockLines } from "../stock-ads.model";
+import { coverDays, campaignsOf, coverOf, decisionsFor, leadTimeOf, orderAdvice, spendShare, stockLines } from "../stock-ads.model";
 
 const CAMPAIGNS_HREF = "/app/ads?tab=campaigns";
 const MAPPING_HREF = "/app/ads?tab=creatives";
@@ -75,7 +75,7 @@ export function LiveStockAds({ storeId, productId, variants, currency, demo = fa
   if (!data) return <Card title="Stock and ads"><LoadingState lines={2} compact /></Card>;
   const cover = coverOf(data.items);
   // The variant that sets the cover is also the one whose lead time matters most.
-  const driver = data.items.length ? data.items.reduce((a, b) => ((a.forecast.daysOfCover ?? Infinity) <= (b.forecast.daysOfCover ?? Infinity) ? a : b)) : null;
+  const driver = data.items.length ? data.items.reduce((a, b) => (coverDays(a) <= coverDays(b) ? a : b)) : null;
   const lead = leadTimeOf(driver);
   const advice = orderAdvice(driver, (d) => formatStoreDate(d, store?.ianaTimezone ?? "UTC", { month: "short", day: "numeric" }));
   const campaigns = campaignsOf(data.ads);
@@ -93,7 +93,7 @@ export function LiveStockAds({ storeId, productId, variants, currency, demo = fa
         {cover.missing ? <p className="mx-note" style={{ margin: 0 }} data-testid="stock-cover-missing">{cover.missing} <Link className="mx-card-link" href="/app/business?tab=products&view=inventory">Open Inventory</Link></p> : null}
         {lead.missing ? <p className="mx-note" style={{ margin: 0 }} data-testid="stock-lead-missing">{lead.missing} <Link className="mx-card-link" href={LEAD_TIME_HREF}>Set the days for every product</Link></p> : null}
         {advice ? <p style={{ margin: 0 }} data-testid="stock-order-advice"><Badge tone={advice.tone}>{advice.label}</Badge> {advice.text}</p> : null}
-        <ProductLeadTimes storeId={storeId} productId={productId} role={store?.role} demo={demo} variantsWithOwn={data.items.filter((i) => i.planningSources.leadTimeDays === "VARIANT" || i.planningSources.safetyBufferDays === "VARIANT").length}
+        <ProductLeadTimes storeId={storeId} productId={productId} role={store?.role} demo={demo} variantIds={variants.map((v) => v.id)}
           onSaved={() => { setSaid("Saved. The advice above now uses your days."); keep.current = true; setAttempt((n) => n + 1); onPlanningSaved?.(); }} />
         <p role="status" className="mx-note mx-lead-said">{said}</p>
         {cover.variants.length > 1 ? (

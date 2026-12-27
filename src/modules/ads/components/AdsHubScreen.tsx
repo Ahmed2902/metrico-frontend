@@ -16,7 +16,9 @@ import { PillNav } from "@/modules/business/PillNav";
 import { DateRangeControl } from "@/shared/filters/DateRangeControl";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
-import { useDataSource } from "@/modules/demo-data/scenario";
+import { DoFirst } from "@/modules/advisor/DoFirst";
+import { AdFundsAlert } from "./AdFunds";
+import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
 import { useSession } from "@/modules/session/SessionProvider";
 import { LiveAdsScreen } from "./LiveAdsScreen";
 import type { SyncHealth as SyncHealthLike } from "@/modules/business-performance/business-performance.api";
@@ -66,6 +68,7 @@ function DemoAdsHubScreen() {
   };
   const data = ads.data;
   const { store } = useSession();
+  const [scenario] = useDemoScenario(store?.id);
   const verdicts = useCampaignVerdicts(store?.id, true);
   const campaignFromUrl = useMemo(() => (data && params.get("campaignId") ? data.campaigns.find((c) => c.id === params.get("campaignId")) ?? null : null), [data, params]);
   const openCampaign = campaign ?? campaignFromUrl;
@@ -74,6 +77,7 @@ function DemoAdsHubScreen() {
   return (
     <div className="mx-page" data-testid="ads-screen">
       <DsPageHeader title="Ads" preview actions={<><PillNav base="/app/ads" tabs={ADS_TABS} active={tab} label="Ads sections" /><ScenarioSwitch live /><DateRangeControl /></>} />
+      {tab === "overview" && store ? <><DoFirst key={`do-${store.id}`} storeId={store.id} area="ADS" scope={scenario} /><AdFundsAlert key={`funds-${scenario}-${store.id}`} storeId={store.id} demo /></> : null}
       {ads.error ? <EmptyState title="Could not load Ads" description={ads.error} /> : !data ? <LoadingState /> : (
         <EmbedPage pin={tab}><Tabs
           active={tab}
