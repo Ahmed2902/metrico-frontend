@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button, LoadingState } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
-import { changeSalary, endSalary, getSalary, removeSalary, type Salary, type SalaryPart } from "../salaries.api";
+import { changeSalary, endSalary, getSalary, removeSalary, type Salary, type SalaryPart, type SalaryRowPart } from "../salaries.api";
 import { date, monthName } from "../expenses.model";
 import { amountsOf, choiceOf, PART_LABEL } from "../salaries.model";
 import { ReadError, useRead, useSave, type Ctx } from "./expense-kit";
@@ -13,8 +13,9 @@ import { AmountChoice, Suggest } from "./SalaryForm";
 const PARTS: [SalaryPart, "pay" | "incomeTax" | "employeeInsurance" | "companyInsurance"][] = [["PAY", "pay"], ["INCOME_TAX", "incomeTax"], ["EMPLOYEE_INSURANCE", "employeeInsurance"], ["COMPANY_INSURANCE", "companyInsurance"]];
 
 function Change({ s, ctx }: { s: Salary; ctx: Ctx }) {
+  const start = (part: SalaryPart, p: SalaryRowPart | null) => choiceOf(p ? p.amount : s.none?.includes(part) ? 0 : null);
   const [from, setFrom] = useState(ctx.today.slice(0, 7)), [gross, setGross] = useState(String(s.gross));
-  const [tax, setTax] = useState(() => choiceOf(s.incomeTax?.amount)), [employee, setEmployee] = useState(() => choiceOf(s.employeeInsurance?.amount)), [company, setCompany] = useState(() => choiceOf(s.companyInsurance?.amount));
+  const [tax, setTax] = useState(() => start("INCOME_TAX", s.incomeTax)), [employee, setEmployee] = useState(() => start("EMPLOYEE_INSURANCE", s.employeeInsurance)), [company, setCompany] = useState(() => start("COMPANY_INSURANCE", s.companyInsurance));
   const save = useSave(), [local, setLocal] = useState<string[]>([]);
   return (
     <form className="mx-exp-form" aria-label="Change the salary" noValidate onSubmit={(e) => {
@@ -73,7 +74,7 @@ export function SalaryDetail({ id, ctx, onDone }: { id: string; ctx: Ctx; onDone
       <p className="mx-note">{s.departmentName ? `${s.departmentName} · ` : ""}from {monthName(s.fromMonth)}{s.lastMonth ? ` to ${monthName(s.lastMonth)}` : ""}</p>
       <dl className="mx-tiles"><div><dt>Gross a month</dt><dd>{money(s.gross)}</dd></div><div><dt>Cost a month, with the company&apos;s share</dt><dd>{money(s.total)}</dd></div></dl>
       <ul className="mx-exp-list">{PARTS.map(([key, field]) => { const p = s[field]; return (
-        <li key={key} data-part={key}><div className="mx-exp-line"><span className="mx-exp-what"><span>{PART_LABEL[key]}</span>{p?.nextPayment ? <span className="mx-note">next {date(p.nextPayment.date, ctx.today)}</span> : null}{p?.nextChange ? <span className="mx-note">{money(p.nextChange.amount)} from {date(p.nextChange.fromDate, ctx.today)}</span> : null}</span><span className="mx-exp-amount"><strong>{p ? money(p.amount) : "Not entered"}</strong></span></div></li>
+        <li key={key} data-part={key}><div className="mx-exp-line"><span className="mx-exp-what"><span>{PART_LABEL[key]}</span>{p?.nextPayment ? <span className="mx-note">next {date(p.nextPayment.date, ctx.today)}</span> : null}{p?.nextChange ? <span className="mx-note">{money(p.nextChange.amount)} from {date(p.nextChange.fromDate, ctx.today)}</span> : null}</span><span className="mx-exp-amount"><strong>{p ? money(p.amount) : s.none?.includes(key) ? "None" : "Not entered"}</strong></span></div></li>
       ); })}</ul>
       {ctx.canEdit ? <>{s.state === "ACTIVE" ? <Change key={`${s.id}-${ctx.version}`} s={s} ctx={ctx} /> : null}<End s={s} ctx={ctx} onDone={onDone} /></> : <p className="mx-note">{ctx.demo ? "Demo data cannot be changed." : "Only owners and admins can change this."}</p>}
     </div>

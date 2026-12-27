@@ -192,6 +192,7 @@ export function ExpensesScreen({ storeId, demo, role, older }: { storeId: string
     <ReportPage testId="expenses" className="mx-exp" controls={<MonthPicker month={month} current={monthOf(today)} choose={choose} />}
       actions={<>{ctx.canEdit ? null : <span className="mx-note">{demo ? "Demo data cannot be changed." : "Only owners and admins can change this."}</span>}{salaries.data && (ctx.canEdit || demo) ? <Button onClick={() => openPanel({ is: "salary-add" })}>{demo ? "Try adding a salary" : "Add salary"}</Button> : null}{ctx.canEdit ? <Button variant="primary" onClick={() => openPanel({ is: "add" })}>Add an expense</Button> : null}</>}>
       <p role="status" className="mx-exp-said" data-testid="expenses-said">{message}</p>
+      {salaries.error && salaries.status !== 404 && !salaries.data ? <ReadError what="your salaries" error={salaries.error} retry={salaries.reload} /> : null}
       {names.error ? <ReadError what="your groups and departments" error={names.error} retry={names.reload} /> : null}
       {figures.error ? <ReadError what="the figures of this month" error={figures.error} retry={figures.reload} /> : figures.data ? <><MonthFigures m={figures.data} name={monthName(month, today)} /><Split m={figures.data} name={monthName(month, today)} /></> : <Card title={monthName(month, today)}><LoadingState lines={2} compact /></Card>}
       <ToPay month={month} ctx={ctx} open={open} />

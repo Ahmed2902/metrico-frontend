@@ -12,7 +12,7 @@ export type SalaryPreview = { currency: string; gross: number; pay: number; tota
 export type SalaryRowPart = { expenseId: string; amount: number; payDay: number | null; nextPayment: Payment | null; nextChange: { fromDate: string; amount: number } | null };
 export type Salary = {
   id: string; name: string; departmentName: string | null; currencyCode: string; state: "ACTIVE" | "ENDED"; fromMonth: string; lastMonth: string | null;
-  pay: SalaryRowPart; incomeTax: SalaryRowPart | null; employeeInsurance: SalaryRowPart | null; companyInsurance: SalaryRowPart | null; gross: number; total: number; canRemove: boolean;
+  pay: SalaryRowPart; incomeTax: SalaryRowPart | null; employeeInsurance: SalaryRowPart | null; companyInsurance: SalaryRowPart | null; gross: number; total: number; canRemove: boolean; /** Parts the merchant said there are none of. Absent on an older server. */ none?: SalaryPart[];
 };
 export type Insurance = { available: boolean; employeePercent?: number; companyPercent?: number; employeeInsurance?: number; companyInsurance?: number; insuredWage?: number; rates?: { year: number; outOfDate: boolean; lowestWage: number; highestWage: number } | null };
 

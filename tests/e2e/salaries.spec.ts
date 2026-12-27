@@ -91,6 +91,25 @@ test("a name with a comma stays whole, and an ended salary can only be removed",
   await expect(detail.getByRole("button", { name: "Remove salary" })).toBeVisible();
 });
 
+test("a part said to be none reads None, and the change starts there", async ({ page }) => {
+  const s = server();
+  await open(page, { routes: { ...s.routes, [`GET ${base}/s1`]: { json: { ...salary(), none: ["INCOME_TAX"] } } } });
+  await page.getByRole("button", { name: "Open the salary of Packing team" }).click();
+  await expect(page.locator('[data-part="INCOME_TAX"]')).toContainText("None");
+  await expect(page.getByLabel("Income tax: what is known")).toHaveValue("none");
+});
+
+test("when the salaries cannot be read it says so, and trying again brings Add salary back", async ({ page }) => {
+  let fail = true;
+  const s = server();
+  await open(page, { routes: { ...s.routes, [`GET ${base}`]: () => (fail ? { status: 500, json: { message: "The server is busy." } } : { json: { currency: "EGP", today: "2026-12-23", items: [salary()] } }) } });
+  await expect(page.getByText("Could not load your salaries")).toBeVisible();
+  await expect(page.getByTestId("to-pay")).toContainText("Shop rent");
+  fail = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("button", { name: "Add salary" })).toBeVisible();
+});
+
 test("an older server has no Add salary and lists expenses as before", async ({ page }) => {
   const e = expensesServer();
   await open(page, { routes: { ...e.routes, [`GET ${base}`]: { status: 404, json: { error: { code: "NOT_FOUND", message: "Not found" } } } } });
