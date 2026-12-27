@@ -65,7 +65,7 @@ function MoneySplit({ rows, format, currency }: { rows: BreakdownRow[]; format: 
   const share = total?.metric.share ?? null;
   return (
     <Card title={share !== null ? `Where each ${currency} 100 of sales goes` : "How net profit is worked out"} money>
-      <div className="mx-split">
+      <div className="mx-kept">
         {total ? <p className="mx-split-head">{isUnknown(total.metric) ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <strong>{share !== null ? `${currency} ${Number(share.toFixed(1))} kept` : format(total.metric.value as number)}</strong>}</p> : null}
         <ol className="mx-split-rows" data-testid="hero-breakdown" aria-label="How it is worked out">
           {rows.map((r) => {

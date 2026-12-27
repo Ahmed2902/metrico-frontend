@@ -223,3 +223,15 @@ test("the demo goal comes from the server's demo and is not drawn when it cannot
   await expect(page.getByTestId("goal-progress")).toContainText("83%");
   await expect(page.getByTestId("goal-line")).toContainText("EGP 830 projected against a target of EGP 1,000");
 });
+
+test("the share that was kept is above the list of where sales go, never on top of it", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium", "The clash was on a wide screen only.");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setupApproved(page);
+  await page.goto("/app");
+  const card = page.getByTestId("money-split"), list = card.getByTestId("hero-breakdown"), head = card.locator(".mx-split-head");
+  await expect(list).toBeVisible();
+  const [h, l] = [await head.boundingBox(), await list.boundingBox()];
+  expect(h!.y + h!.height).toBeLessThanOrEqual(l!.y);
+  expect(l!.width).toBeGreaterThan(260);
+});
