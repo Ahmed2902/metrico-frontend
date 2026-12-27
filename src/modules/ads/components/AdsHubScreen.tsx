@@ -41,7 +41,7 @@ export function AdsHubScreen() {
   const [dataSource] = useDataSource(store?.id);
   return (
     <MoneyScreenGate title="Ads" description="Ad spend, what it earned and where it goes." what="Ad spend, revenue from ads, return on ad spend, cost per order and the campaigns, ad groups and ads behind them.">
-      {dataSource === "live" && store?.id ? <LiveAdsScreen key={store.id} storeId={store.id} currency={store.currencyCode} /> : <DemoAdsHubScreen />}
+      {store?.id ? <LiveAdsScreen key={store.id} storeId={store.id} currency={store.currencyCode} /> : <DemoAdsHubScreen />}
     </MoneyScreenGate>
   );
 }

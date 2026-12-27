@@ -29,7 +29,7 @@ export const TRACKING_TABS = [{ id: "delivery", label: "Event delivery" }, { id:
 export function TrackingHubScreen() {
   const { store } = useSession();
   const [dataSource] = useDataSource(store?.id);
-  return dataSource === "live" && store?.id ? <LiveTrackingScreen key={store.id} storeId={store.id} /> : <DemoTrackingHubScreen />;
+  return store?.id ? <LiveTrackingScreen key={store.id} storeId={store.id} /> : <DemoTrackingHubScreen />;
 }
 
 function DemoTrackingHubScreen() {

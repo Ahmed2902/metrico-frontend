@@ -21,7 +21,7 @@ const monthLabel = (cohort: string) => new Date(`${cohort}-01T00:00:00Z`).toLoca
 export function CustomersScreen() {
   const { store } = useSession();
   const [source] = useDataSource(store?.id);
-  return source === "live" && store?.id ? <LiveCustomersScreen key={store.id} storeId={store.id} /> : <DemoCustomersScreen />;
+  return store?.id ? <LiveCustomersScreen key={store.id} storeId={store.id} /> : <DemoCustomersScreen />;
 }
 
 /** Who buys how often and who to win back, from the server's demo customers. If the server cannot answer, nothing is drawn: the rest of the demo page does not depend on it. */

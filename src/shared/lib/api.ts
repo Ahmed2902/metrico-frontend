@@ -71,7 +71,7 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
     const headers = new Headers(init.headers);
     headers.set("X-Metrico-Data-Mode", "demo");
     // The server builds a different demo store for each scenario, so it must be told which one.
-    if (isServerDemoRoute(path) || options.serverDemo) headers.set("X-Metrico-Demo-Scenario", demoScenario(storeIdOfPath));
+    if (isDemoSource(storeIdOfPath)) headers.set("X-Metrico-Demo-Scenario", demoScenario(storeIdOfPath));
     init = { ...init, headers };
   }
   const canCoalesce = method === "GET" && init.body === undefined && init.signal === undefined;

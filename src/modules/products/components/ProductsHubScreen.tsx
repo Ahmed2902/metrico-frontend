@@ -59,7 +59,7 @@ export function ProductsHubScreen() {
   const { store } = useSession();
   const { timeZone } = useSharedFilters();
   const [dataSource] = useDataSource(store?.id);
-  const liveAds = dataSource === "live" && !!store?.id;
+  const liveAds = !!store?.id;
   // Ad spend is the real Product × Ads data, so it exists only on real data. Performance is the first tab either way.
   const requested = params.get("view");
   const tab: TabId = (TABS as readonly string[]).includes(requested ?? "") && (requested !== "ads" || liveAds) ? (requested as TabId) : "performance";

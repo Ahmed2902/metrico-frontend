@@ -121,14 +121,14 @@ export function OrdersHubScreen() {
   return (
     <div className="mx-page" data-testid="orders-screen">
       <DsPageHeader title="Orders" preview={dataSource !== "live"} actions={<><ScenarioSwitch live /><DateRangeControl /></>} />
-      {list.error ? <EmptyState title="Could not load Orders" description={list.error} /> : !list.data && !(dataSource === "live" && store?.id) ? <LoadingState /> : (
+      {list.error ? <EmptyState title="Could not load Orders" description={list.error} /> : !list.data && !(store?.id) ? <LoadingState /> : (
         <Tabs
           active={tab}
           onChange={(id) => update({ tab: id === "orders" ? null : id, orderId: null })}
           tabs={[
             {
               id: "orders", label: "Orders",
-              content: dataSource === "live" && store?.id ? <div className="mx-stack"><LiveOrdersSummary key={`s-${store.id}`} storeId={store.id} /><LiveOrdersList key={store.id} storeId={store.id} timeZone={timeZone} onOpen={(id) => update({ orderId: id })} /></div> : (
+              content: store?.id ? <div className="mx-stack"><LiveOrdersSummary key={`s-${store.id}`} storeId={store.id} /><LiveOrdersList key={store.id} storeId={store.id} timeZone={timeZone} onOpen={(id) => update({ orderId: id })} /></div> : (
                 <div className="mx-stack">
                   <DemoOrdersSummary rows={rows} courier={list.scenario === "bosta"} />
                   <Card title="Orders" padded={false}>
@@ -151,12 +151,12 @@ export function OrdersHubScreen() {
                 </div>
               ),
             },
-            { id: "delivery", label: "Delivery outcomes", content: dataSource === "live" && store?.id ? <div className="mx-stack"><LiveDeliveryBoard key={`b-${store.id}`} storeId={store.id} link={link} /><LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /><UnmatchedShipments key={`u-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenShipment={(id) => update({ shipmentId: id })} /><LiveLostStuck key={`ls-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} /><LiveRightNow key={`rn-${store.id}`} storeId={store.id} /><LiveReturns key={`rt-${store.id}`} storeId={store.id} /><LiveDelivery key={`d-${store.id}`} storeId={store.id} timeZone={timeZone} /></div> : delivery.data ? (delivery.data.board ? <DeliveryBoard board={delivery.data.board} link={link} /> : <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} />) : <LoadingState /> },
+            { id: "delivery", label: "Delivery outcomes", content: store?.id ? <div className="mx-stack"><LiveDeliveryBoard key={`b-${store.id}`} storeId={store.id} link={link} /><LiveCourierQuality key={store.id} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} onOpenShipment={(id) => update({ shipmentId: id })} /><UnmatchedShipments key={`u-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenShipment={(id) => update({ shipmentId: id })} /><LiveLostStuck key={`ls-${store.id}`} storeId={store.id} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id })} /><LiveRightNow key={`rn-${store.id}`} storeId={store.id} /><LiveReturns key={`rt-${store.id}`} storeId={store.id} /><LiveDelivery key={`d-${store.id}`} storeId={store.id} timeZone={timeZone} /></div> : delivery.data ? (delivery.data.board ? <DeliveryBoard board={delivery.data.board} link={link} /> : <DeliveryOutcomes d={delivery.data} timeZone={timeZone} link={link} />) : <LoadingState /> },
           ]}
         />
       )}
       <Drawer open={orderId !== null} onClose={() => update({ orderId: null })} title={orderId ? (dataSource === "live" ? "Order" : `Order ${orderId}`) : "Order"}>
-        {orderId && dataSource === "live" && store?.id ? (
+        {orderId && store?.id ? (
           // A real order opened with the Data switch on "Live store": everything Metrico knows about it, then why it was attributed.
           <div className="mx-stack" data-testid="order-drawer-live">
             <p className="mx-note" style={{ margin: 0 }}>Real data from Shopify, your costs and your courier. Anything Metrico cannot work out is Unknown with the reason, never 0.</p>
@@ -165,8 +165,8 @@ export function OrdersHubScreen() {
           </div>
         ) : orderId ? <OrderDetail id={orderId} timeZone={timeZone} link={link} /> : null}
       </Drawer>
-      <Drawer open={shipmentId !== null && dataSource === "live" && !!store?.id} onClose={() => update({ shipmentId: null })} title="Shipment">
-        {shipmentId && dataSource === "live" && store?.id ? <LiveShipmentPanel key={`${store.id}:${shipmentId}`} storeId={store.id} shipmentId={shipmentId} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id, shipmentId: null })} onOpenShipment={(id) => update({ shipmentId: id })} /> : null}
+      <Drawer open={shipmentId !== null && !!store?.id} onClose={() => update({ shipmentId: null })} title="Shipment">
+        {shipmentId && store?.id ? <LiveShipmentPanel key={`${store.id}:${shipmentId}`} storeId={store.id} shipmentId={shipmentId} timeZone={timeZone} onOpenOrder={(id) => update({ orderId: id, shipmentId: null })} onOpenShipment={(id) => update({ shipmentId: id })} /> : null}
       </Drawer>
     </div>
   );

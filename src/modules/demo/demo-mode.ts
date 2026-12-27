@@ -39,9 +39,10 @@ export function isDemoSource(storeId?: string | null): boolean {
 export function requestDataMode(path: string): DataMode {
   const storeId = /^\/v1\/stores\/([^/?]+)/.exec(path)?.[1];
   // Findings and ads follow the demo data source too: the server answers them from simulated data.
-  if (storeId && typeof window !== "undefined" && isServerDemoRoute(path) && isDemoSource(storeId)) return "demo";
+  if (storeId && typeof window !== "undefined" && supportsDemoRead(path) && isDemoSource(storeId)) return "demo";
   return dataMode(storeId);
 }
 export function supportsDemoRead(path: string) {
-  return isServerDemoRoute(path) || /^\/v1\/stores\/[^/]+\/(?:analytics(?:\/|\?|$)|advisor(?:\/|\?|$)|business-performance\/(?:vat(?:\/months)?|who-owes-what(?:\/orders)?|month-pace|price-changes|cash-forecast|cash-settings|cash-balances|profit-and-loss(?:\/lines\/[^/?]+|\/months|\/orders|\/closing)?)(?:\?|$)|customers(?:\/|\?|$)|intelligence(?:\/|\?|$)|commerce(?:\/|\?|$)|costs\/(?:expenses|expense-groups|expense-departments|salaries)(?:\/|\?|$)|inventory(?:\/|\?|$)|report-schedules\/emails(?:\/preview)?(?:\?|$)|pixel\/(?:analytics|attribution|sessions|journeys)(?:\/|\?|$)|integrations\/(?:bosta\/status|payment-gateways)(?:\?|$)|integrations\/shopify\/(?:summary|products|inventory|orders|locations)(?:\/|\?|$))/.test(path);
+  // The same list as the server's (backend demo.middleware.ts): anything else describes the real account and has no demo answer.
+  return /^\/v1\/stores\/[^/]+\/(?:(?:analytics|intelligence|commerce|findings|ads|inventory|business-performance|delivery|shipments|costs|regions|customers|advisor|orders)(?:\/|\?|$)|pixel\/(?:analytics|attribution|sessions|journeys)(?:\/|\?|$)|integrations\/(?:bosta\/status|payment-gateways)\/?(?:\?|$)|report-schedules\/emails(?:\/preview)?\/?(?:\?|$)|integrations\/shopify\/(?:summary|products|inventory|orders|locations)(?:\/|\?|$))/.test(path);
 }
