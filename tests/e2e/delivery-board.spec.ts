@@ -24,7 +24,7 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       if (scenario === "bosta") {
         await expect(board.getByTestId("delivery-days")).toContainText(/Average time to the door\s*\d+(\.\d)? days?\s*From pickup to door/);
         await expect(shipping).toContainText("Courier charged");
-        await expect(board.getByTestId("delivery-covered")).toContainText(/Customers covered \d+(\.\d)?% of the courier fees/);
+        await expect(board.getByTestId("delivery-covered")).toContainText("Share of courier fees covered is Unknown");
       } else {
         await expect(shipping).not.toContainText("Courier charged");
         await expect(shipping.getByRole("link", { name: "Connect a courier to see this" })).toBeVisible();

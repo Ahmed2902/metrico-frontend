@@ -24,6 +24,9 @@ for (const [name, choice] of [['no-courier', 'no-courier'], ['courier', 'bosta']
     const query = [...url.searchParams].filter(([k]) => !['from', 'to', 'days'].includes(k)).map(([k, v]) => `${k}=${v}`).sort().join('&');
     const json = JSON.parse((await response.text().catch(() => 'null')).replaceAll(store, 'store_test_1'));
     if (json === null) return;
+    // The pages open on 30 days. A shorter read of the same thing (Home asks for the last week of ads) is kept apart, so a page never gets another page's dates.
+    const [from, to] = ['from', 'to'].map((k) => Date.parse(url.searchParams.get(k) ?? '')), length = Number.isNaN(from) || Number.isNaN(to) ? 30 : Math.round((to - from) / 86_400_000) + 1;
+    if (length !== 30) { answers[`${path}~${length}`] ??= json; return; }
     if (query) answers[`${path}?${query}`] ??= json;
     answers[path] ??= json;
   });

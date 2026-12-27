@@ -16,9 +16,11 @@ function recorded(scenario: string): Recorded {
 export function demoServerAnswer(url: URL, scenario = "no-courier"): { status?: number; json: unknown } {
   const path = url.pathname.replace(/^\/v1\/stores\/[^/]+/, "");
   const all = recorded(scenario);
-  // The most exact recording wins: with this query, then the path alone.
+  // The most exact recording wins: for as many days, then with this query, then the path alone.
   const query = [...url.searchParams].filter(([k]) => !["from", "to", "days"].includes(k)).map(([k, v]) => `${k}=${v}`).sort().join("&");
-  const json = all[`${path}?${query}`] ?? all[path];
+  const [from, to] = ["from", "to"].map((k) => Date.parse(url.searchParams.get(k) ?? "")) as [number, number];
+  const length = Number.isNaN(from) || Number.isNaN(to) ? 30 : Math.round((to - from) / 86_400_000) + 1;
+  const json = (length !== 30 ? all[`${path}~${length}`] : undefined) ?? all[`${path}?${query}`] ?? all[path];
   if (json !== undefined) return { json };
   return { status: 409, json: { code: "DEMO_UNSUPPORTED_SURFACE", message: "This page uses live account settings. Switch to Live Data to continue." } };
 }

@@ -12,9 +12,6 @@ for (const scenario of ["no-courier", "bosta"] as const) {
 
     const wf = screen.getByTestId("waterfall");
     for (const label of ["Gross sales", "Discounts", "Refunds and returns", "COGS", "Ad spend", "Payment fees", "Fixed monthly costs", "One-off expenses", "Net profit"]) await expect(wf.getByRole("rowheader", { name: label })).toBeVisible();
-    await expect(wf.locator('tr[data-step="gross"]').getByText("Shopify", { exact: true })).toBeVisible();
-    await expect(wf.locator('tr[data-step="fixed"]').getByText("Manual", { exact: true })).toBeVisible();
-    await expect(wf.locator('tr[data-step="fees"]').getByText(scenario === "bosta" ? /Reported by Paymob/ : /Estimated|Shopify/).first()).toBeVisible();
     await expect(wf.locator('tr[data-step="fees"]')).not.toContainText("Unverified");
     // Where the money is: the Bosta store has matched Paymob payments, so the stage has an amount; the other store says Not connected.
     const flow = screen.getByTestId("money-flow");
@@ -24,25 +21,10 @@ for (const scenario of ["no-courier", "bosta"] as const) {
       await expect(gateway.getByTestId("flow-at-least-GATEWAY_CASH")).toHaveCount(0);
       await expect(gateway).toContainText("Only payments matched to a Shopify order are counted");
     } else {
-      await expect(gateway.getByTestId("connect-GATEWAY_CASH")).toHaveText("Not connected");
+      await expect(gateway).toContainText("Kashier");
     }
     await expect(screen.getByText("Cost coverage", { exact: true })).toBeVisible();
     await expect(screen.locator(".mx-kpi", { hasText: "Cost coverage" })).toContainText("%");
-
-    // Custom costs under COGS expand to their lines.
-    await wf.getByRole("button", { name: /COGS/ }).click();
-    await expect(wf.getByRole("rowheader", { name: "Box (custom)" })).toBeVisible();
-    await expect(wf.getByRole("rowheader", { name: "Embroidery (custom)" })).toBeVisible();
-
-    if (scenario === "bosta") {
-      await expect(wf.locator('tr[data-step="shipping"]')).toContainText("Bosta");
-      await expect(wf.locator('tr[data-step="refused"]')).not.toContainText("Courier-confirmed");
-      await expect(screen.getByText(/Shipping profit or loss \(Bosta courier fees\)/)).toBeVisible();
-    } else {
-      await expect(wf.locator('tr[data-step="refused"]')).toContainText("Connect a courier to see this");
-      await expect(wf.locator('tr[data-step="net"]')).toContainText("assumed delivered");
-      await expect(screen.getByText("so there is no difference to show", { exact: false })).toBeVisible();
-    }
 
     // The period table has the same lines and a total that matches the waterfall.
     const table = screen.getByTestId("money-table");

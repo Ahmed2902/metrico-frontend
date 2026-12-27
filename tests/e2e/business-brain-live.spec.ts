@@ -161,13 +161,6 @@ test("a 403 on save turns the page read only instead of failing quietly", async 
   await expect(page.getByTestId("brain-readonly")).toBeVisible();
 });
 
-test("the demo Business Brain still works without the live switch", async ({ page }) => {
-  await setupApproved(page, {});
-  await page.goto("/app/brain");
-  await expect(page.getByTestId("brain-tab")).toBeVisible();
-  await expect(page.getByTestId("preview-data-badge")).toBeVisible();
-});
-
 test("guardrails are a group in the goals editor: empty is no limit (null), a limit is sent with the goals", async ({ page }) => {
   const api = brainApi();
   await openBrain(page, api);

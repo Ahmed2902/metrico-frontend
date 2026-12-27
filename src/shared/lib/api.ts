@@ -75,7 +75,10 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
     init = { ...init, headers };
   }
   const canCoalesce = method === "GET" && init.body === undefined && init.signal === undefined;
-  const request = () => execute<T>(path, init, options.retryOnUnauthorized !== false).then((response) => {
+  const request = () => execute<T>(path, init, options.retryOnUnauthorized !== false).catch((error: unknown) => {
+    if (error instanceof ApiRequestError && error.code === "DEMO_UNSUPPORTED_SURFACE") throw new ApiRequestError("This is not part of the demo. Switch to Real data to see it.", error.status, error.code);
+    throw error;
+  }).then((response) => {
     const result = stripBetaLabels(response);
     if (mode === "demo") {
       const envelope = result as { items?: unknown; dataMode?: { mode?: string; simulated?: boolean; readOnly?: boolean; responseShape?: string } } | null;

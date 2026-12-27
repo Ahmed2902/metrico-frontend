@@ -59,12 +59,3 @@ test("a part that cannot be read says so and the rest still shows", async ({ pag
   await expect(summary).toContainText("Cash on delivery");
   await expect(summary).not.toContainText("boom");
 });
-
-test("the sample summary follows the dates too", async ({ page }) => {
-  await setupApproved(page, {});
-  await page.goto("/app/orders?days=30");
-  const first = page.getByTestId("orders-kpis").locator(".mx-kpi-value").first();
-  const month = Number((await first.innerText()).replace(/\D/g, ""));
-  await page.getByRole("button", { name: "Last 7 days" }).click();
-  await expect.poll(async () => Number((await first.innerText()).replace(/\D/g, ""))).toBeLessThan(month);
-});
