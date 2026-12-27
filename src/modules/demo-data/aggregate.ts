@@ -12,10 +12,7 @@ const net = (o: DemoOrder) => o.subtotal - o.discount;
 export const recognised = (w: DemoWorld, r: Range) =>
   ordersIn(w, r).filter((o) => !o.cancelled && (w.scenario === "bosta" ? o.delivery === "delivered" : true));
 export const revenueOf = (w: DemoWorld, r: Range, only?: (o: DemoOrder) => boolean) => recognised(w, r).filter((o) => !only || only(o)).reduce((s, o) => s + net(o) - o.refund, 0);
-export const refundsOf = (w: DemoWorld, r: Range) => recognised(w, r).reduce((s, o) => s + o.refund, 0);
 export const adSpendOf = (w: DemoWorld, r: Range) => w.adDays.filter((d) => inRange(d.date, r)).reduce((s, d) => s + d.spend, 0);
-export const grossOf = (w: DemoWorld, r: Range) => ordersIn(w, r).reduce((s, o) => s + o.total, 0);
-
 export function cogsOf(w: DemoWorld, r: Range) {
   const cost = new Map(w.products.map((p) => [p.id, unitCostForTotals(p)]));
   return recognised(w, r).reduce((s, o) => s + o.lines.reduce((t, l) => t + (cost.get(l.productId) ?? 0) * l.qty, 0), 0);
@@ -26,8 +23,6 @@ export const dispatched = (w: DemoWorld, r: Range) => ordersIn(w, r).filter((o) 
 export function courierFeesOf(w: DemoWorld, r: Range) { return dispatched(w, r).reduce((s, o) => s + o.courierFee, 0); }
 /** Fees lost on parcels that did not turn into revenue. */
 export function refusedLossesOf(w: DemoWorld, r: Range) { return dispatched(w, r).filter((o) => o.delivery !== "delivered").reduce((s, o) => s + o.courierFee, 0); }
-export const grossSalesOf = (w: DemoWorld, r: Range) => recognised(w, r).reduce((s, o) => s + o.subtotal, 0);
-export const discountsOf = (w: DemoWorld, r: Range) => recognised(w, r).reduce((s, o) => s + o.discount, 0);
 /** Whole EGP per day, so any split of a period (day, week, month) adds up exactly. */
 export const OPERATING_COST_PER_DAY = Math.round((OPERATING_COST_PER_MONTH * 12) / 365);
 export const operatingOf = (r: Range) => eachDay(r.from, r.to).length * OPERATING_COST_PER_DAY;
@@ -66,8 +61,6 @@ export function costLines(w: DemoWorld, r: Range): CostLine[] {
   return lines;
 }
 export const totalCosts = (lines: CostLine[]) => lines.reduce((s, l) => s + l.amount, 0);
-export const netProfitOf = (w: DemoWorld, r: Range) => revenueOf(w, r) - totalCosts(costLines(w, r));
-
 /** Contribution after ads: revenue minus variable costs (COGS, shipping, payment fees) and marketing. Fixed and one-off costs are excluded. */
 export const contributionOf = (w: DemoWorld, r: Range) =>
   revenueOf(w, r) - costLines(w, r).filter((l) => l.category !== "Operations" && l.category !== "Other").reduce((s, l) => s + l.amount, 0);

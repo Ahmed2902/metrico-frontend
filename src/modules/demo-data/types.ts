@@ -8,14 +8,9 @@ import type { DeviceBreakdown } from "@/modules/tracking/storefront.api";
 import type { MoneyFlow, RevenueBasisInfo, RevenueBasisKey } from "@/modules/business-performance/money-statement.api";
 
 export type Scenario = "no-courier" | "bosta";
-export const SCENARIOS: { id: Scenario; label: string; description: string }[] = [
-  { id: "no-courier", label: "Store A: no courier", description: "Delivery assumed, Shopify shipping charge as cost, Connect a courier states." },
-  { id: "bosta", label: "Store B: Bosta connected", description: "Courier-confirmed delivery, refusals, returns and Bosta fees." },
-];
-
 export type Range = { from: string; to: string };
 export type Channel = "meta" | "tiktok" | "google";
-export type AreaKey = "home" | "advisor" | "ads" | "tracking" | "products" | "customers" | "money" | "orders" | "reports" | "connections" | "settings";
+export type AreaKey = "home" | "ads" | "money" | "reports" | "connections" | "settings";
 
 export type DemoMeta = { dataMode: "DEMO" | "LIVE"; scenario: Scenario; currency: string; timezone: string; range: Range };
 export type ApiResult<T> = { data: T; meta: DemoMeta };
@@ -24,7 +19,6 @@ export type Num = ValueState<number>;
 export type DailyPoint = { date: string; revenue: number; orders: number; adSpend: number; /** Contribution after ads for the day. */ profit: number };
 
 export type FindingGroup = "Ads" | "Products" | "Money" | "Delivery" | "Customers" | "Data quality";
-export const FINDING_GROUPS: FindingGroup[] = ["Ads", "Products", "Money", "Delivery", "Customers", "Data quality"];
 export type EvidenceRow = { label: string; value: Num; unit: "egp" | "pct" | "count" | "units" | "days" | "ratio"; source: ValueSource | null; sourceLabel?: string };
 export type Finding = {
   id: string;
@@ -83,11 +77,6 @@ export type HomeData = {
   /** Set when the findings could not be read, so Home never reads as all clear. */ findingsError?: string;
   /** Real data: the ranked "Top recommendations", each a finding that carries a decision. Absent on the demo store and on a server that does not send them. */ recommendations?: { items: import("@/modules/advisor/advisor-feed.api").TopRecommendation[]; totalWithDecision: number; checking: boolean; error?: string };
 };
-export type SetupStep = {
-  id: string; title: string; detail: string; status: "done" | "todo" | "skipped"; href: string; cta: string;
-  optional?: boolean; /** 0..1, for steps with a measurable progress such as sync or cost coverage. */ progress?: number;
-};
-export type SetupChecklistData = { steps: SetupStep[] };
 export type BrainData = {
   evidence: { facts: { label: string; value: string }[]; dataQuality: { id: string; label: string; status: "ok" | "warning" }[] };
   context: {
@@ -97,7 +86,6 @@ export type BrainData = {
     personas: { name: string; description: string }[]; productFacts: string[]; supplierLeadTimes: { supplier: string; days: number }[];
   };
 };
-export type AdvisorData = { findings: Finding[]; brain: BrainData };
 export type CampaignRow = { id: string; /** Lead product of the campaign's ads. */ productId: string; productTitle: string; name: string; channel: Channel; daily: number[]; spend: number; clicks: number; purchases: number; reportedRevenue: number; roas: Num };
 export type CreativeRow = { id: string; campaignId: string; productId: string; productTitle: string; video: boolean; name: string; channel: Channel; spend: number; purchases: number; frequency: number; ctrChangePct: number; fatigued: boolean };
 /** The Ads screen's ROAS, driver tiles, platform table and drill-downs in the shared metric shape, one view per platform tab (one request). A field a platform does not report is an Unknown metric, never 0. */
@@ -126,8 +114,6 @@ export type AdsData = {
   creatives: CreativeRow[];
   topCreativesOfTheWeek: CreativeRow[];
 };
-export type RegionRow = { region: string; orders: number; revenue: Num; spend: Num; deliveryRate: Num; refusalRate: Num };
-export type RegionsData = { items: RegionRow[] };
 export type DeliveryDay = { date: string; sent: number; failed: number };
 export type PlatformDelivery = {
   platform: Channel; label: string; sent: number; accepted: number; failed: number;
@@ -172,73 +158,7 @@ export type TrackingDetail = {
     compare: { channel: string; firstPartyOrders: number; platformReported: number; difference: number | null }[];
   };
 };
-export type SessionRow = { id: string; date: string; device: string; source: string; landing: string; steps: number; durationMinutes: number; order: string | null };
-export type SessionDetail = SessionRow & { events: { step: string; time: string; page: string }[]; purchaseEventSent: boolean | null };
-export type TrackingData = {
-  eventDelivery: { platform: Channel; sent: number; matched: number; failed: number; healthPct: Num }[];
-  funnel: { step: string; sessions: number }[];
-  attribution: { channel: string; orders: number; revenue: number }[];
-  sessions: number;
-};
-export type Str = ValueState<string>;
-export type ProductRow = {
-  id: string; title: string;
-  unitsSold: number;
-  /** Units times list price, before discounts and refunds. */
-  revenue: number;
-  /** Net revenue in the previous period of the same length, for the "vs previous" column. Unknown when nothing sold then. */
-  revenuePrevious?: Num;
-  /** What refunds took back from this product in the period. */
-  returnsValue?: Num;
-  /** ROAS this product needs to cover its cost and its ad spend; Unknown when it cannot cover its cost at all. */
-  breakEvenRoas?: Num;
-  /** Net revenue after discounts and refunds; adds up to the Home revenue. */
-  netRevenue: Num;
-  unitCost: Num;
-  cogs: Num;
-  /** Unknown when the cost is missing: never a profit built on a guess. */
-  contribution: Num;
-  /** Ad spend mapped to the product by its share of paid orders. Estimated. */
-  mappedAdSpend: Num;
-  /** Without a courier: Shopify refunds. With Bosta: Courier-confirmed returns and refusals. */
-  returnRate: Num;
-  marginPct: Num;
-  stock: Num;
-  daysOfCover: Num;
-  stockOutDate: Str;
-  reorderPoint: Num;
-  stockValue: Num;
-  /** Units sold per day over the last 30 days. */
-  dailyUnits: number;
-  leadTimeDays: number;
-  safetyBufferDays: number;
-};
 /** The Products screen's summary cards and explorer tags in the shared metric shape (backend AHM-315, AHM-309, AHM-310). Parts whose backend is not there yet are null. */
-export type ProductChipId = "all" | "selling" | "stalled" | "low" | "high-return";
-export type ProductsBoard = {
-  netSales: import("@/shared/design-system/kit").Metric;
-  coverage: { known: number; total: number };
-  top: { id: string; title: string; metric: import("@/shared/design-system/kit").Metric }[];
-  adSales: {
-    matched: import("@/shared/design-system/kit").Metric; mismatched: import("@/shared/design-system/kit").Metric;
-    /** Sales from paid ads whose link had no campaign tag. */ noTag: import("@/shared/design-system/kit").Metric;
-    byProduct: { id: string; title: string; metric: import("@/shared/design-system/kit").Metric }[];
-  };
-  advertisedStock: { id: string; title: string; daysOfCover: import("@/shared/design-system/kit").Metric; adSpend: import("@/shared/design-system/kit").Metric }[];
-  discounts: { given: import("@/shared/design-system/kit").Metric; shareOfGross: import("@/shared/design-system/kit").Metric; marginWith: import("@/shared/design-system/kit").Metric; marginWithout: import("@/shared/design-system/kit").Metric; /** First-time buyers from discounts and how many came back (AHM-309). Null until the server sends it. */ buyers: null };
-  /** Counts for the filter chips, and which chips each product belongs to. Both are the server's. */
-  chips: { id: ProductChipId; label: string; count: number }[];
-  tags: Record<string, ProductChipId[]>;
-};
-export type ProductsData = { board?: ProductsBoard; items: ProductRow[]; lowStockCount: number };
-export type ProductDetailData = {
-  product: ProductRow;
-  variants: { id: string; title: string; sku: string; stock: Num; unitsSold: number }[];
-  costBreakdown: { name: string; amount: Num; source: ValueSource | null }[];
-  findings: Finding[];
-};
-export type CohortMonth = { retentionPct: number; ltv: number };
-export type CustomerGroup = { label: string; customers: number; revenue: number; aov: number | null; repeatRatePct: Num };
 /** The Customers screen's value-versus-cost, sales per customer and new-versus-returning numbers in the shared metric shape (backend AHM-315, AHM-187, AHM-261). Aggregates only: no customer is named or located. */
 export type CustomersBoard = {
   value: { /** Before ads and fixed costs: the number the ratio is worked out from. */ contributionPerCustomer: import("@/shared/design-system/kit").Metric; /** Orders whose costs are all known; null when not sent. */ costedOrders: { known: number; total: number } | null; /** After ads and fixed costs. */ profitPerCustomer: import("@/shared/design-system/kit").Metric; costPerNewCustomer: import("@/shared/design-system/kit").Metric; /** Contribution per customer over cost per new customer. */ ratio: import("@/shared/design-system/kit").Metric; coverage: { known: number; total: number } | null };
@@ -246,22 +166,6 @@ export type CustomersBoard = {
   newVsReturning: { firstTime: import("@/shared/design-system/kit").Metric; newSales: import("@/shared/design-system/kit").Metric; returningSales: import("@/shared/design-system/kit").Metric };
   /** By first-order month: the cohort size and the share who bought again. A month that has not happened is not listed. */
   cohorts: { cohort: string; size: number; boughtAgain: import("@/shared/design-system/kit").Metric }[];
-};
-export type CustomersData = {
-  /** The new Customers layout's numbers. Absent on an older server. */
-  board?: CustomersBoard;
-  newCustomers: number; returningCustomers: number; ordersFromNew: number; ordersFromReturning: number;
-  repeatRatePct: Num; aov: number;
-  cohorts: { cohort: string; size: number; revenuePerCustomer: number }[];
-  revenueNew: Num; revenueReturning: Num; aovNew: Num; aovReturning: Num;
-  /** Average days from first to second order. */
-  daysToSecondOrder: Num;
-  /** Says which revenue the cohort table uses: Assumed without a courier, Courier-confirmed with Bosta. */
-  revenueLabel: string;
-  /** Months 0 to 12 after the first order. A month that has not happened yet is null, never 0. */
-  cohortTable: { cohort: string; size: number; months: (CohortMonth | null)[] }[];
-  byChannel: (CustomerGroup & { attributed: boolean })[];
-  byProduct: CustomerGroup[];
 };
 export type CostLine = { category: "COGS" | "Shipping" | "Payment fees" | "Marketing" | "Operations" | "Other"; name: string; amount: number; source: ValueSource | null; sourceLabel?: string };
 export type WaterfallStep = {
@@ -342,23 +246,6 @@ export type MoneyData = {
 /** The ways to count revenue that can be asked for. */
 export type MoneyBasisChoice = RevenueBasisKey;
 export type MoneyReadOptions = { basis?: MoneyBasisChoice; /** What the page compares with; the period before when left out. */ compare?: import("@/shared/filters/shared-filters").ComparePeriod };
-export type ShopifyStatus = "unfulfilled" | "fulfilled" | "partially fulfilled" | "cancelled" | "refunded";
-export type OrderListRow = {
-  id: string; date: string; total: number; status: ShopifyStatus; payment: string; region: string; source: string;
-  delivery: "assumed-delivered" | "delivered" | "refused" | "returned" | "in-transit" | "cancelled";
-  courierFee: Num; customerKey: string; shopifyUrl: string;
-};
-export type OrderDetailData = {
-  id: string; date: string; status: ShopifyStatus; payment: string; region: string; source: string; customerKey: string;
-  lines: { title: string; qty: number; price: number; lineTotal: number; unitCost: Num; costKnown: boolean }[];
-  discount: number; refund: number; shippingCharged: number; total: number;
-  costs: { name: string; amount: Num; source: ValueSource | null }[];
-  contribution: Num; contributionNote: string | null; shippingCostSource: string;
-  delivery: OrderListRow["delivery"];
-  timeline: { step: string; date: string; source: ValueSource }[];
-  shopifyUrl: string;
-};
-export type DeliveryGroup = { label: string; shipments: number; deliveryRate: Num; refusalRate: Num };
 /** The Delivery screen's numbers in the shared metric shape (backend AHM-315). Courier-only parts are null without a courier; parts whose backend is not there yet are null too. */
 export type DeliveryBoard = {
   courierConnected: boolean;
@@ -375,27 +262,6 @@ export type DeliveryBoard = {
   returns: { returned: import("@/shared/design-system/kit").Metric; costPerReturn: import("@/shared/design-system/kit").Metric; byProduct: { key: string; label: string; rate: import("@/shared/design-system/kit").Metric }[] } | null;
   areas: { key: string; label: string; rate: import("@/shared/design-system/kit").Metric }[] | null;
 };
-export type DeliveryData = {
-  /** The new Delivery layout's numbers. Absent on an older server. */
-  board?: DeliveryBoard;
-  courierConnected: boolean;
-  statusCounts: Record<ShopifyStatus, number>;
-  avgFulfilHours: Num;
-  rates: { deliveryRate: Num; refusalRate: Num; returnRate: Num };
-  avgDeliveryDays: Num;
-  feePerOrder: Num;
-  funnel: { step: string; count: Num }[] | null;
-  byRegion: DeliveryGroup[] | null;
-  byProduct: DeliveryGroup[] | null;
-  timeline: { date: string; delivered: number; returned: number }[] | null;
-  unmatched: { tracking: string; createdAt: string; region: string; cod: number }[] | null;
-};
-export type OrderRow = { id: string; date: string; total: number; status: "fulfilled" | "cancelled" | "refunded"; delivery: "assumed-delivered" | "delivered" | "refused" | "returned" | "in-transit" | "cancelled" };
-export type OrdersData = {
-  count: number; gross: number;
-  delivery: { delivered: Num; refused: Num; returned: Num; deliveryRate: Num; refusalRate: Num };
-  recent: OrderRow[];
-};
 export type ReportItem = {
   id: string; name: string; period: Range; createdAt: string;
   revenue: Num; orders: number; adSpend: number;
@@ -410,7 +276,6 @@ export type ScheduleRow = {
   lastResult: { status: "sent" | "failed"; at: string; reason?: string };
 };
 export type DataQualityGap = { id: string; kind: "Missing cost" | "Stale sync" | "Unmatched shipments" | "Unknown values" | "FX unavailable" | "Missing source"; severity: "high" | "medium" | "low"; title: string; detail: string; fixLabel: string; fixHref: string };
-export type ReportsData = { revenue: number; orders: number; adSpend: number; saved: { id: string; name: string; schedule: string | null }[] };
 export type ConnectionRow = {
   id: string; name: string; kind: "store" | "ads" | "courier" | "gateway" | "ai"; status: "connected" | "not-connected"; note?: string;
   /** ISO time of the last successful sync; null when none. */
@@ -438,37 +303,23 @@ export type SettingsDetail = {
   billing: { plan: string; price: string; renews: string; usage: { label: string; used: number; limit: number }[] };
   store: { timezone: string; currency: string };
 };
-export type SettingsData = { shippingCostSource: string; paymentFeeRules: { gateway: string; rule: string; label: ValueSource }[]; roles: { role: string; members: number }[]; plan: string };
-
-export interface DemoClient {
+/** What Home and Money read from the server, on real data and on its demo store. */
+export interface LiveClient {
   home(range: Range, options?: Pick<MoneyReadOptions, "compare">): Promise<ApiResult<HomeData>>;
-  advisor(range: Range): Promise<ApiResult<AdvisorData>>;
   ads(range: Range): Promise<ApiResult<AdsData>>;
-  regions(range: Range): Promise<ApiResult<RegionsData>>;
-  tracking(range: Range): Promise<ApiResult<TrackingData>>;
-  trackingDetail(range: Range): Promise<ApiResult<TrackingDetail>>;
-  sessions(range: Range): Promise<ApiResult<SessionRow[]>>;
-  sessionDetail(range: Range, id: string): Promise<ApiResult<SessionDetail | null>>;
-  products(range: Range): Promise<ApiResult<ProductsData>>;
-  productDetail(id: string, range: Range): Promise<ApiResult<ProductDetailData | null>>;
-  customers(range: Range): Promise<ApiResult<CustomersData>>;
+  syncHealth(): Promise<ApiResult<SyncHealth>>;
   money(range: Range, options?: MoneyReadOptions): Promise<ApiResult<MoneyData>>;
   moneyTable(range: Range, granularity: Granularity, options?: MoneyReadOptions): Promise<ApiResult<MoneyRow[]>>;
   /** Cost per delivered order. The comparison is the previous period of the same length, worked out by whoever answers. */
   costPerOrder(range: Range, compare: import("@/shared/filters/shared-filters").ComparePeriod): Promise<ApiResult<CostPerOrderResponse>>;
-  orders(range: Range): Promise<ApiResult<OrdersData>>;
-  ordersList(range: Range): Promise<ApiResult<OrderListRow[]>>;
-  orderDetail(id: string): Promise<ApiResult<OrderDetailData | null>>;
-  delivery(range: Range): Promise<ApiResult<DeliveryData>>;
-  reports(range: Range): Promise<ApiResult<ReportsData>>;
+}
+/** The examples built in the browser, for the pages the server's demo store has nothing for. */
+export interface SampleClient {
   reportLibrary(): Promise<ApiResult<ReportItem[]>>;
   savedViews(): Promise<ApiResult<SavedView[]>>;
   schedules(): Promise<ApiResult<ScheduleRow[]>>;
   dataQuality(): Promise<ApiResult<DataQualityGap[]>>;
-  syncHealth(): Promise<ApiResult<SyncHealth>>;
   connections(): Promise<ApiResult<ConnectionsData>>;
   aiClients(): Promise<ApiResult<AiClientRow[]>>;
-  setupChecklist(): Promise<ApiResult<SetupChecklistData>>;
-  settings(): Promise<ApiResult<SettingsData>>;
   settingsDetail(): Promise<ApiResult<SettingsDetail>>;
 }
