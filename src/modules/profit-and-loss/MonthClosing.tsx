@@ -106,7 +106,7 @@ function ClosedCard({ storeId, demo, role, p, state, asNow, setAsNow, done }: { 
             {closing.rulesChanged ? <p className="mx-note">The month was closed with different rules from today&apos;s, so part of a difference can come from the rules.</p> : null}
             {changes.length === 0 ? <p className="mx-note">Nothing has changed since it was closed.</p> : (
               <div className="mx-table-wrap">
-                <table role="table" className="mx-table mx-table-compact mx-pl-changes">
+                <table role="table" className="mx-table mx-table-compact mx-table-blocks mx-pl-changes">
                   <caption className="mx-visually-hidden">Lines that are different now, in {p.currency}</caption>
                   <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Line</th><th role="columnheader" scope="col" data-align="end">Closed</th><th role="columnheader" scope="col" data-align="end">Now</th><th role="columnheader" scope="col" data-align="end">Difference</th></tr></thead>
                   <tbody role="rowgroup">{changes.map((c) => <tr role="row" key={c.key} data-change={c.key}><th role="rowheader" scope="row">{c.label}</th><td role="cell" data-label="Closed" data-align="end">{text(c.closed)}</td><td role="cell" data-label="Now" data-align="end">{text(c.now)}</td><td role="cell" data-label="Difference" data-align="end">{c.difference === null ? "Unknown" : signed(c.difference, amount(c.difference, decimals))}</td></tr>)}</tbody>
@@ -141,6 +141,7 @@ export function MonthClosing({ storeId, demo, role, p, read, place, asNow, setAs
   if (!state || state.month !== p.month) return null;
   if (state.status === "CLOSED") return place === "above" ? <ClosedCard key={state.month} storeId={storeId} demo={demo} role={role} p={p} state={state} asNow={asNow} setAsNow={setAsNow} done={done} /> : null;
   if (place === "above") return null;
-  if (state.status === "NOT_OVER") return <p className="mx-note" data-testid="pnl-not-over">{monthName(state.month)} can be closed once it is over.</p>;
+  // The notes of the page say when an open month can be closed.
+  if (state.status === "NOT_OVER") return null;
   return <CloseCard key={state.month} storeId={storeId} demo={demo} role={role} p={p} state={state} done={done} />;
 }

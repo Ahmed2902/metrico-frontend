@@ -1,7 +1,6 @@
 .mx-exp p { margin: 0; }
-.mx-exp h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin: 0; font: 600 14px/20px var(--mx-font); color: var(--mx-text); }
+.mx-exp :where(h3) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin: 0; font: 600 14px/20px var(--mx-font); color: var(--mx-text); }
 .mx-exp h3 .mx-note { font-weight: 400; }
-.mx-exp-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .mx-exp-month { display: flex; align-items: center; gap: 8px; }
 .mx-exp-month strong { min-inline-size: 9.5rem; text-align: center; color: var(--mx-text); font: 600 var(--mx-text-lg)/1.3 var(--mx-font); }
 .mx-exp-month .mx-button { min-inline-size: 36px; justify-content: center; }
@@ -9,14 +8,8 @@
 .mx-exp-said:empty { display: none; }
 .mx-exp-switch { display: grid; gap: 12px; color: var(--mx-text); }
 .mx-exp-switch > .mx-link-button { justify-self: start; color: var(--mx-text-muted); font-weight: 400; }
-.mx-exp-figures { display: grid; gap: 12px; }
-.mx-exp-figures .mx-tiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
-.mx-exp-figures .mx-tiles dd:not(.mx-note) { font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
-.mx-exp-figures .mx-tiles dd.mx-note { font: 400 var(--mx-text-sm)/1.4 var(--mx-font); }
 .mx-exp-warn { padding: 10px 14px; border-radius: 12px; background: var(--mx-warning-bg); color: var(--mx-warning); }
 
-.mx-exp [data-testid="to-pay"], .mx-exp [data-testid="all-expenses"], .mx-exp [data-testid^="older-"] { display: grid; gap: 18px; }
-.mx-exp section[data-section], .mx-exp section[data-group] { display: grid; gap: 8px; }
 .mx-exp-list { display: grid; margin: 0; padding: 0 14px; list-style: none; border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); }
 .mx-exp-list > li { display: grid; gap: 8px; padding: 12px 0; border-block-end: 1px solid var(--mx-border); }
 .mx-exp-list > li:last-child { border-block-end: 0; }
@@ -51,7 +44,6 @@ html body .mx-exp .mx-card-link { color: var(--mx-accent); text-decoration: unde
 .mx-exp-facts dd { margin: 0; color: var(--mx-text); text-align: end; overflow-wrap: anywhere; min-inline-size: 0; }
 .mx-exp :is(input, select, textarea):focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
 @media (max-width: 720px) {
-  .mx-exp-top > .mx-button { inline-size: 100%; }
   .mx-exp-what { flex-basis: 100%; }
   .mx-exp-amount { flex: 1; justify-items: start; text-align: start; }
   .mx-exp-month { flex-wrap: wrap; justify-content: space-between; inline-size: 100%; }
@@ -63,5 +55,7 @@ html body .mx-exp .mx-card-link { color: var(--mx-accent); text-decoration: unde
   .mx-exp-choices .mx-segmented button { flex: 1; }
 }
 
-.mx-exp-salary > .mx-exp-list { padding-inline-start: 16px; border-inline-start: 2px solid var(--mx-border); }
+/* On a sheet the lists are its rows. The parts of a salary stand under it, in the same columns. */
+.mx-rows .mx-exp-list { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.mx-exp-salary > .mx-exp-list { padding-inline-start: 14px; border-inline-start: 2px solid var(--mx-border); }
 .mx-exp-form summary { padding-block: 12px; cursor: pointer; }

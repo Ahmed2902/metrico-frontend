@@ -1,13 +1,8 @@
-.mx-pl-controls .mx-row { gap: 8px; }
 .mx-pl-paper { display: none; }
-.mx-pl-tiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
-.mx-pl-tiles dd:not(.mx-note) { font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
-.mx-pl-tiles dd.mx-note { font: 400 var(--mx-text-sm)/1.4 var(--mx-font); }
 .mx-pl [data-below], .mx-pl [data-tone="bad"] { color: var(--mx-danger); }
 .mx-pl [data-tone="good"] { color: var(--mx-success); }
 .mx-pl-fix { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--mx-warning-bg); color: var(--mx-text); }
 .mx-pl-fix ul { display: grid; gap: 6px; margin: 0; padding-inline-start: 18px; }
-.mx-pl-notes { display: grid; gap: 6px; max-inline-size: 78ch; }
 
 .mx-pl-table thead th { text-transform: none; letter-spacing: 0; font-size: var(--mx-text-sm); }
 .mx-pl-table tbody tr, .mx-pl-table tbody tr:nth-child(even) { background: transparent; }
@@ -31,7 +26,6 @@ html body .mx-pl .mx-pl-table tr[data-kind="TOTAL"] { background: var(--mx-surfa
 .mx-pl-table tr[data-line="netProfit"] :is(th, td) { padding-block: 16px; font-size: var(--mx-text-lg); }
 .mx-pl-detail tfoot :is(th, td) { font-weight: 700; border-block-start: 1px solid var(--mx-border-strong); border-block-end: 0; background: transparent; color: var(--mx-text); font-size: var(--mx-text-base); text-transform: none; letter-spacing: 0; }
 
-.mx-pl-views { align-self: flex-start; }
 .mx-pl-choices { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px; }
 .mx-pl .mx-segmented { flex-wrap: wrap; }
 /* Months side by side: the names stay, the months scroll under them. */
@@ -56,7 +50,7 @@ html body .mx-pl .mx-pl-grid :is(.mx-pl-section, .mx-pl-category) > th { positio
 @media (min-width: 721px) {
   html body .mx-pl .mx-pl-orders tr > [data-col="profit"] { position: sticky; inset-inline-end: 0; z-index: 1; background: var(--mx-surface); border-inline-start: 1px solid var(--mx-border); }
 }
-.mx-pl-pages { justify-content: center; gap: 12px; }
+.mx-pl-pages { justify-content: center; gap: 12px; padding-block-end: 14px; }
 
 .mx-pl-checklist { display: grid; gap: 6px; margin: 6px 0 0; padding-inline-start: 18px; }
 .mx-pl-accept { display: flex; align-items: center; gap: 10px; min-block-size: 44px; }
@@ -65,35 +59,19 @@ html body .mx-pl .mx-pl-grid :is(.mx-pl-section, .mx-pl-category) > th { positio
 .mx-pl-reason { align-items: stretch; flex-direction: column; max-inline-size: 420px; }
 .mx-pl-reason input { min-block-size: 44px; }
 .mx-pl-changes td { white-space: nowrap; }
-@media (max-width: 720px) {
-  html body .mx-pl .mx-table-wrap .mx-pl-changes, .mx-pl-changes tbody { display: block; inline-size: 100%; min-inline-size: 0; }
-  .mx-pl-changes thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-  html body .mx-pl .mx-pl-changes tr[data-change] { display: block; block-size: auto; padding: 10px 12px; border-block-end: 1px solid var(--mx-border); }
-  html body .mx-pl .mx-pl-changes tr[data-change] > th { display: block; block-size: auto; padding: 0 0 4px; border: 0; }
-  html body .mx-pl .mx-pl-changes tr[data-change] > td { display: flex; justify-content: space-between; gap: 12px; block-size: auto; min-block-size: 0; padding: 2px 0; border: 0; }
-  .mx-pl-changes td::before { content: attr(data-label); color: var(--mx-text-muted); }
-}
 @media print { .mx-pl [data-testid="pnl-close"], .mx-pl [data-testid="pnl-closed"] .mx-segmented, .mx-pl [data-testid="pnl-closed"] button { display: none !important; } }
 
-/* A phone: each order is a small block, each figure beside its name. */
+/* A phone. */
 @media (max-width: 720px) {
   .mx-pl .mx-segmented button { min-block-size: 44px; }
   /* The names take a third; two months show beside them and the rest scroll. */
   html body .mx-pl .mx-pl-grid { inline-size: max-content; min-inline-size: 100%; }
   html body .mx-pl .mx-pl-grid tr > th:first-child { inline-size: 112px; min-inline-size: 112px; max-inline-size: 112px; padding-inline: 8px; }
   html body .mx-pl .mx-pl-grid :is(thead th, td):not(:first-child) { min-inline-size: 84px; padding-inline: 8px; }
-  html body .mx-pl .mx-pl-orders-wrap .mx-pl-orders, .mx-pl-orders tbody { display: block; inline-size: 100%; min-inline-size: 0; }
-  .mx-pl-orders thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-  html body .mx-pl .mx-pl-orders tr[data-order] { display: block; block-size: auto; padding: 10px 12px; border-block-end: 1px solid var(--mx-border-strong); }
-  html body .mx-pl .mx-pl-orders tr[data-order] > th:first-child { position: static; display: block; block-size: auto; padding: 0 0 6px; border: 0; background: transparent; }
-  html body .mx-pl .mx-pl-orders tr[data-order] > td { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; block-size: auto; min-block-size: 0; padding: 2px 0; border: 0; white-space: normal; text-align: end; }
-  .mx-pl-orders td::before { content: attr(data-label); color: var(--mx-text-muted); text-align: start; }
 }
 
 /* A phone: each line is a small block, its amount beside the name and the month before under it. */
 @media (max-width: 720px) {
-  .mx-pl-controls > .mx-row { inline-size: 100%; }
-  .mx-pl-controls > .mx-row > .mx-button { flex: 1; }
   html body .mx-pl .mx-pl-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
   html body .mx-pl .mx-pl-table th { white-space: normal; }
   html body :is(.stride-workspace, .mx-public) .mx-pl-wrap .mx-pl-table { display: block; inline-size: 100%; min-inline-size: 0; }
@@ -121,14 +99,14 @@ html body .mx-pl .mx-pl-grid :is(.mx-pl-section, .mx-pl-category) > th { positio
   html:has(.mx-pl) :is(.app-sidebar, .app-topbar, .stride-v2-sidebar-backdrop, .workspace-notice, .workspace-skip-link, .mx-pillnav, .mx-page-header) { display: none !important; }
   .mx-pl { --mx-text: #111; --mx-text-secondary: #333; --mx-text-muted: #555; --mx-surface: #fff; --mx-surface-subtle: #f4f4f5; --mx-border: #ddd; --mx-border-strong: #999; --mx-success: #0b6b47; --mx-danger: #a8242c; }
   html body .mx-pl :is(p, h3, li, dt, dd, th, td, .mx-link-button) { color: #111 !important; }
-  html body .mx-pl :is(.mx-card, .mx-pl-wrap, .mx-pl-tiles > div, .mx-pl-fix, .mx-card-body) { padding: 0 !important; background: #fff !important; box-shadow: none !important; overflow: visible !important; contain: none !important; }
-  .mx-pl-controls, .mx-pl .mx-card-link, .mx-pl .mx-drawer-root, .mx-pl .mx-card-header { display: none !important; }
+  html body .mx-pl :is(.mx-card, .mx-pl-wrap, .mx-metric, .mx-pl-fix, .mx-card-body) { padding: 0 !important; background: #fff !important; box-shadow: none !important; overflow: visible !important; contain: none !important; }
+  .mx-pl .mx-controls, .mx-pl .mx-metric-icon, .mx-pl .mx-card-link, .mx-pl .mx-drawer-root, .mx-pl .mx-card-header { display: none !important; }
   .mx-pl.mx-stack { gap: 8px; }
   .mx-pl .mx-pl-paper { display: block; font: 700 17px/1.3 var(--mx-font); }
   .mx-pl .mx-link-button { text-decoration: none; }
   .mx-pl-table tr { break-inside: avoid; }
   html body .mx-pl .mx-pl-table :is(th, td) { block-size: auto; padding-block: 2.5px !important; font-size: 11px !important; line-height: 1.35 !important; }
   html body .mx-pl .mx-pl-table .mx-pl-section th { padding-block-start: 7px !important; }
-  .mx-pl-table .mx-note, .mx-pl-notes .mx-note { font-size: 10px; line-height: 1.35; }
-  .mx-pl-notes { gap: 2px; max-inline-size: none; }
+  .mx-pl-table .mx-note, .mx-notes .mx-note { font-size: 10px; line-height: 1.35; }
+  .mx-pl .mx-notes { gap: 2px; max-inline-size: none; }
 }

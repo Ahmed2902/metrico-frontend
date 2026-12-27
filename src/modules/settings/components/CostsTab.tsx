@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, Card, Drawer, ProductImage, SourceLabel, Value } from "@/shared/design-system";
-import { CoverageBar } from "@/shared/design-system/kit";
+import { CoverageBar, RowSheet } from "@/shared/design-system/kit";
 import type { CostItem, FeeRule, SettingsDetail } from "@/modules/demo-data/types";
 import { useLocalState } from "@/shared/hooks/useLocalState";
 import { BASES, CATEGORIES, SCOPES, effectiveDateNote, validateCostItem, validateFeeRule, validateOverride, type Basis, type Category } from "../settings-tools";
@@ -157,7 +157,7 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
                 const mine = local.overrides.filter((o) => o.productId === p.id);
                 return (
                   <tr key={p.id} data-product={p.id}>
-                    <th scope="row"><span className="mx-pcell"><ProductImage productId={p.id} title={p.title} size="sm" /><span>{p.title}</span></span>{p.variants.length ? <span className="mx-note"> · {p.variants.length} variants</span> : null}</th>
+                    <th scope="row"><span className="mx-pcell"><ProductImage productId={p.id} title={p.title} size="sm" /><span>{p.title}{p.variants.length ? <span className="mx-note"> · {p.variants.length} variants</span> : null}</span></span></th>
                     <td data-align="end">{p.shopifyCost.kind === "unknown" ? <span className="mx-unknown" data-value-state="unknown" data-testid="cost-not-set">Not set</span> : <Value state={p.shopifyCost} format={egp} />}</td>
                     <td>{mine.length ? mine.map((o) => <div key={o.id}>{o.variant}: {egp(o.cost)} from {o.effective} <button type="button" className="mx-link-button" onClick={() => setLocal((c) => ({ ...c, overrides: c.overrides.filter((x) => x.id !== o.id) }))} aria-label={`Remove override for ${p.title} ${o.variant}`}>Remove</button></div>) : <span className="mx-note">Using Shopify cost</span>}</td>
                     <td data-align="end"><button type="button" className="mx-icon-button" aria-label={`Edit the cost of ${p.title}`} title="Edit cost" onClick={() => openEditor("product", p.id)}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></td>
@@ -171,39 +171,39 @@ export function CostsTab({ detail, storeKey, today, courierConnected }: { detail
       </Card>
 
       <Card title="Custom cost items" padded={false} money actions={<Button onClick={() => openEditor("custom")}>Add a cost</Button>}>
-        <ul className="mx-finding-list" data-testid="cost-items">
+        <RowSheet variant="costs" head={["Cost", "Amount and dates"]}><ul data-testid="cost-items">
           {[...detail.costItems, ...local.items].map((c) => (
             <li key={c.id} data-item={c.id}>
-              <strong>{c.name}</strong> <span className="mx-note">{c.category} · {c.basis === "% of revenue" ? `${c.amount}% of revenue` : `${egp(c.amount)} ${c.basis}`} · {c.scope} · from {c.effective}</span> <SourceLabel source={c.source} />
-              {local.items.some((x) => x.id === c.id) ? <button type="button" className="mx-link-button" onClick={() => setLocal((l) => ({ ...l, items: l.items.filter((x) => x.id !== c.id) }))} aria-label={`Remove ${c.name}`}> Remove</button> : null}
+              <div className="mx-cost-row"><strong>{c.name}</strong> <span className="mx-note">{c.category} · {c.basis === "% of revenue" ? `${c.amount}% of revenue` : `${egp(c.amount)} ${c.basis}`} · {c.scope} · from {c.effective}</span> <SourceLabel source={c.source} />
+              {local.items.some((x) => x.id === c.id) ? <button type="button" className="mx-link-button" onClick={() => setLocal((l) => ({ ...l, items: l.items.filter((x) => x.id !== c.id) }))} aria-label={`Remove ${c.name}`}> Remove</button> : null}</div>
             </li>
           ))}
-        </ul>
+        </ul></RowSheet>
         
       </Card>
 
       <Card title="Payment fee rules" padded={false} actions={<Button onClick={() => openEditor("fee")}>Add a rule</Button>}>
-        <ul className="mx-finding-list" data-testid="fee-rules">
+        <RowSheet variant="costs" head={["Payment method", "Fee and dates"]}><ul data-testid="fee-rules">
           {[...detail.feeRules, ...local.fees].map((f) => (
             <li key={f.id} data-gateway={f.gateway}>
-              <strong>{f.gateway}</strong>{" "}
+              <div className="mx-cost-row"><strong>{f.gateway}</strong>{" "}
               {f.actual ? <span>{f.note}</span> : <span>{f.percent}% + {egp(f.fixed ?? 0)} per order</span>}{" "}
               {f.actual ? <SourceLabel source={f.gateway.includes("Shopify") ? "shopify" : "bosta"} /> : <SourceLabel source="estimated" />}
-              <span className="mx-note"> · from {f.effective}</span>
+              <span className="mx-note">from {f.effective}</span></div>
             </li>
           ))}
-        </ul>
-        {!courierConnected ? <p className="mx-note mx-cohort-note">Without a courier, cash-on-delivery fees come from this rule and are labelled Estimated. With Bosta connected they are actual.</p> : null}
+        </ul></RowSheet>
+        {!courierConnected ? <p className="mx-note mx-sheet-note">Without a courier, cash-on-delivery fees come from this rule and are labelled Estimated. With Bosta connected they are actual.</p> : null}
         
       </Card>
 
       <div className="mx-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))" }}>
-        <Card title="Monthly fixed costs" money actions={<Button onClick={() => openEditor("fixed")}>Add</Button>}>
-          <ul className="mx-plain">{[...detail.fixedCosts, ...local.fixed].map((c) => <li key={c.id}><strong>{c.name}</strong> <span className="mx-note">{egp(c.amount)} a month from {c.effective}</span></li>)}</ul>
+        <Card title="Monthly fixed costs" padded={false} money actions={<Button onClick={() => openEditor("fixed")}>Add</Button>}>
+          <RowSheet variant="costs" head={["Cost", "Amount and dates"]}><ul>{[...detail.fixedCosts, ...local.fixed].map((c) => <li key={c.id}><div className="mx-cost-row"><strong>{c.name}</strong> <span className="mx-note">{egp(c.amount)} a month from {c.effective}</span></div></li>)}</ul></RowSheet>
           
         </Card>
-        <Card title="One-off expenses" actions={<Button onClick={() => openEditor("oneoff")}>Add</Button>}>
-          <ul className="mx-plain">{[...detail.oneOffs, ...local.oneOffs].map((c) => <li key={c.id}><strong>{c.name}</strong> <span className="mx-note">{egp(c.amount)} on {c.date}</span></li>)}</ul>
+        <Card title="One-off expenses" padded={false} actions={<Button onClick={() => openEditor("oneoff")}>Add</Button>}>
+          <RowSheet variant="costs" head={["Expense", "Amount and day"]}><ul>{[...detail.oneOffs, ...local.oneOffs].map((c) => <li key={c.id}><div className="mx-cost-row"><strong>{c.name}</strong> <span className="mx-note">{egp(c.amount)} on {c.date}</span></div></li>)}</ul></RowSheet>
           
         </Card>
       </div>

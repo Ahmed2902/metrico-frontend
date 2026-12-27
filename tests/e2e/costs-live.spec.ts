@@ -21,7 +21,7 @@ function costsApi(opts: { role?: string; failPut?: { status: number; message: st
   const state = {
     overrides: [{ id: OV1, scopeType: "PRODUCT", scopeId: P1, amount: 40, currencyCode: "USD", effectiveFrom: "2026-11-01T05:00:00.000Z", effectiveUntil: null, note: "New supplier" }] as Record<string, unknown>[],
     items: [{ id: "i1", itemKey: IK1, version: 2, name: "Packaging", category: "COGS", basis: "PER_ORDER", amount: 8, currencyCode: "USD", scopeType: "ALL_PRODUCTS", scopeId: null, effectiveFrom: "2026-10-01T04:00:00.000Z", effectiveUntil: null }] as Record<string, unknown>[],
-    rules: [{ gatewayKey: "paymob", gatewayName: "Paymob", percent: 2.5, fixedAmount: 3, currencyCode: "USD", effectiveFrom: "2026-10-01T04:00:00.000Z", effectiveUntil: null }] as Record<string, unknown>[],
+    rules: [{ gatewayKey: "paymob", displayName: "Paymob", percent: 2.5, fixedAmount: 3, currencyCode: "USD", effectiveFrom: "2026-10-01T04:00:00.000Z", effectiveUntil: null }] as Record<string, unknown>[],
     fixed: [{ costKey: FK1, name: "Rent", category: "OPERATIONS", amount: 9000, currencyCode: "USD", startMonth: "2026-01", endMonth: null }] as Record<string, unknown>[],
     oneOffs: [{ id: EX1, name: "Camera", category: "OTHER", amount: 1500, currencyCode: "USD", expenseDate: "2026-11-20" }] as Record<string, unknown>[],
   };

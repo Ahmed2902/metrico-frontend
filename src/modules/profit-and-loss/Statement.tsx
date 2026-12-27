@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FigureCard, KpiRow } from "@/shared/design-system/kit";
 import { amount, amountText, categoryAbove, changeOf, missingView, missingWords, noteTexts, previousText, rangeText, sectionsOf, statementDecimals } from "./profit-and-loss.model";
 import type { PnlLine, ProfitAndLoss } from "./profit-and-loss.api";
 
@@ -55,18 +56,18 @@ export function Statement({ p, open, links = true }: { p: ProfitAndLoss; /** Wit
 export function Result({ p }: { p: ProfitAndLoss }) {
   const decimals = statementDecimals(p.lines), before = rangeText(p.previousRange);
   return (
-    <dl className="mx-tiles mx-pl-tiles">
-      {["netSales", "grossProfit", "netProfit"].map((key) => {
+    <KpiRow>
+      {([["netSales", "money"], ["grossProfit", "bag"], ["netProfit", "wallet"]] as const).map(([key, icon]) => {
         const l = p.lines.find((x) => x.key === key);
         if (!l) return null;
         const c = changeOf(l, decimals);
         return (
-          <div key={key} data-testid={`pnl-${key}`}><dt>{l.label}</dt><dd data-below={l.amount !== null && l.amount < 0 ? "" : undefined}>{l.amount === null ? "Unknown" : `${p.currency} ${amount(l.amount, decimals)}`}</dd>
-            <dd className="mx-note">{l.amount === null ? missingWords(l.missing) : c ? <><span data-tone={c.tone}>{c.text}{c.percent ? ` (${c.percent})` : ""}</span> {c.tone === "same" ? "from" : "against"} {before}</> : l.previousState === "NONE" ? "No earlier month to compare with" : `${before} is not fully known`}</dd>
-            {noteTexts(l, p.currency, p.range.to).map((n) => <dd key={n} className="mx-note">{n}</dd>)}</div>
+          <FigureCard key={key} id={`pnl-${key}`} icon={icon} label={l.label} value={l.amount === null ? "Unknown" : `${p.currency} ${amount(l.amount, decimals)}`} below={l.amount !== null && l.amount < 0}
+            change={l.amount !== null && c?.percent ? { text: c.percent, tone: c.tone === "same" ? "flat" : c.tone } : null}
+            notes={[l.amount === null ? missingWords(l.missing) : c ? `${c.text} ${c.text === "No change" ? "from" : "against"} ${before}` : l.previousState === "NONE" ? "No earlier month to compare with" : `${before} is not fully known`, ...noteTexts(l, p.currency, p.range.to)]} />
         );
       })}
-    </dl>
+    </KpiRow>
   );
 }
 

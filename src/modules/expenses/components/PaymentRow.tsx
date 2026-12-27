@@ -26,17 +26,18 @@ export function PaymentRow({ p, ctx, onOpen }: { p: Payment; ctx: Ctx; /** Opens
     if (n === null) { save.setErrors([AMOUNT_ERROR]); return; }
     void save.run(() => setPayment(ctx.storeId, p, { amount: n }), done(`${what}: this payment has its own amount now.`));
   };
+  const day = <span className={onOpen ? "mx-note" : undefined}>{when} {coversText(p.covers, ctx.today)}{p.kind === "CASH_ONLY" ? " · not in profit" : ""}</span>, state = <Badge tone={STATUS[p.status].tone}>{statusLabel(p)}</Badge>;
   return (
     <li className="mx-exp-pay" data-status={p.status} data-payment={`${p.expenseId}/${p.periodStart}`}>
-      <div className="mx-exp-line">
+      <div className={onOpen ? "mx-cells" : "mx-exp-line"}>
         <span className="mx-exp-what">
-          {onOpen ? <button type="button" className="mx-link-button" onClick={onOpen}>{p.name}</button> : null}
-          <span className={onOpen ? "mx-note" : undefined}>{when} {coversText(p.covers, ctx.today)}{p.kind === "CASH_ONLY" ? " · not in profit" : ""}</span>
+          {onOpen ? <button type="button" className="mx-link-button" onClick={onOpen}>{p.name}</button> : day}
         </span>
+        {onOpen ? <>{day}<span>{state}</span></> : null}
         <span className="mx-exp-amount"><strong>{moneyText(byHand ? p.paid! : p.planned, ctx.currency)}</strong>
           {byHand ? <span className="mx-note">{p.paid!.amount !== p.planned.amount ? `planned ${moneyText(p.planned, ctx.currency)}, ` : ""}paid on {date(p.paid!.date, ctx.today)}</span> : p.changed && p.status !== "SKIPPED" ? <span className="mx-note">changed for this payment</span> : null}
         </span>
-        <Badge tone={STATUS[p.status].tone}>{statusLabel(p)}</Badge>
+        {onOpen ? null : state}
       </div>
       {ctx.canEdit ? (
         <div className="mx-exp-acts">

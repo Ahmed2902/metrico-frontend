@@ -57,7 +57,7 @@ function TabNav({ tab }: { tab: TabId }) {
   );
 }
 
-export function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
+export function DemoTabs({ tab, embedded = false }: { tab: Exclude<TabId, "general">; /** Inside a page whose header already says which data this is. */ embedded?: boolean }) {
   const { store, user } = useSession();
   const detail = useAreaData<SettingsDetail>("settings", (c) => c.settingsDetail());
   const today = storeToday(store?.ianaTimezone ?? "UTC");
@@ -95,7 +95,7 @@ export function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
   if (tab === "costs" && source === "live" && store?.id) {
     return (
       <div className="mx-stack" data-testid="settings-costs">
-        <div className="mx-row"><ScenarioSwitch live /></div>
+        {embedded ? null : <div className="mx-row"><ScenarioSwitch live /></div>}
         <LiveCostsTab key={store.id} storeId={store.id} role={store.role} currency={store.currencyCode ?? "EGP"} timeZone={store.ianaTimezone ?? "UTC"} />
       </div>
     );
@@ -120,7 +120,7 @@ export function DemoTabs({ tab }: { tab: Exclude<TabId, "general"> }) {
   }
   return (
     <div className="mx-stack" data-testid={`settings-${tab}`}>
-      <div className="mx-row"><PreviewDataBadge /><ScenarioSwitch live={tab === "brain" || tab === "shipping"} /></div>
+      {embedded ? null : <div className="mx-row"><PreviewDataBadge /><ScenarioSwitch live={tab === "brain" || tab === "shipping"} /></div>}
       {detail.error ? <EmptyState title="Could not load settings" description={detail.error} /> : !detail.data ? <LoadingState /> : (
         <>
           {tab === "brain" ? <BrainTab key={storeKey} seed={detail.data.brain} storeKey={storeKey} author={user?.name ?? "You"} /> : null}

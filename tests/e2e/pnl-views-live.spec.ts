@@ -161,3 +161,15 @@ test("on a phone neither view pushes the page sideways, and names stay while mon
   expect(await page.locator(".mx-pl-orders-wrap").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   for (const b of await page.getByRole("group", { name: "View" }).getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
+
+test("over time draws net sales and net profit: an unknown month is a gap, a loss goes under zero", async ({ page }) => {
+  await open(page, server(), { path: `${URL_}&view=months` });
+  const chart = page.getByTestId("pnl-chart");
+  await expect(chart.locator("tbody tr").nth(1)).toContainText("Unknown");
+  await expect(chart.locator("tbody tr").nth(2)).toContainText("500");
+  await expect(chart).toContainText("A month that is not fully known is left out of its line.");
+  // The point of the loss stands under the zero line.
+  const zero = Number(await chart.locator("svg[data-mode=pair] line:not([stroke-dasharray])").first().getAttribute("y1"));
+  const loss = Number(await chart.locator("[data-layer=b] circle").last().getAttribute("cy"));
+  expect(loss).toBeGreaterThan(zero);
+});

@@ -161,3 +161,13 @@ test("on a phone nothing scrolls sideways and the controls are big enough", asyn
   for (const control of [party(page, "cod").getByRole("button", { name: /Bosta/ }), party(page, "cod").getByRole("button", { name: "Save", exact: true }), party(page, "cod").getByLabel("Bosta has paid everything up to")])
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
+
+test("both sides are drawn as bars, and a part that is not known says so", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("region", { name: "Key numbers" }).locator(".mx-metric")).toHaveCount(3);
+  const you = page.getByRole("list", { name: "Owed to you, by who owes it" }), them = page.getByRole("list", { name: "What you owe, by who it is owed to" });
+  await expect(you.getByRole("listitem").filter({ hasText: "Paymob" })).toContainText("Unknown");
+  await expect(you.getByRole("listitem").filter({ hasText: "Customers" })).toContainText("EGP 800");
+  await expect(them.getByRole("listitem").filter({ hasText: "Nile Textiles" })).toContainText("At least EGP 5,000");
+  await expect(them.getByRole("listitem").filter({ hasText: "Late expenses" })).toContainText("EGP 2,000");
+});

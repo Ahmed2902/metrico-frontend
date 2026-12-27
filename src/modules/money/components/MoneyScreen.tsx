@@ -181,7 +181,7 @@ function MoneyScreenBody() {
               content: (
                 <div className="mx-stack">
                   {data.revenueBasis ? <RevenueBasisControl info={data.revenueBasis} value={basis} onChange={setBasis} format={egp} /> : null}
-                  <section aria-label="Key numbers" className="mx-money-kpis" data-testid="money-kpis">
+                  <section aria-label="Key numbers" className="mx-kpis" data-testid="money-kpis">
                     {data.metrics?.netRevenue
                       ? <MetricCard icon={ICON.revenue} comparison={compare} label="Net revenue" metric={data.metrics.netRevenue} format={egp} note={revenueNote} money />
                       : <KpiTile icon={ICON.revenue} label="Net revenue" state={data.revenue} format={egp} hint={revenueNote} />}
@@ -196,7 +196,7 @@ function MoneyScreenBody() {
                   <Card title="Where gross sales go" money>
                     <GrossFlow steps={data.waterfall} />
                   </Card>
-                  <div className="mx-money-pair">
+                  <div className="mx-split">
                     <Card title="Money in and out" money>
                       <div data-testid="money-in-out" className="mx-money-inout">
                         {!table.data ? <LoadingState /> : table.data.length === 0 ? <EmptyState title="No periods to draw" description="Nothing was recorded on these dates." /> : (

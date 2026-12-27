@@ -89,7 +89,7 @@ export function VariantCostsCard({ storeId, currency, canEdit, say, timeZone = "
 
   return (
     <Card title="Cost per variant" padded={false} money>
-      <div className="mx-stack mx-cohort-note" data-testid="variant-costs">
+      <div className="mx-variant-costs" data-testid="variant-costs">
         {error ? <EmptyState title="Could not load variant costs" description={error} action={<Button onClick={reload}>Try again</Button>} /> : !data ? <LoadingState lines={2} compact /> : (
           <>
             <div data-testid="variant-coverage">

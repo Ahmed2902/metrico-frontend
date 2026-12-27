@@ -217,3 +217,11 @@ test("an analyst sees the setting and cannot change it; a server without it show
   await expect(row(page, "o1")).toBeVisible();
   await expect(page.getByTestId("return-setting")).toHaveCount(0);
 });
+
+test("the page starts with how many wait for an answer, and the count follows each answer", async ({ page }) => {
+  await open(page, server([order(1), order(2)]));
+  const waiting = page.getByTestId("returns-figures").locator(".mx-metric").first();
+  await expect(waiting).toContainText("Waiting for your answer2");
+  await row(page, "o1").getByRole("button", { name: "Lost" }).click();
+  await expect(waiting).toContainText("Waiting for your answer1");
+});
