@@ -50,7 +50,7 @@ for (const scenario of ["bosta", "no-courier"] as const) {
     test("channel groups expand to their sources without a reload, and small sources are marked", async ({ page }) => {
       const board = await open(page, scenario);
       const table = board.getByTestId("funnel-channels");
-      await expect(table.locator("tbody tr")).toHaveCount(5);
+      await expect(table.locator("tbody tr")).toHaveCount(6);
       const reloads: string[] = [];
       page.on("framenavigated", (f) => { if (f === page.mainFrame()) reloads.push(f.url()); });
       const before = reloads.length;

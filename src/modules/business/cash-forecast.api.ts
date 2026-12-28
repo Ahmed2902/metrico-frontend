@@ -10,7 +10,7 @@ export type CashWeek = {
   from: string; to: string; opening: number | null; closing: number | null;
   in: { cod: number | null; card: number | null; total: number | null };
   out: { adSpend: number | null; stock: number | null; shippingAndFees: number | null; refunds: number | null; fixedCosts: number | null; oneOffs: number | null; /** Loan repayments and money the owner takes out. Only on a store with Expenses. */ cashOnly?: number | null; total: number | null };
-  net: number | null; stockPayments: StockPayment[]; /** Payments from the Expenses tab. Only on a store with Expenses. */ expensePayments?: ExpensePayment[];
+  net: number | null; stockPayments: StockPayment[]; /** Payments of the store's expenses. Only on a store with Expenses. */ expensePayments?: ExpensePayment[];
 };
 export type MissingItem = { key: string; text: string; fixPath: string | null };
 export type CashForecast = {

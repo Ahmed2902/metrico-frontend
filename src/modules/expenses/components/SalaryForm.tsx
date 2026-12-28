@@ -105,6 +105,7 @@ export function SalaryForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
         <Field label="Pay day"><input inputMode="numeric" value={d.payDay} onChange={(e) => set({ payDay: e.target.value })} /></Field>
       </div>
       <Field label="The pay of a month is paid"><select value={d.covers} onChange={(e) => set({ covers: e.target.value as SalaryDraft["covers"] })}><option value="SAME">In that month</option><option value="BEFORE">In the month after</option></select></Field>
+      <Field label="Details (optional)"><textarea rows={2} maxLength={500} value={d.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
       <details>
         <summary>More</summary>
         <div className="mx-stack">

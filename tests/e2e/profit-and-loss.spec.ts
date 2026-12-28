@@ -81,7 +81,7 @@ test("the month arrows stop at the first and the current month, and the address 
   await expect(page.getByTestId("expense-month")).toHaveText("April 2026");
   await expect(page.getByRole("columnheader")).toHaveText(["EGP", "Apr 1 to 15, 2026", "Mar 1 to 15, 2026", "Change"]);
   await expect(page.getByTestId("pnl-notes")).toContainText("This month is not over.");
-  await expect(page.getByTestId("pnl-notes")).toContainText("The Expenses page shows the cost of the whole month");
+  await expect(page.getByTestId("pnl-notes")).toContainText("as the costs in Costs and expenses do. The bills there are of the whole month.");
   await expect(page.getByRole("button", { name: "Show May 2026" })).toBeDisabled();
   await page.getByRole("button", { name: "Show March 2026" }).click();
   await expect(page).toHaveURL(/month=2026-03/);

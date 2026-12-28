@@ -9,8 +9,8 @@ const number = (text: string) => { const n = Number(text.trim().replace(/,/g, ""
 export const readGross = (text: string) => { const n = number(text); return n ? n : undefined; };
 /** 0 for none, null for not known. Undefined: an amount is chosen and not typed. */
 export const readChoice = (c: Choice) => (c.mode === "none" ? 0 : c.mode === "unknown" ? null : number(c.text));
-export type SalaryDraft = { name: string; departmentId: string; gross: string; tax: Choice; employee: Choice; company: Choice; fromMonth: string; lastMonth: string; payDay: string; covers: "SAME" | "BEFORE"; taxDay: string; insuranceDay: string; track: boolean };
-export const blankSalary = (month: string): SalaryDraft => ({ name: "", departmentId: "", gross: "", tax: blankChoice(), employee: blankChoice(), company: blankChoice(), fromMonth: month, lastMonth: "", payDay: "28", covers: "SAME", taxDay: "15", insuranceDay: "15", track: false });
+export type SalaryDraft = { name: string; departmentId: string; gross: string; tax: Choice; employee: Choice; company: Choice; fromMonth: string; lastMonth: string; payDay: string; covers: "SAME" | "BEFORE"; taxDay: string; notes: string; insuranceDay: string; track: boolean };
+export const blankSalary = (month: string): SalaryDraft => ({ name: "", notes: "", departmentId: "", gross: "", tax: blankChoice(), employee: blankChoice(), company: blankChoice(), fromMonth: month, lastMonth: "", payDay: "28", covers: "SAME", taxDay: "15", insuranceDay: "15", track: false });
 const day = (text: string) => { const n = Number(text); return Number.isInteger(n) && n >= 1 && n <= 31 ? n : undefined; };
 export function amountsOf(d: { gross: string; tax: Choice; employee: Choice; company: Choice }, errors: string[]) {
   const gross = readGross(d.gross), incomeTax = readChoice(d.tax), employeeInsurance = readChoice(d.employee), companyInsurance = readChoice(d.company);
@@ -26,5 +26,5 @@ export function buildSalary(d: SalaryDraft): { value: SalaryInput; errors?: unde
   if (d.lastMonth && d.lastMonth < d.fromMonth) errors.push("The last month is before the first.");
   if (!payDay || !taxDay || !insuranceDay) errors.push("A day of the month is from 1 to 31.");
   if (errors.length) return { errors };
-  return { value: { name: d.name.trim(), ...amounts, departmentId: d.departmentId || null, paidTo: null, fromMonth: d.fromMonth, lastMonth: d.lastMonth || null, pay: { payDay: payDay!, coversMonth: d.covers }, tax: { payDay: taxDay!, coversMonth: "BEFORE" }, insurance: { payDay: insuranceDay!, coversMonth: "BEFORE" }, trackPayments: d.track } };
+  return { value: { name: d.name.trim(), ...(d.notes.trim() ? { notes: d.notes.trim() } : {}), ...amounts, departmentId: d.departmentId || null, paidTo: null, fromMonth: d.fromMonth, lastMonth: d.lastMonth || null, pay: { payDay: payDay!, coversMonth: d.covers }, tax: { payDay: taxDay!, coversMonth: "BEFORE" }, insurance: { payDay: insuranceDay!, coversMonth: "BEFORE" }, trackPayments: d.track } };
 }

@@ -129,7 +129,7 @@ export function ProfitAndLossScreen({ storeId, storeName, demo, role }: { storeI
             {statement?.comparison === "RULES_CHANGED" ? <p className="mx-note">The two months were worked out with different rules, so no change between them is shown.</p> : null}
             {statement?.previousClosed ? <p className="mx-note">The month before is closed, and its column shows the figures it was closed with.</p> : null}
             {p.complete ? null : <p className="mx-note">This month is not over. It counts {rangeText(p.range)}, and today is only part of a day. It stands beside the same days of the month before.</p>}
-            {p.complete ? null : <p className="mx-note">Expenses here count the days up to today. The Expenses page shows the cost of the whole month, so the two are the same once the month is over.</p>}
+            {p.complete ? null : <p className="mx-note">Expenses here count the days up to today, as the costs in Costs and expenses do. The bills there are of the whole month.</p>}
             <p className="mx-note">{p.revenue.basis === "DELIVERED" ? "A refund lowers the day its sale was counted." : "A sale counts on the day the order was placed, and a refund lowers that same day."} So a month that is over can still change when you refund one of its orders.</p>
             <RevenueNote revenue={p.revenue} />
             <p className="mx-note">{ordersText(p.orders)}</p>

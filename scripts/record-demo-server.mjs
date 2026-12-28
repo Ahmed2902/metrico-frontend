@@ -13,7 +13,7 @@ mkdirSync('tests/e2e/fixtures/demo-server', { recursive: true });
 for (const [name, choice] of [['no-courier', 'no-courier'], ['courier', 'bosta']]) {
   const answers = {};
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await context.addInitScript(([id, s]) => { sessionStorage.setItem(`metrico:data-source:${id}`, 'demo'); sessionStorage.setItem(`metrico:demo-scenario:${id}`, s); }, [store, choice]);
+  await context.addInitScript(([id, s]) => { sessionStorage.setItem(`metrico:data-source:${id}`, 'demo'); sessionStorage.setItem(`metrico:demo-scenario:${id}`, s); for (const more of ['ads-more', 'ads-creatives-more']) localStorage.setItem(`metrico:section:${more}`, 'open'); }, [store, choice]);
   const page = await context.newPage();
   await page.route('**/integrations/shopify/development-store', (route) => route.fulfill({ json: { isDevelopmentStore: true } }));
   page.on('response', async (response) => {

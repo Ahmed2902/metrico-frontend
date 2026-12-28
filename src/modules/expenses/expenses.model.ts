@@ -19,12 +19,12 @@ export const NO_RATE = "No exchange rate yet";
 /** The amount as entered. One in another currency adds the store's amount, or says it has none. */
 export const moneyText = (m: Money, store: string) => (m.currency === store ? exactAmount(m.amount, store) : `${exactAmount(m.amount, m.currency)} (${m.storeAmount === null ? NO_RATE.toLowerCase() : exactAmount(m.storeAmount, store)})`);
 /** How to type an amount that can have VAT in it. What was said about the VAT holds for every payment of the expense, so a new amount is typed the same way.
-    `canSay`: the store has the VAT page. Without it nothing can be said, so VAT that comes back is left out by hand. */
+    `canSay`: the store has the VAT answers. Without them nothing can be said, so VAT that comes back is left out by hand. */
 export function amountHint(e: Pick<Expense, "kind" | "vatPercent" | "vatOnTop"> | null, canSay: boolean): string | undefined {
   if (e?.kind === "CASH_ONLY" || e?.vatPercent === 0) return undefined;
   if (e?.vatPercent) return e.vatOnTop ? "Enter it without VAT, as before." : "Enter it with its VAT, as before.";
   if (!canSay) return "If you get VAT back, enter the amount without VAT.";
-  return e ? "If this has VAT in it, say so on the VAT page." : "If this has VAT in it, say so below.";
+  return e ? "If this has VAT in it, say so under VAT, here in this panel." : "If this has VAT in it, say so below.";
 }
 type Amounts = Pick<Payment, "planned" | "paid" | "paidAssumed" | "toPay">;
 /** The amount of a payment as typed: what was paid when someone said it, else the plan. */
