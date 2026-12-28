@@ -1,5 +1,12 @@
 .mx-adv-summary { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
 .mx-adv-money { display: block; margin-block-end: 14px; font: 600 28px/1.15 var(--mx-font); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.mx-adv-summary[data-single] { grid-template-columns: minmax(0, 1fr); }
+.mx-impact-period { font: 400 var(--mx-text-sm)/1.4 var(--mx-font); letter-spacing: 0; color: var(--mx-text-secondary); }
+.mx-adv-how { margin-block-start: 6px; color: var(--mx-text-secondary); font: 400 var(--mx-text-sm)/1.5 var(--mx-font); }
+.mx-adv-how summary { display: inline-flex; align-items: center; min-block-size: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.mx-adv-how summary:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; border-radius: 4px; }
+.mx-adv-how :is(p, ul) { margin: 0 0 8px; }
+.mx-adv-how ul { padding-inline-start: 18px; }
 @media (max-width: 900px) { .mx-adv-summary { grid-template-columns: minmax(0, 1fr); } }
 
 /* Findings as white tiles in their area's card: the words on the left, the numbers on the right. */
