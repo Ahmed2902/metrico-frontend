@@ -1,3 +1,4 @@
+import { demoServerAnswer } from "./demo-server";
 import { expect, type Page, type Request } from "@playwright/test";
 import type { BillingState } from "@/modules/billing/billing.api";
 
@@ -133,8 +134,12 @@ export async function installApiMock(
     const resolver = overrides[key] ?? overrides[fallbackKey];
 
     let response: MockApiResponse;
-    if (resolver) {
-      response = typeof resolver === "function" ? await resolver(request) : resolver;
+    const own = resolver ? (typeof resolver === "function" ? await resolver(request) : resolver) : null;
+    if (request.headers()["x-metrico-data-mode"] === "demo" && !(own && ((own.status ?? 200) >= 400 || (own.json as { dataMode?: unknown } | undefined)?.dataMode))) {
+      // The demo store is answered by the server, never from a fixture of the real store.
+      response = demoServerAnswer(url, request.headers()["x-metrico-demo-scenario"]);
+    } else if (own) {
+      response = own;
     } else if (authenticatedFixture && key === "POST /v1/auth/dev-session") {
       response = { json: { ...testSession, storeId: testStore.id } };
     } else if (authenticatedFixture && key === "POST /v1/integrations/shopify/session/bootstrap") {

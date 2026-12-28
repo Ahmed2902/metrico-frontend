@@ -1,5 +1,6 @@
 "use client";
 
+import { lockedReason } from "@/modules/team/roles";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Button, Card, EmptyState } from "@/shared/design-system";
 import { formatDateTime } from "@/shared/lib/format";
@@ -282,7 +283,7 @@ export function LiveBrainTab({ storeId, role, header, onSaved }: { storeId: stri
   const s = brain.sections;
   return (
     <div className="mx-stack" data-testid="brain-live">
-      {readOnly ? <p className="mx-note" role="status" data-testid="brain-readonly">You can read the Business Brain. Only owners and admins can change it.</p> : null}
+      {readOnly ? <p className="mx-note" role="status" data-testid="brain-readonly">{lockedReason("You can read the Business Brain. Only owners and admins can change it.")}</p> : null}
       {header ? header({ brain, save, readOnly }) : null}
       <VoiceSection key={`brand-voice:${s["brand-voice"].version}`} section={s["brand-voice"]} ctx={ctx} />
       <GoalsSection key={`goals:${s.goals.version}`} section={s.goals} ctx={ctx} currency={brain.currencyCode} />

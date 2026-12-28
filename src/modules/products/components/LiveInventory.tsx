@@ -1,5 +1,6 @@
 "use client";
 
+import { lockedReason } from "@/modules/team/roles";
 import { VariantCell } from "./VariantCell";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -164,7 +165,7 @@ function LocationsCard({ storeId, locations, canEdit, onChanged }: { storeId: st
             ))}
           </ul>
         )}
-        {readOnly ? <p className="mx-note" style={{ margin: 0 }} data-testid="locations-readonly">Only owners and admins can change this.</p> : null}
+        {readOnly ? <p className="mx-note" style={{ margin: 0 }} data-testid="locations-readonly">{lockedReason()}</p> : null}
         {notice ? <p role="status" data-tone={notice.tone} className="mx-note" style={{ margin: 0 }} data-testid="locations-notice">{notice.text}</p> : null}
       </div>
     </Card>

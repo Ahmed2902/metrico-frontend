@@ -1,3 +1,4 @@
+import { demoDataOn } from "@/shared/lib/demo-guard";
 import { api } from "@/shared/lib/api";
 
 /* Business Brain (backend AHM-174): the store's own context for the AI — voice, goals, rules, notes, seasons,
@@ -120,7 +121,7 @@ export const looksLikePersonalData = (text: string) => EMAIL.test(text) || PHONE
 export const PERSONAL_DATA_MESSAGE = "Personas describe groups of customers. Remove any email address or phone number.";
 
 /** Owners and admins can edit. An unknown role is allowed to try: the server decides and a 403 turns the page read-only. */
-export const canEditBrain = (role: string | null | undefined) => role == null || role === "OWNER" || role === "ADMIN";
+export const canEditBrain = (role: string | null | undefined) => !demoDataOn() && (role == null || role === "OWNER" || role === "ADMIN");
 
 /* Brain coverage (backend AHM-291): GET /business-brain/coverage. One line for Home, and the questions that would unlock the most. */
 export type BrainCoverage = {

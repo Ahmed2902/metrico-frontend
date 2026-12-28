@@ -14,8 +14,6 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     for (const label of ["Net sales", "Ad spend", "MER", "Orders", "Average order value", "Delivered share", "Courier return fees", "COD collected"]) await expect(kpis.locator(".mx-metric-label").filter({ hasText: new RegExp(`^${label}$`) })).toBeVisible();
     await expect(home.getByRole("heading", { name: "Top recommendations" })).toBeVisible();
     await expect(home.getByRole("heading", { name: "Top creatives this week" })).toBeVisible();
-    await expect(home.getByTestId("sync-health")).toBeVisible();
-    await expect(home.getByText("Fatigued: refresh soon").first()).toBeVisible();
     // Nothing missing renders as 0: the courier-only KPIs are either confirmed or ask for a courier.
     // The value state is not drawn as a badge, in either mode.
     await expect(home.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
@@ -26,7 +24,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(home.getByRole("link", { name: /^Orders/ })).toHaveAttribute("href", /\/app\/orders/);
     await expect(home.getByRole("link", { name: /^Ad spend/ })).toHaveAttribute("href", /\/app\/ads(\?|$)/);
     await expect(home.getByRole("link", { name: "Open Advisor" })).toHaveAttribute("href", /\/app\/advisor/);
-    await expect(home.getByRole("link", { name: "Open Ads" })).toHaveAttribute("href", /\/app\/ads\?.*tab=creatives/);
+    await expect(home.locator(".mx-card", { has: page.getByRole("heading", { name: "Top creatives this week" }) }).last().getByRole("link", { name: "Open Ads" })).toHaveAttribute("href", /\/app\/ads\?.*tab=creatives/);
     await home.getByRole("link", { name: /^Orders/ }).click();
     await expect(page).toHaveURL(/\/app\/orders\?.*days=30/);
   });

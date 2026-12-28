@@ -190,12 +190,11 @@ test("filters ask the server by area and status", async ({ page }) => {
   await expect.poll(() => api.state.feedUrls.some((u) => u.includes("status=ALL"))).toBe(true);
 });
 
-test("the demo Advisor is unchanged without the live switch", async ({ page }) => {
+test("the demo Advisor is the same screen, on the server's demo store", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/advisor");
-  await expect(page.getByTestId("advisor-screen")).toBeVisible();
+  await expect(page.getByTestId("advisor-live")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
-  await expect(page.getByTestId("advisor-live")).toHaveCount(0);
 });
 
 test("with no findings and no courier the Advisor says nothing needs attention, with the courier prompt as a small note and no item count", async ({ page }) => {

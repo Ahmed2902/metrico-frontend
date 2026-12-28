@@ -464,7 +464,7 @@ export function ProductLinkEditor({
       {!canSave ? (
         <p className={s.note}>
           {scope.mode === "demo"
-            ? "Demo Data is read-only. Switch to Live Data to save ad targets."
+            ? "Demo data cannot be changed. Switch to Real data to save ad targets."
             : !canManage
               ? "Only store owners and admins can change ad targets."
               : "Target editing is unavailable for this channel."}

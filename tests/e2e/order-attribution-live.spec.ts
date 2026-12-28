@@ -35,7 +35,7 @@ test("a recorded order explains who was credited, with the visits, and keeps pla
   await expect(panel.getByTestId("provider-note")).toContainText("never merged into it");
   await expect(panel.getByTestId("attribution-reason")).toHaveCount(0);
   // The preview order detail is not shown for a real order.
-  await expect(page.getByTestId("order-drawer-live")).toContainText("Real data from Shopify, your costs and your courier");
+  await expect(page.getByTestId("order-drawer-live")).toContainText("From Shopify, your costs and your courier");
   await expect(page.getByTestId("order-drawer")).toHaveCount(0);
 });
 
@@ -86,13 +86,4 @@ test("a missing order and a failed load each get their own message, with a retry
   mode = "ok";
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("attribution-headline")).toHaveText("Not recorded");
-});
-
-test("a demo order still opens the demo detail without the live switch", async ({ page }) => {
-  await setupApproved(page, {});
-  await page.goto("/app/orders");
-  await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
-  await page.goto("/app/orders?orderId=%231050");
-  await expect(page.getByTestId("order-drawer")).toBeVisible();
-  await expect(page.getByTestId("attribution-panel")).toHaveCount(0);
 });

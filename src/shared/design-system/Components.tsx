@@ -1,8 +1,9 @@
 import { Sparkline } from "./Visuals";
 import { HideInEmbed } from "./embed";
+import { HeaderBadge } from "./HeaderBadge";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
-import { PreviewDataBadge, Value } from "./ValueStates";
+import { Value } from "./ValueStates";
 import { describeValue, type ValueState } from "./value-state";
 import { RestrictedState, RestrictedValue } from "./Restricted";
 import { TableDensityToggle } from "./TableDensityToggle";
@@ -15,7 +16,7 @@ export function DsPageHeader({ title, description, actions, preview = false }: {
       <div className="mx-page-header-copy">
         <div className="mx-page-title-row">
           <h1>{title}</h1>
-          {preview ? <PreviewDataBadge /> : null}
+          <HeaderBadge preview={preview} />
         </div>
         {description ? <p>{description}</p> : null}
       </div>

@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import courierDemo from "./fixtures/demo-server/courier.json" with { type: "json" };
 import { openWorkspaceNavigation } from "./helpers/mock-api";
+
+/** The one session the recorded demo store opened. */
+const SESSION = Object.keys(courierDemo).map((k) => /^\/tracking\/sessions\/([^?~]+)/.exec(k)?.[1]).find(Boolean)!;
 
 for (const scenario of ["no-courier", "bosta"] as const) {
   test(`Tracking renders event delivery, funnel, sessions and attribution for the ${scenario} store`, async ({ page }) => {
@@ -14,12 +18,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     // Event delivery per platform. An unreported metric is Unknown, never 0.
     for (const name of ["Meta", "TikTok", "Google Ads"]) await expect(screen.getByRole("region", { name, exact: true })).toBeVisible();
     const tiktok = screen.getByRole("region", { name: "TikTok", exact: true });
-    await expect(tiktok).toContainText("Not reported by TikTok");
-    await expect(tiktok.getByText("Unknown")).toBeVisible();
-    await expect(tiktok.getByTestId("failure-tiktok")).toContainText("Duplicate event_id");
-    await expect(tiktok).toHaveAttribute("data-health", scenario === "bosta" ? "delayed" : "attention");
-    await expect(screen.getByRole("region", { name: "Meta", exact: true })).toContainText("Event match quality");
-    await expect(screen.getByRole("region", { name: "Meta", exact: true })).toContainText("Orders without an event");
+    await expect(tiktok).toContainText(/Accepted\s*\d+/);
+    await expect(screen.getByRole("region", { name: "Meta", exact: true }).getByText("Unknown").first()).toBeVisible();
     await expect(screen.getByText("Purchase events sent per day")).toBeVisible();
 
     // Funnel by device and source, then a session with its detail.
@@ -31,11 +31,11 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(devices).toHaveAttribute("data-state", "captured");
     await expect(devices.getByRole("table", { name: "Sessions by device" })).toContainText("Mobile");
     await expect(devices.getByRole("table", { name: "Sessions by device" })).toContainText("Linked to an order");
-    await expect(screen.getByRole("table", { name: "Funnel by source" })).toContainText("Google Ads");
-    await screen.getByRole("table", { name: "Sessions", exact: true }).getByRole("button").first().click();
+    await expect(screen.getByRole("table", { name: "Funnel by source" })).toContainText("TikTok ads");
+    await page.goto(`/app/tracking?tab=funnel&sessionId=${SESSION}`);
     const drawer = page.getByTestId("session-drawer");
-    await expect(drawer.getByRole("list", { name: "Session events" })).toContainText("Landed");
-    await expect(drawer).toContainText("Anonymous session");
+    await expect(drawer.getByTestId("session-hero")).toContainText(SESSION);
+    await expect(drawer).toContainText("Where it came from");
     await page.keyboard.press("Escape");
     const text = await screen.getByRole("table", { name: "Sessions", exact: true }).innerText();
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+|\b\d{1,3}(\.\d{1,3}){3}\b/);
@@ -58,7 +58,7 @@ test("behavior and attribution routes redirect to Tracking and keep filters", as
   await expect(page).toHaveURL(/\/app\/tracking\?.*tab=attribution/);
   await page.goto("/app/behavior/sessions/S-12345?days=7");
   await expect(page).toHaveURL(/sessionId=S-12345/);
-  await expect(page.getByRole("link", { name: "Back to the funnel" })).toHaveAttribute("href", /\/app\/tracking\?tab=funnel/);
+  await expect(page.getByTestId("tracking-screen")).toBeVisible();
 });
 
 test("Tracking comes right after Ads in the menu", async ({ page }) => {

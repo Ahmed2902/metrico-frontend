@@ -1,5 +1,6 @@
 import type { Metric } from "@/shared/design-system/kit";
 import type { CustomersBoard } from "@/modules/demo-data/types";
+import { addDays } from "@/shared/filters/shared-filters";
 import type { Cohort, CustomersSummary, SummaryFigure } from "./customers.api";
 
 /* The Customers board on real data: the server's own summary (backend AHM-261, AHM-187), read as it comes. A null figure is Unknown. Nothing is added or divided here; the cost ratio is
@@ -9,11 +10,20 @@ const metric = (f: SummaryFigure, goodWhen: "up" | "down" = "up", series: Metric
 });
 const unknown = (): Metric => metric({ value: null, previous: null, change: null });
 
-export function customersBoardFromSummary(s: CustomersSummary, cohorts: Cohort[]): CustomersBoard {
-  const pick = (key: "newSales" | "returningSales") => ({
-    current: s.series.current.map((p) => ({ date: p.date, value: p[key] })),
-    previous: s.series.previous.map((p) => ({ date: p.date, value: p[key] })),
-  });
+type Dates = { from: string; to: string };
+type Day = CustomersSummary["series"]["current"][number];
+/** Every day of the range in order, so the two lines stand day against day: the server lists only the days that have orders. A day between two of those had none, so 0; before the first and after
+    the last (orders still on their way) nothing is drawn. */
+function everyDay(days: Day[], range: Dates | null | undefined, key: "newSales" | "returningSales") {
+  const last = days.at(-1)?.date;
+  if (!range || !last || range.from > range.to) return days.map((p) => ({ date: p.date, value: p[key] }));
+  const known = new Map(days.map((p) => [p.date, p[key]])), out: { date: string; value: number | null }[] = [];
+  for (let date = range.from; date <= range.to; date = addDays(date, 1)) out.push({ date, value: known.has(date) ? known.get(date)! : date > days[0]!.date && date < last ? 0 : null });
+  return out;
+}
+
+export function customersBoardFromSummary(s: CustomersSummary, cohorts: Cohort[], ranges: { current?: Dates | null; previous?: Dates | null } = {}): CustomersBoard {
+  const pick = (key: "newSales" | "returningSales") => ({ current: everyDay(s.series.current, ranges.current, key), previous: everyDay(s.series.previous, ranges.previous, key) });
   const total = (r: { newCustomers: number; returningCustomers: number }) => r.newCustomers + r.returningCustomers;
   const cur = s.repeatSplit.current;
   return {

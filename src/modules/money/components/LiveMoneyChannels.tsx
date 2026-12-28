@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChannelMark, EmptyState, KpiTile, StackedBar, LoadingState } from "@/shared/design-system";
 import { CH_COLOR } from "@/modules/tracking/tracking-views.model";
 import { getMoneyStatement, type MoneyResponse } from "@/modules/business-performance/money-statement.api";
+import { useDemoShown } from "@/shared/design-system/demo-shown";
 import { getSyncHealth, type SyncHealth } from "@/modules/business-performance/business-performance.api";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { CHANNELS, CHANNEL_NAME, STATE_LABEL, amountText, channelAmount, channelRows, totalAmount, type ChannelAmount, type PlatformState } from "../ad-channels.model";
@@ -20,6 +21,7 @@ function Amount({ amount, currency }: { amount: ChannelAmount; currency: string 
 }
 
 export function LiveMoneyChannels({ storeId }: { storeId: string }) {
+  const demo = useDemoShown();
   const { filters } = useSharedFilters();
   const groupBy = filters.days <= 14 ? "day" : filters.days <= 92 ? "week" : "month";
   const [res, setRes] = useState<MoneyResponse | null>(null);
@@ -33,9 +35,11 @@ export function LiveMoneyChannels({ storeId }: { storeId: string }) {
       .then((r) => { if (!cancelled) setRes(r); })
       .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load ad spend."); });
     // Unreadable sync health does not hide the spend: every platform just reads Unknown.
-    getSyncHealth(storeId).then((h) => { if (!cancelled) setHealth(h); }).catch(() => { if (!cancelled) setHealth(null); });
+    // The demo store has no connections, so there is nothing to ask about them.
+    if (demo) setHealth(null);
+    else getSyncHealth(storeId).then((h) => { if (!cancelled) setHealth(h); }).catch(() => { if (!cancelled) setHealth(null); });
     return () => { cancelled = true; };
-  }, [storeId, filters.from, filters.to, groupBy, attempt]);
+  }, [storeId, filters.from, filters.to, groupBy, attempt, demo]);
 
   if (error) return <Card title="Ad spend by channel"><EmptyState title="Could not load ad spend" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /></Card>;
   if (!res || health === undefined) return <Card title="Ad spend by channel"><LoadingState lines={2} compact /></Card>;
@@ -65,7 +69,7 @@ export function LiveMoneyChannels({ storeId }: { storeId: string }) {
               <li key={r.provider} data-provider={r.provider} data-state={r.status.state} className="mx-ai-card" style={{ display: "grid", gap: "var(--mx-space-2)", alignContent: "start" }}>
                 <div className="mx-row" style={{ justifyContent: "space-between", alignItems: "center" }}>
                   <span className="mx-pcell"><ChannelMark channel={MARK[r.provider]} size={28} /><strong>{r.name}</strong></span>
-                  <Badge tone={TONE[r.status.state]}>{STATE_LABEL[r.status.state]}</Badge>
+                  {demo ? null : <Badge tone={TONE[r.status.state]}>{STATE_LABEL[r.status.state]}</Badge>}
                 </div>
                 <div style={{ fontSize: "var(--mx-text-xl, 24px)", fontWeight: 600 }} data-testid={`channel-amount-${r.provider}`}><Amount amount={r.amount} currency={cur} /></div>
                 {share !== null ? (
@@ -74,7 +78,7 @@ export function LiveMoneyChannels({ storeId }: { storeId: string }) {
                   </div>
                 ) : null}
                 {share !== null ? <span className="mx-note">{Math.round(share * 100)}% of ad spend</span> : null}
-                <span className="mx-note">{r.status.detail}{r.status.state === "NOT_CONNECTED" ? <> <Link className="mx-card-link" href="/app/integrations">Open Integrations</Link></> : null}</span>
+                {demo ? null : <span className="mx-note">{r.status.detail}{r.status.state === "NOT_CONNECTED" ? <> <Link className="mx-card-link" href="/app/integrations">Open Integrations</Link></> : null}</span>}
                 {r.limit ? <span className="mx-note">{r.limit}</span> : null}
                 {r.notes.map((n) => <span key={n} className="mx-note">{n}</span>)}
               </li>

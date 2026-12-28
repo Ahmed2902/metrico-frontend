@@ -24,8 +24,8 @@ for (const scenario of ["bosta", "no-courier"]) for (const tab of TABS) {
 
 test("cards inside Business keep their own tabs", async ({ page }) => {
   await open(page, "customers");
-  await page.getByRole("tab", { name: "By first product" }).click();
-  await expect(page.getByRole("table", { name: "New customers by first product" })).toBeVisible();
+  await page.getByRole("button", { name: "Returning customers", exact: true }).click();
+  await expect(page).toHaveURL(/tab=customers.*nvr=returning/);
   await open(page, "overview");
   await page.getByRole("tab", { name: "Store funnel" }).click();
   await expect(page.getByRole("list", { name: "Store funnel" })).toBeVisible();
@@ -41,12 +41,10 @@ test("a month no cohort has reached is left out of the retention line, not drawn
 });
 
 test("without a courier, sales say delivery is assumed", async ({ page }) => {
-  for (const tab of ["overview", "products"] as const) {
-    await open(page, tab, "no-courier");
-    await expect(page.getByTestId("metric-note").first()).toHaveText("Delivery assumed: no courier connected");
-  }
-  await open(page, "products");
-  await expect(page.getByTestId("metric-note")).toHaveCount(0);
+  await open(page, "overview", "no-courier");
+  await expect(page.getByTestId("metric-note").first()).toHaveText("Delivery assumed: no courier connected");
+  await open(page, "overview");
+  await expect(page.getByText("Delivery assumed: no courier connected")).toHaveCount(0);
 });
 
 test("both columns of the device table can be read", async ({ page }) => {

@@ -114,12 +114,12 @@ test("a failed load shows the server's message with a retry", async ({ page }) =
   await expect(page.getByTestId("delivery-META")).toBeVisible();
 });
 
-test("the demo Tracking screen is unchanged without the live switch", async ({ page }) => {
+test("the demo Tracking screen is the same one, on the server's demo store", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/tracking");
   await expect(page.getByTestId("tracking-screen")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
-  await expect(page.getByTestId("event-delivery-live")).toHaveCount(0);
+  await expect(page.getByTestId("event-delivery-live")).toBeVisible();
 });
 
 test("the daily purchase chart draws every day of the period, so a platform that has a destination but has sent nothing still shows a quiet chart", async ({ page }) => {
@@ -149,13 +149,4 @@ test("a merchant with another event app can pause Metrico's sending to a platfor
   await sw.click();
   await expect(sw).toBeChecked();
   expect(patches[1]!.body).toMatchObject({ deliveryMode: "LIVE" });
-});
-
-test("sample data shows the same switches and changes nothing", async ({ page }) => {
-  await setupApproved(page, {});
-  await page.goto("/app/tracking");
-  const sw = page.getByRole("switch", { name: "Metrico sends purchase events to TikTok" });
-  await expect(sw).toBeChecked();
-  await sw.click();
-  await expect(sw).not.toBeChecked();
 });

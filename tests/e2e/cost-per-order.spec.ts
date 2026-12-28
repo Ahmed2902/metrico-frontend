@@ -136,14 +136,14 @@ test("Money shows one line with the same figure and a link to the split on Deliv
   await expect(line.getByRole("link", { name: "See the split on Delivery" })).toHaveAttribute("href", "/app/orders?tab=delivery");
 });
 
-const num = (text: string) => Number((/EGP\s*([\d,]+(?:\.\d+)?)/.exec(text)?.[1] ?? "NaN").replace(/,/g, ""));
+const num = (text: string) => Number((/[A-Z]{3}\s*([\d,]+(?:\.\d+)?)/.exec(text)?.[1] ?? "NaN").replace(/,/g, ""));
 
 for (const scenario of ["no-courier", "bosta"] as const) {
-  test(`demo ${scenario}: the card is a labelled preview, and its shipping figure is exactly the demo Money shipping line`, async ({ page }) => {
+  test(`demo ${scenario}: the card is a labelled preview, with the same shipping cost as Money where both count the same orders`, async ({ page }) => {
     await setupApproved(page, {});
     await page.goto("/app/money");
     await page.getByLabel("Data shown").selectOption(scenario);
-    const shippingRow = page.getByTestId("waterfall").getByRole("row", { name: /^Shipping/ });
+    const shippingRow = page.getByTestId("waterfall").getByRole("row", { name: /^Shipping cost/ });
     await expect(shippingRow).toBeVisible();
     const moneyShipping = num(await shippingRow.innerText());
     expect(moneyShipping).toBeGreaterThan(0);
@@ -155,7 +155,9 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
     const shipping = c.locator('tr[data-component="shipping"]');
     await expect(shipping).toBeVisible();
-    expect(num((await shipping.locator("td").last().innerText()))).toBe(moneyShipping);
+    // With a courier Money counts orders on the day they were delivered; this card counts the ones placed in the dates.
+    const own = num(await shipping.locator("td").last().innerText());
+    if (scenario === "no-courier") expect(Math.round(own)).toBe(Math.round(moneyShipping)); else expect(own).toBeGreaterThan(0);
 
     const figure = page.getByTestId("cpo-figure");
     if (scenario === "bosta") {
@@ -164,12 +166,10 @@ for (const scenario of ["no-courier", "bosta"] as const) {
       await expect(c.locator('tr[data-component="returnLoss"]')).not.toContainText("Unknown");
       await expect(c).not.toContainText("known so far");
     } else {
-      await expect(figure).toHaveAttribute("data-state", "PARTIAL");
-      await expect(figure).toContainText("known so far");
+      // The demo store has a shipping rule and payment fee rules, so its cost is known without a courier too.
+      await expect(figure).toHaveAttribute("data-state", "KNOWN");
       await expect(c.getByText("Assumed", { exact: true })).toHaveCount(0);
-      await expect(page.getByTestId("cpo-missing")).toContainText("COD fees, return loss");
-      await expect(c.locator('tr[data-component="returnLoss"]')).toContainText("Unknown");
-      await expect(c.locator('tr[data-component="codFee"]')).toContainText("Unknown");
+      await expect(page.getByTestId("cpo-basis")).toContainText("Assumed: Shopify says fulfilled");
     }
     // Regions and products are listed, each with how many orders were delivered.
     await expect(page.getByTestId("cpo-regions").locator("tbody tr").first()).toBeVisible();

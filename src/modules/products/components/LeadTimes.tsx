@@ -1,5 +1,6 @@
 "use client";
 
+import { demoDataOn } from "@/shared/lib/demo-guard";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Button, Card, LoadingState } from "@/shared/design-system";
 import { can } from "@/modules/team/roles";
@@ -13,7 +14,7 @@ import "./lead-times.css";
 export const LEAD_TIME_HREF = "/app/business?tab=products#lead-times";
 export const LEAD_LABEL = "Days for this product to arrive", SAFETY_LABEL = "Safety days";
 const HELP = "Days to arrive: from the day you order to the day the stock is in your store. Safety days: extra days of stock to keep, in case it comes late or sells faster.";
-const lockText = (role: string | null | undefined, demo: boolean) => (demo ? "Demo data cannot be changed. On your own store you type your days here." : can(role, "editSettings") ? null : "Only owners and admins can change this.");
+const lockText = (role: string | null | undefined, demo: boolean) => (demo || demoDataOn() ? "Demo data cannot be changed. On your own store you type your days here." : can(role, "editSettings") ? null : "Only owners and admins can change this.");
 const messageOf = (e: unknown) => ((e as { status?: number })?.status === 403 ? "Only owners and admins can change this." : e instanceof Error ? e.message : "Try again in a moment.");
 
 /** Where a value comes from, in the merchant's words. */

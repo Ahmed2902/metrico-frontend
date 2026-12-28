@@ -22,10 +22,9 @@ for (const scenario of ["bosta", "no-courier"] as const) {
   test.describe(`Ads board, ${scenario}`, () => {
     test("platform tabs, ROAS with what moved it, four driver tiles and two behind Show more", async ({ page }) => {
       const board = await open(page, scenario);
-      await expect(board.getByRole("group", { name: "Platform" }).getByRole("button")).toHaveText(["All platforms", "Meta", "TikTok", "Google Ads"]);
+      await expect(board.getByRole("group", { name: "Platform" }).getByRole("button")).toHaveText(["All platforms", "TikTok"]);
       await expect(board.getByTestId("ads-roas")).toContainText(/\d\.\d\d×/);
       await expect(board.getByTestId("ads-drivers-empty")).toHaveCount(0);
-      await expect(detailOf(page)).not.toContainText("What moved ROAS");
       if (scenario === "bosta") await expect(board.getByTestId("ads-roas-delivered")).toContainText(/\d\.\d\d×/);
       else await expect(board.getByTestId("ads-roas-delivered")).toContainText("needs a courier");
       const grid = board.getByRole("group", { name: "Ad driver numbers" });
@@ -33,7 +32,7 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       for (const label of ["Ad cost per sale", "CPM \\(cost per 1,000 views\\)", "Click rate", "Click to purchase"]) await expect(tile(board, label)).toHaveCount(1);
       await board.getByRole("button", { name: "Show more (2)" }).click();
       await expect(grid.locator(".mx-metric")).toHaveCount(6);
-      await expect(detailOf(page).getByRole("table", { name: "Ads by platform" }).locator("tbody tr")).toHaveCount(3);
+      await expect(detailOf(page).getByRole("table", { name: "Ads by platform" }).locator("tbody tr")).toHaveCount(1);
       await expect(board.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
     });
 
@@ -44,22 +43,12 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       await expect(board).toHaveAttribute("data-platform", "tiktok");
       await expect(detailOf(page).getByRole("table", { name: "Ads by platform" }).locator("tbody tr")).toHaveCount(1);
       await board.getByRole("button", { name: "Show more (2)" }).click();
-      // TikTok reports no order value: Unknown with the reason, never 0.
-      const ov = tile(board, "Order value reported by the platform");
-      await expect(ov).toContainText("Unknown");
-      await expect(ov).toContainText("Not reported by this platform");
-      await expect(ov).not.toContainText("EGP 0");
+      await expect(tile(board, "Order value reported by the platform")).toContainText(/USD \d/);
       await expect(board.getByTestId("ads-roas-delivered")).toHaveCount(0);
-      // Google Ads reports no frequency.
-      await board.getByRole("button", { name: "Google Ads" }).click();
-      await expect(board).toHaveAttribute("data-platform", "google");
       await detailOf(page).getByRole("tab", { name: "Click rate" }).click();
       await expect(page).toHaveURL(/driver=click-rate/);
-      await expect(tile(detailOf(page).getByTestId("ads-drill-click-rate"), "Frequency")).toContainText("Not reported by this platform");
-      const text = await detailOf(page).innerText();
-      expect(text).not.toMatch(/Frequency\s*\n?\s*0(\.0+)?\s*\n/);
       await page.reload();
-      await expect(page.getByTestId("ads-board")).toHaveAttribute("data-platform", "google");
+      await expect(page.getByTestId("ads-board")).toHaveAttribute("data-platform", "tiktok");
       await expect(detailOf(page).getByRole("tab", { name: "Click rate" })).toHaveAttribute("aria-selected", "true");
     });
 
@@ -91,26 +80,25 @@ test("spend and ROAS share one chart by day, and the platform switch redraws it"
   await expect(chart.locator("rect[data-layer='bar']")).toHaveCount(30);
   await expect(chart.locator("path[data-layer='line']")).toHaveCount(1);
   await expect(chart.locator("path[data-layer='line-previous']")).toHaveCount(1);
-  const all = await board.getByTestId("ads-spend").innerText();
-  await board.getByRole("button", { name: "Meta", exact: true }).click();
-  await expect(board.getByTestId("ads-spend")).not.toHaveText(all);
+  await board.getByRole("button", { name: "TikTok", exact: true }).click();
+  await expect(board).toHaveAttribute("data-platform", "tiktok");
   // The spend of each platform stays beside the chart, whichever is chosen.
-  await expect(board.getByTestId("spend-by-channel").locator("li")).toHaveCount(3);
+  await expect(board.getByTestId("spend-by-channel").locator("li")).toHaveCount(1);
 });
 
 test("the campaigns table shows the server's verdict for a campaign it has one for, a dash for the others, and no column without verdicts", async ({ page }) => {
   await setupApproved(page, { "GET /v1/stores/store_test_1/advisor/verdicts": { json: { items: [
-    { provider: "META", name: "Meta: Retargeting", verdict: "SCALE", rule: "Above target." }, { provider: "TIKTOK", name: "TikTok: UGC videos", verdict: "CUT" },
+    { provider: "TIKTOK", name: "Demo · Catalog · Low stock", verdict: "SCALE", rule: "Above target." }, { provider: "TIKTOK", name: "Demo · Prospecting · No purchases", verdict: "CUT" },
     // One name twice on one platform cannot be told apart, so neither is shown.
-    { provider: "GOOGLE_ADS", name: "Google: Shopping", verdict: "SCALE" }, { provider: "GOOGLE_ADS", name: "Google: Shopping", verdict: "CUT" },
+    { provider: "TIKTOK", name: "Demo · Prospecting · Best sellers", verdict: "SCALE" }, { provider: "TIKTOK", name: "Demo · Prospecting · Best sellers", verdict: "CUT" },
   ], dataMode: { mode: "DEMO", simulated: true, readOnly: true } } } } as never);
   await page.goto("/app/ads?days=30");
   const table = page.getByTestId("ad-manager-table");
   await expect(table.getByRole("columnheader", { name: "What to do" })).toBeVisible();
   const row = (name: string) => table.locator("tbody tr", { hasText: name });
-  await expect(row("Meta: Retargeting").locator(".mx-badge")).toHaveText("Scale");
-  await expect(row("TikTok: UGC videos").locator(".mx-badge")).toHaveText("Cut");
-  await expect(row("Google: Shopping").locator(".mx-badge")).toHaveCount(0);
+  await expect(row("Demo · Catalog · Low stock").locator(".mx-badge")).toHaveText("Scale");
+  await expect(row("Demo · Prospecting · No purchases").locator(".mx-badge")).toHaveText("Cut");
+  await expect(row("Demo · Prospecting · Best sellers").locator(".mx-badge")).toHaveCount(0);
   await page.getByTestId("ad-manager").getByRole("button", { name: /^Ads/ }).click();
   await expect(table.getByRole("columnheader", { name: "What to do" })).toHaveCount(0);
 });

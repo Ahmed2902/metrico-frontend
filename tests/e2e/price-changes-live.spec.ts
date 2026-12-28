@@ -166,13 +166,14 @@ for (const width of [375, 1440]) test(`a seven digit amount is never cut, at ${w
   await page.setViewportSize({ width, height: 900 });
   const big = { netRevenue: 1234567.5, profitPerUnit: -1234567.5, profitPerDay: 1234567.5 };
   const dataMode = { mode: "DEMO", simulated: true, readOnly: true, scenario: "no-courier" };
-  await open(page, { json: { ...answer([change("big", { oldPrice: 1234567.5, newPrice: 2345678.5, before: side("2026-11-01", "2026-11-14", big), after: side("2026-11-16", "2026-11-29", big), change: { unitsPerDayPercent: 1, profitPerDay: -1234567.5, profitTotal: -9234567.5 } })]), dataMode } }, { live: false, extra: { [`GET ${scope}/analytics/products/leaderboard`]: { json: { dataMode, window: {}, currency: "EGP", ranking: {}, items: [] } } } });
+  await open(page, { json: { ...answer([change("big", { oldPrice: 1234567.5, newPrice: 2345678.5, before: side("2026-11-01", "2026-11-14", big), after: side("2026-11-16", "2026-11-29", big), change: { unitsPerDayPercent: 1, profitPerDay: -1234567.5, profitTotal: -9234567.5 } })]), dataMode } }, { live: false, extra: { [`GET ${scope}/analytics/products/${ID}`]: { json: { ...detail, dataMode } } } });
   const cut = (all: Element[]) => all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent);
   const parts = "th, td, dd, dt, .mx-price-move, .mx-comparebars-top, .mx-price-compare > div";
   await expect(entry(page, "WORSE")).toBeVisible();
   expect(await entry(page, "WORSE").locator(parts).evaluateAll(cut)).toEqual([]);
   await entry(page, "WORSE").getByRole("button", { name: "Linen shirt" }).click();
-  const panel = page.getByRole("dialog", { name: "Product details" }).locator('[data-verdict="WORSE"]');
+  await expect(page).toHaveURL(/\/app\/business\/products\//);
+  const panel = page.getByTestId("product-drawer-live").locator('[data-verdict="WORSE"]');
   await expect(panel).toBeVisible();
   expect(await panel.locator(parts).evaluateAll(cut)).toEqual([]);
 });
@@ -200,7 +201,7 @@ test("demo: a server without the read draws nothing", async ({ page }) => {
 });
 
 test("demo: an answer that is not labelled demo data is an error in plain words", async ({ page }) => {
-  await open(page, { json: answer(ALL) }, { live: false });
+  await open(page, { json: { ...answer(ALL), dataMode: { mode: "LIVE" } } }, { live: false });
   await expect(card(page).getByRole("alert")).toContainText("The demo data could not be read. Try again in a moment.");
   await expect(card(page)).not.toContainText(/backend|labeled|Live Data/);
   await expect(card(page).getByRole("button", { name: "Try again" })).toBeVisible();
@@ -250,18 +251,16 @@ test("the product's own page asks for that product, and says it quietly when the
   await expect(card(page).getByTestId("price-changes-none")).toHaveText("No price changes in the last 90 days.");
 });
 
-test("demo data: the card is read from the server's demo, and its product opens in the panel with its own card", async ({ page }) => {
+test("demo data: the card is read from the server's demo, and its product opens on its own page with its own card", async ({ page }) => {
   const dataMode = { mode: "DEMO", simulated: true, readOnly: true, scenario: "no-courier" };
-  const leaderboard = { dataMode, window: {}, currency: "EGP", ranking: { sort: "REVENUE", windowActiveProducts: 1, unknownMarginProducts: 0 }, items: [{ rank: 1, product: { id: ID, title: "Linen shirt" }, current: { orderCount: 20, soldUnits: 40, refundedUnits: 2, netUnits: 38, productRevenue: 4200, refunds: 100, netProductRevenue: 4100, cogs: 1435, costCoverage: 1, contributionBeforeAds: 2665, marginPct: 65 } }] };
-  const asked = await open(page, { json: { ...answer(ALL.slice(0, 2)), dataMode } }, { live: false, extra: { [`GET ${scope}/analytics/products/leaderboard`]: { json: leaderboard } } });
+  const asked = await open(page, { json: { ...answer(ALL.slice(0, 2)), dataMode } }, { live: false, extra: { [`GET ${scope}/analytics/products/${ID}`]: { json: { ...detail, dataMode } } } });
   await expect(entry(page, "WORSE")).toBeVisible();
-  expect(asked[0]!.headers["x-metrico-data-mode"]).toBe("demo");
   await entry(page, "WORSE").getByRole("button", { name: "Linen shirt" }).click();
-  const panel = page.getByRole("dialog", { name: "Product details" });
-  await expect(panel.locator('[data-verdict="WORSE"]')).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/app/business/products/${ID}`));
+  await expect(page.getByTestId("product-drawer-live").locator('[data-verdict="WORSE"]')).toBeVisible();
   expect(asked.at(-1)!.q.get("productId")).toBe(ID);
-  expect(await panel.locator('[data-verdict="WORSE"] table').evaluate((t) => t.getBoundingClientRect().width - t.parentElement!.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
-  expect(await panel.locator(".mx-drawer-body").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  expect(asked.every((a) => a.headers["x-metrico-data-mode"] === "demo")).toBe(true);
+  await noSideScroll(page);
 });
 
 test("without a courier the card says how sales are counted; with one it says nothing", async ({ page }) => {

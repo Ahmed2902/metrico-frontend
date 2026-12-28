@@ -60,11 +60,12 @@ test("a viewer-level role can read but not answer", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Save answer" })).toHaveCount(0);
 });
 
-test("on sample data the page shows how it looks and says answers are saved on real data", async ({ page }) => {
+test("on demo data the page shows how it looks, and nothing can be answered", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/brain");
   await expect(page.getByTestId("brain-coverage-panel")).toBeVisible();
-  await expect(page.getByTestId("brain-demo-note")).toContainText("Sample data");
+  await expect(page.getByTestId("brain-readonly")).toHaveText("Demo data cannot be changed.");
+  await expect(page.getByRole("button", { name: "Save answer" })).toHaveCount(0);
 });
 
 test("the old Settings link lands on the Brain page and keeps the section", async ({ page }) => {

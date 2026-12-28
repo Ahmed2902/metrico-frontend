@@ -12,13 +12,13 @@ test("the areas add up to the total, high comes first, and an unknown amount is 
   expect(findings.some((t) => /Unknown/.test(t))).toBe(true);
   const known = findings.filter((t) => !/Unknown/.test(t)).reduce((s, t) => s + amount(t), 0);
   expect(Math.abs(known - total)).toBeLessThanOrEqual(findings.length);
-  await expect(summary).toContainText("1 finding has no known amount yet.");
+  await expect(summary).toContainText(`${findings.filter((t) => /Unknown/.test(t)).length} findings have no known amount yet.`);
   await expect(summary.locator(".mx-gauge-legend li")).toHaveText([/High/, /Medium/, /Low/]);
 });
 
-test("the page text never runs under the date control, and nothing scrolls sideways", async ({ page }) => {
-  const bar = (await page.getByTestId("date-range-control").boundingBox())!;
-  const text = await page.getByText("What needs attention, why it matters").evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return { x: b.x, y: b.y, r: b.right, b: b.bottom }; });
-  expect(text.r <= bar.x || text.b <= bar.y || text.y >= bar.y + bar.height).toBe(true);
+test("the page text never runs under the filters, and nothing scrolls sideways", async ({ page }) => {
+  const bar = (await page.getByLabel("Area", { exact: true }).boundingBox())!;
+  const text = (await page.getByText("What needs attention, why it matters").boundingBox())!;
+  expect(text.x + text.width <= bar.x || text.y + text.height <= bar.y || text.y >= bar.y + bar.height).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

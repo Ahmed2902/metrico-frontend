@@ -1,5 +1,6 @@
 "use client";
 
+import { lockedReason } from "@/modules/team/roles";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, DataTable, EmptyState, LoadingState } from "@/shared/design-system";
 import { Drawer } from "@/shared/design-system/Interactive";
@@ -128,7 +129,7 @@ export function VariantCostsCard({ storeId, currency, canEdit, say, timeZone = "
                 <p className="mx-note" style={{ margin: 0 }}>A variant with no price is skipped. The costs you set here apply from now on, and you can undo the whole change.</p>
                 <FormErrors errors={errors} />
               </form>
-            ) : <p className="mx-note" style={{ margin: 0 }}>Only owners and admins can change costs.</p>}
+            ) : <p className="mx-note" style={{ margin: 0 }}>{lockedReason("Only owners and admins can change costs.")}</p>}
             {last ? (
               <p className="mx-note" role="status" data-testid="bulk-result" style={{ margin: 0 }}>{bulkSummary(last)} <button type="button" className="mx-link-button" disabled={busy} onClick={() => void undo()}>Undo this change</button></p>
             ) : null}

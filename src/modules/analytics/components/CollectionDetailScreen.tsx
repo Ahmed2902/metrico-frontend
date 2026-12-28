@@ -1,5 +1,6 @@
 "use client";
 
+import { demoDataOn } from "@/shared/lib/demo-guard";
 import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
 import { useState } from "react";
@@ -41,7 +42,7 @@ export function CollectionDetailScreen({ collectionId }: { collectionId: string 
   );
 
   if (!store) return null;
-  const canManage = store.role === "OWNER" || store.role === "ADMIN";
+  const canManage = !demoDataOn() && (store.role === "OWNER" || store.role === "ADMIN");
 
   if (detail.loading && !detail.data) {
     return <div className="feature-page"><PageHeader eyebrow="Commerce · Collection" title="Loading collection…" description="Reading current Shopify collection membership." /><StatePanel title="Loading collection products…" /></div>;

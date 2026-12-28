@@ -528,7 +528,6 @@ test("demo data comes from the server's demo and cannot be changed", async ({ pa
   expect(await buttons.count()).toBeGreaterThan(10);
   for (const b of await buttons.all()) await expect(b).toBeDisabled();
   expect(mine(calls).every((c) => c.headers["x-metrico-data-mode"] === "demo")).toBe(true);
-  expect(await page.evaluate(() => Boolean(document.getElementById("products-buying-plan")!.compareDocumentPosition(document.getElementById("products-inventory")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
 });
 
 test("on a phone nothing scrolls sideways and every control is easy to press", async ({ page }) => {

@@ -140,11 +140,11 @@ test("a failed load shows the server's message with a retry", async ({ page }) =
   await expect(page.getByTestId("inventory-live")).toBeVisible();
 });
 
-test("the demo inventory tab is unchanged without the live switch", async ({ page }) => {
+test("the demo inventory is the same section, on the server's demo store", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/products?tab=inventory");
   await expect(page.getByTestId("products-screen")).toBeVisible();
-  await expect(page.getByTestId("inventory-live")).toHaveCount(0);
+  await expect(page.getByTestId("inventory-live")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
 });
 

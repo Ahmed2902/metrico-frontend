@@ -6,8 +6,8 @@ const animation = (loc: import("@playwright/test").Locator) => loc.evaluate((el)
 
 test("a drawer slides in and its backdrop fades in", async ({ page }) => {
   await setupApproved(page, {});
-  await page.goto("/app/business?tab=products&productId=p-linen-shirt");
-  const drawer = page.getByTestId("product-drawer");
+  await page.goto("/app/orders?orderId=some-order");
+  const drawer = page.getByTestId("order-drawer-live");
   await expect(drawer).toBeVisible();
   expect(await animation(page.locator(".mx-drawer"))).toBe("mx-slide-in-end");
   expect(await animation(page.locator(".mx-drawer-backdrop"))).toBe("mx-fade-in");
@@ -23,8 +23,8 @@ test("tab panels fade up", async ({ page }) => {
 test("with reduced motion nothing animates", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await setupApproved(page, {});
-  await page.goto("/app/business?tab=products&productId=p-linen-shirt");
-  await expect(page.getByTestId("product-drawer")).toBeVisible();
+  await page.goto("/app/orders?orderId=some-order");
+  await expect(page.getByTestId("order-drawer-live")).toBeVisible();
   expect(await animation(page.locator(".mx-drawer"))).toBe("none");
   expect(await animation(page.locator(".mx-drawer-backdrop"))).toBe("none");
 });
