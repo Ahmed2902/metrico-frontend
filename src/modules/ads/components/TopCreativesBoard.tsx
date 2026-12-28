@@ -45,7 +45,7 @@ function Art({ r, size }: { r: AdRow; size: "sm" | "lg" }) {
   return <CreativeThumb productId={r.productId} productTitle={r.productTitle} channel={r.channel} name={r.name} video={r.kind === "video"} size={size === "lg" ? "lg" : "sm"} />;
 }
 
-export function TopCreativesBoard({ rows, currency = "EGP" }: { rows: AdRow[]; currency?: string }) {
+export function TopCreativesBoard({ rows, currency = "EGP", extra }: { rows: AdRow[]; currency?: string; /** More about an ad, inside its panel. */ extra?: (row: AdRow) => React.ReactNode }) {
   const money = useMemo(() => guardMoney((n: number) => `${currency} ${Math.round(n).toLocaleString("en-US")}`), [currency]);
   const money2 = useMemo(() => guardMoney((n: number) => `${currency} ${n.toFixed(2)}`), [currency]);
   const COLS = useMemo(() => colsFor(money, money2), [money, money2]);
@@ -127,7 +127,7 @@ export function TopCreativesBoard({ rows, currency = "EGP" }: { rows: AdRow[]; c
           </table>
         </div>
       </Card>
-      <AdDetailDrawer row={openAd} currency={currency} onClose={() => setOpenAd(null)} />
+      <AdDetailDrawer row={openAd} currency={currency} onClose={() => setOpenAd(null)} extra={extra} />
     </div>
   );
 }

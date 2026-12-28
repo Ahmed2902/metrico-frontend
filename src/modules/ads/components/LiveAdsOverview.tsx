@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChannelChip, DataTable, EmptyState, KpiTile, type Column, LoadingState } from "@/shared/design-system";
+import { CollapsibleSection } from "@/shared/design-system/kit";
+import { AdsDataQuality } from "./AdsDataQuality";
 import type { ReactNode } from "react";
 import { LiveTopCreatives } from "./LiveTopCreatives";
 import { PreviousPeriodOnly } from "@/shared/filters/Comparison";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { itemText } from "@/modules/business-performance/ad-freshness.model";
-import { formatStoreDate } from "@/shared/lib/store-time";
+import { humanize } from "../ads-detail.model";
 import { CompetitorsCard } from "./CompetitorsCard";
 import { RoasDriversCard } from "./RoasDriversCard";
 import { PlatformVsStoreCard } from "./PlatformVsStoreCard";
@@ -20,13 +22,13 @@ import { ADS_ICON } from "./ads-icons";
 import { SpendByChannelCard } from "./SpendByChannelCard";
 import { adsTotals } from "../ads-totals";
 import { getAdsOverview, type AdsChannel, type AdsOverview } from "../ads-read.api";
-import { FRESHNESS_LABEL, FX_LABEL, STATE_NOTE, count, describeSpend, money, orUnknown, percent, ratio, spendSegments } from "../ads-read.model";
+import { FX_LABEL, STATE_NOTE, count, describeSpend, money, orUnknown, percent, ratio, spendSegments } from "../ads-read.model";
 
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
 
 /* Ads overview from the store's own accounts. Spend is the Money ad-spend line. What each platform reports and the Shopify
    orders the Metrico Pixel credits to a channel are different measures: shown apart, never added. */
-export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: string; timeZone: string; /** The ad manager table, drawn under the driver tiles like the sample page. */ manager?: ReactNode }) {
+export function LiveAdsOverview({ storeId, timeZone, manager, more, onCreatives }: { storeId: string; timeZone: string; /** The ad manager table, drawn under the driver tiles like the sample page. */ manager?: ReactNode; /** What goes under the closed More section, with what this page puts there itself. */ more?: ReactNode; /** Opens the creatives. */ onCreatives?: () => void }) {
   const { filters } = useSharedFilters();
   const [data, setData] = useState<AdsOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: strin
     return () => { cancelled = true; };
   }, [storeId, filters.from, filters.to, attempt]);
 
-  const alone = (node: ReactNode) => <div className="mx-stack">{manager}{node}</div>;
+  const alone = (node: ReactNode) => <div className="mx-stack">{manager}{node}<More>{more}</More></div>;
   if (error) return alone(<EmptyState title="Could not load the Ads overview" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />);
   if (!data) return alone(<LoadingState />);
   if (data.state === "BLOCKED") {
@@ -70,14 +72,13 @@ export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: strin
   const segments = spendSegments(data.channels);
   const quality: Column<AdsChannel>[] = [
     { key: "p", header: "Platform", render: (c) => <ChannelChip channel={CHANNEL_KEY[c.provider]}>{c.displayLabel}</ChannelChip> },
-    { key: "f", header: "Freshness", render: (c) => <span data-testid={`freshness-${c.provider}`}><Badge tone={c.dataQuality.freshness.state === "FRESH" ? "success" : c.dataQuality.freshness.state === "STALE" ? "warning" : "neutral"}>{FRESHNESS_LABEL[c.dataQuality.freshness.state]}</Badge>{c.dataQuality.freshness.latestSyncedAt ? <span className="mx-note"> last sync {formatStoreDate(c.dataQuality.freshness.latestSyncedAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span> : null}</span> },
     { key: "x", header: "Currency", render: (c) => FX_LABEL[c.dataQuality.fx.state] },
-    { key: "g", header: "Not available from this platform", render: (c) => (c.dataQuality.capabilityGaps.length ? <ul className="mx-plain">{c.dataQuality.capabilityGaps.map((g) => <li key={g.metric} className="mx-note"><strong>{g.metric}:</strong> {g.reason}{g.consequence ? ` ${g.consequence}` : ""}</li>)}</ul> : "None") },
-    { key: "i", header: "Notes", render: (c) => (c.dataQuality.items.length ? <ul className="mx-plain">{c.dataQuality.items.map((i, n) => <li key={`${i.code}-${n}`} className="mx-note">{i.message ? itemText({ message: i.message }, filters.to) : i.code}</li>)}</ul> : "None") },
+    { key: "g", header: "Not available from this platform", render: (c) => (c.dataQuality.capabilityGaps.length ? <ul className="mx-plain">{c.dataQuality.capabilityGaps.map((g) => <li key={g.metric} className="mx-note"><strong>{humanize(g.metric)}:</strong> {g.reason}{g.consequence ? ` ${g.consequence}` : ""}</li>)}</ul> : "None") },
+    { key: "i", header: "Notes", render: (c) => (notesOf(c).length ? <ul className="mx-plain">{notesOf(c).map((i, n) => <li key={`${i.code}-${n}`} className="mx-note">{i.message ? itemText({ message: i.message }, filters.to) : i.code}</li>)}</ul> : "None") },
   ];
 
   const knownSpend = data.spend.state === "KNOWN" ? data.spend.amount : null;
-  const driversCard = (channels: AdsChannel[]) => (channels.some((c) => c.connected && c.providerReported.roasDrivers !== undefined) ? <RoasDriversCard channels={channels} currency={cur} /> : null);
+  const driversCard = data.channels.some((c) => c.connected && c.providerReported.roasDrivers !== undefined) ? <RoasDriversCard channels={data.channels} currency={cur} /> : null;
   const spark = (key: keyof LiveBoard["spendByDay"]) => board?.spendByDay[key];
   const top = adsTotals(data.channels, knownSpend);
   // A removed channel stays in the list while it has spend in the period, so the rows make up the total.
@@ -98,27 +99,26 @@ export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: strin
         <KpiTile icon={ADS_ICON.conversions} label="Conversions" state={top.purchases !== null ? { kind: "number", value: top.purchases } : { kind: "unknown" }} format={count} hint="As the ad platforms count them" />
         <KpiTile icon={ADS_ICON.cost} label="Cost per purchase" state={top.costPerPurchase !== null ? { kind: "number", value: top.costPerPurchase } : { kind: "unknown" }} format={(n) => money(n, cur)} hint="Spend over platform purchases" />
       </div>
-      {board ? <AdsPerformance board={board.views} channels={channelsCard} manager={manager} fatigueLabel="Ads with fatigue symptoms" moved={(platform) => driversCard(data.channels.filter((c) => platform === "all" || CHANNEL_KEY[c.provider] === platform))} /> : (
+      {board ? <AdsPerformance board={board.views} channels={channelsCard} manager={manager} fatigueLabel="Ads with fatigue symptoms" /> : (
         <>
           {boardError ? <EmptyState title="Could not load the ROAS block" description={boardError} action={<Button onClick={() => setBoardAttempt(boardAttempt + 1)}>Try again</Button>} />
             : board === undefined ? <LoadingState /> : <EmptyState title="No ROAS to show" description="There is no connected ad account to work it out from." />}
           {/* These come with the overview, so they stay when the block above could not be loaded. */}
           {channelsCard}
           {manager}
-          {driversCard(data.channels)}
         </>
       )}
       <AdFundsCard key={`funds-${storeId}`} storeId={storeId} />
-      <p className="mx-note" style={{ margin: 0 }}>Real data from your ad accounts. Ad spend equals the Ad spend line in Money.</p>
-
       <PlatformVsShopifyCard storeId={storeId} channels={data.channels} currency={cur} />
-      <section aria-label="Top creatives this week" data-testid="ads-top-creatives"><LiveTopCreatives storeId={storeId} currency={cur} timeZone={timeZone} /></section>
-      <Card title="Data quality by platform" padded={false}>
-        <DataTable caption="Data quality by platform" rows={connected} rowKey={(c) => c.provider} columns={quality} empty={<EmptyState title="No connected platform" />} />
-      </Card>
+      <section aria-label="Top creatives this week" data-testid="ads-top-creatives"><LiveTopCreatives storeId={storeId} currency={cur} timeZone={timeZone} onAll={onCreatives} /></section>
+      <AdsDataQuality storeId={storeId} channels={connected} timeZone={timeZone} />
 
-      {/* What the sample page does not have: kept, under its own heading, so the page above reads like the sample. */}
-      <h2 className="mx-section-title" style={{ margin: "var(--mx-space-4) 0 0" }} data-testid="ads-more">More from your ad accounts</h2>
+      <More>
+      <p className="mx-note" style={{ margin: 0 }}>Ad spend here equals the Ad spend line in Money.</p>
+      <Card title="What each platform cannot report, and its notes" padded={false}>
+        <DataTable caption="What each platform cannot report" rows={connected} rowKey={(c) => c.provider} columns={quality} empty={<EmptyState title="No connected platform" />} />
+      </Card>
+      {driversCard}
       <PlatformVsStoreCard channels={data.channels} currency={cur} />
       <div className="mx-grid mx-grid-2" data-testid="channel-results">
         {connected.map((c) => <ChannelResults key={c.provider} c={c} currency={cur} />)}
@@ -127,9 +127,16 @@ export function LiveAdsOverview({ storeId, timeZone, manager }: { storeId: strin
       <p className="mx-note" data-testid="first-party-coverage" style={{ margin: 0 }}>
         {data.firstParty.coverage === null ? "No orders in this period yet." : `${percent(data.firstParty.coverage)} of orders (${count(data.firstParty.ordersWithEvidence)} of ${count(data.firstParty.orders)}) have attribution evidence from the Metrico Pixel.`} {data.firstParty.note}
       </p>
+      {more}
+      </More>
     </div></PreviousPeriodOnly>
   );
 }
+
+/** Everything a merchant does not need every day, closed and not read until it is opened. */
+/** The notes the column beside them does not already say: the server repeats each missing metric as a note. */
+const notesOf = (c: AdsChannel) => c.dataQuality.items.filter((i) => !c.dataQuality.capabilityGaps.some((g) => i.message?.startsWith(`${g.metric} is not available from`)));
+const More = ({ children }: { children: ReactNode }) => <CollapsibleSection id="ads-more" index={9} title="More from your ad accounts" defaultOpen={false} lazy><div className="mx-stack" data-testid="ads-more">{children}</div></CollapsibleSection>;
 
 function ChannelResults({ c, currency }: { c: AdsChannel; currency: string }) {
   const pr = c.providerReported, sh = c.shopify;

@@ -29,8 +29,8 @@ test('metric rows: every figure, Unknown when the platform sent none, never 0', 
 });
 
 test('platform facts: plain values only; secrets, links and nested data are left out', () => {
-  const rows = metadataRows({ objective: 'OUTCOME_SALES', dailyBudget: 250, isActive: true, accessToken: 'x', previewUrl: 'https://x', nested: { a: 1 }, empty: '', note: null, startDate: '2026-12-01' }, 'EGP');
-  assert.deepEqual(rows.map((r) => [r.label, r.value]), [['Objective', 'Outcome sales'], ['Daily budget', 'EGP 250'], ['Is active', 'Yes'], ['Start date', '2026-12-01']]);
+  const rows = metadataRows({ objective: 'OUTCOME_SALES', dailyBudget: 250, isActive: true, accessToken: 'x', previewUrl: 'https://x', nested: { a: 1 }, empty: '', note: null, startDate: '2026-12-01', createdAtProvider: '2026-10-30T00:00:00.000Z' }, 'EGP');
+  assert.deepEqual(rows.map((r) => [r.label, r.value]), [['Objective', 'Outcome sales'], ['Daily budget', 'EGP 250'], ['Is active', 'Yes'], ['Start date', 'Dec 1, 2026'], ['Created', 'Oct 30, 2026']]);
   assert.deepEqual(metadataRows(null, 'EGP'), []);
 });
 

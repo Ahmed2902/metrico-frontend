@@ -3,6 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 import { testStore } from "./helpers/mock-api";
 import { ads, channel, creative, creatives } from "./helpers/home-live-fixture";
+import { openAdsMore } from "./helpers/ads-more";
 
 /* The creative reads on real data: one row per creative, a drawer with the video curve, the biggest drop and the week-by-week fatigue view. */
 const scope = "/v1/stores/store_test_1";
@@ -26,6 +27,8 @@ async function open(page: Page, route: unknown) {
   await page.goto("/app/ads?tab=creatives");
   await goLive(page);
 }
+
+test.beforeEach(({ page }) => openAdsMore(page));
 
 test("a video creative opens to its figures, the curve in seconds, the biggest drop and the fatigue weeks, with the checkpoint note", async ({ page }) => {
   await open(page, { json: reads([read("v1"), read("i1", { media: "IMAGE", video: null, name: "Image ad" })]) });

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
+import { openAdsMore } from "./helpers/ads-more";
 
 /* Ads on real data: pick a campaign and everything below it narrows to it (ad groups, ads, creatives); every figure the platform reported, with graphs for all
    campaigns, each channel, a campaign, an ad group and an ad. */
@@ -42,6 +43,8 @@ async function open(page: Page, opts: { dailyFail?: boolean; tab?: string } = {}
   return { reqs, heal: () => { fail = false; } };
 }
 const dailyReqs = (reqs: Req[]) => reqs.filter((r) => r.path.endsWith("/advertising/unified/daily"));
+
+test.beforeEach(({ page }) => openAdsMore(page));
 
 test("the campaigns tab starts with a chart of all campaigns by day and asks to select a campaign", async ({ page }) => {
   const { reqs } = await open(page);

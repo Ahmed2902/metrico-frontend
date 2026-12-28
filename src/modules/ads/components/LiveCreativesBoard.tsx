@@ -5,6 +5,7 @@ import { Button, EmptyState } from "@/shared/design-system";
 import { FilterChips } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAdManager, rowFromManagerItem, type ManagerResponse } from "../ad-manager.api";
+import { LiveRowMore } from "./LiveRowMore";
 import { TopCreativesBoard } from "./TopCreativesBoard";
 
 /* Top creatives on the store's real ad accounts: the ads the server lists by spend, with the platform's own spend, ROAS and rates. Results and revenue are platform-attributed, not Shopify.
@@ -37,7 +38,7 @@ export function LiveCreativesBoard({ storeId, currency }: { storeId: string; cur
           <p className="mx-note" style={{ margin: 0 }}>Your ad accounts use more than one currency. Nothing is converted, so ads are compared one currency at a time.</p>
         </div>
       ) : null}
-      <TopCreativesBoard key={cur} rows={items.map((i) => rowFromManagerItem(i, "image"))} currency={cur} />
+      <TopCreativesBoard key={cur} rows={items.map((i) => rowFromManagerItem(i, "image"))} currency={cur} extra={(r) => <LiveRowMore storeId={storeId} kind="ads" id={r.id} currency={cur || currency} from={filters.from} to={filters.to} />} />
       {data.total > data.items.length ? <p className="mx-note">Showing the {data.items.length} ads that spent the most, of {data.total}.</p> : null}
     </div>
   );
