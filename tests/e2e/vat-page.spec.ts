@@ -146,7 +146,7 @@ test("whether the business gets VAT back is asked once, and an older server is n
   await expect(box.getByRole("button", { name: "Not sure" })).toHaveAttribute("aria-pressed", "true");
   await box.getByRole("button", { name: "Yes" }).click();
   await expect.poll(() => s.sent).toEqual([{ method: "PUT", path: "/business-performance/vat/gets-vat-back", body: { getsVatBack: true } }]);
-  await expect(page.getByTestId("vat-back")).toContainText("expenses and the fees of couriers and payment companies count in profit without their VAT. If no, with it.");
+  await expect(page.getByTestId("vat-back")).toContainText("expenses, product costs and the fees of couriers and payment companies count in profit without their VAT. If no, with it, and the VAT on your ad bills is a cost too.");
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await open(page, server(), { pick: false });
   await expect(page.getByTestId("vat-rates")).toBeVisible();
@@ -166,17 +166,66 @@ test("courier and payment company fees are listed with what is not known, and an
   await expect(row(page, "BOSTA")).toContainText("The company has not reported the fee yet");
   await expect(row(page, "PAYMOB")).toContainText("Paymob did not report the VAT.");
   await expect(row(page, "PAYMOB").getByRole("textbox")).toHaveCount(0);
-  await expect(page.getByTestId("vat-paid")).toContainText("Some fees are not reported by the company yet.");
+  await expect(page.getByTestId("vat-paid")).toContainText("Some fees or ad bills are not reported by the company yet.");
   await expect(page.getByTestId("vat-page")).toContainText("Metrico does not see the bills of ad platforms and customs.");
   await row(page, "PAYMOB").getByRole("button", { name: "Add its invoice" }).click();
   const form = page.getByRole("form", { name: "Add VAT from another invoice" });
-  await expect(form.getByLabel("This invoice is about the fees of")).toHaveValue("PAYMOB");
+  await expect(form.getByLabel("This invoice is from")).toHaveValue("PAYMOB");
   await form.getByLabel("Invoice date").fill("2026-03-09");
   await form.getByLabel("From", { exact: true }).fill("March statement");
   await form.getByLabel("VAT on it, in EGP").fill("90");
   await form.getByRole("button", { name: "Add invoice" }).click();
   await expect.poll(() => s.sent.length).toBe(1);
   expect(s.sent[0]!.body).toMatchObject({ covers: "PAYMOB", vatAmount: 90 });
+});
+
+test("the VAT of an ad bill is said per platform, is never guessed, and holds without spend too", async ({ page }) => {
+  const s = server();
+  const ads = { knownAmount: 420, items: [item("AD_PLATFORM", "META", { name: "Meta ads", amount: 3000, vatPercent: 14, vatOnTop: true, vat: 420, missing: null }), item("AD_PLATFORM", "TIKTOK", { name: "TikTok ads", amount: 5000 })] };
+  const adBills = [{ provider: "META", name: "Meta ads", vatPercent: 14 }, { provider: "TIKTOK", name: "TikTok ads", vatPercent: null }, { provider: "GOOGLE_ADS", name: "Google Ads", vatPercent: null }];
+  s.routes[`PUT ${base}/ad-bills`] = (r: Request) => { s.sent.push({ method: r.method(), path: new URL(r.url()).pathname.replace(/^.*\/vat/, ""), body: r.postDataJSON() }); return { json: {} }; };
+  Object.assign(s.routes, { [`GET ${base}`]: () => ({ json: { ...month(), adBills, paid: { ...month().paid, ads } } }) });
+  await open(page, s, { pick: false });
+  await expect(row(page, "META")).toContainText("EGP 3,000 of ad spend");
+  await expect(row(page, "META")).toContainText("EGP 420 VAT (14% on top)");
+  await expect(row(page, "TIKTOK")).toContainText("VAT not said");
+  const box = row(page, "TIKTOK").getByLabel("VAT percent TikTok ads adds to its bill");
+  await expect(box).toHaveValue("");
+  await expect(row(page, "TIKTOK").getByRole("radio")).toHaveCount(0);
+  await box.fill("140");
+  await row(page, "TIKTOK").getByRole("button", { name: "Save the VAT of TikTok ads" }).click();
+  await expect(row(page, "TIKTOK").getByRole("alert")).toHaveText("Enter a percent from 0 to 100.");
+  expect(s.sent).toEqual([]);
+  await box.fill("14");
+  await row(page, "TIKTOK").getByRole("button", { name: "Save the VAT of TikTok ads" }).click();
+  await expect.poll(() => s.sent.length).toBe(1);
+  await expect(row(page, "GOOGLE_ADS")).toContainText("no spend this month");
+  await row(page, "GOOGLE_ADS").getByRole("button", { name: "No VAT on Google Ads" }).click();
+  await expect.poll(() => s.sent).toEqual([{ method: "PUT", path: "/ad-bills", body: { provider: "TIKTOK", vatPercent: 14 } }, { method: "PUT", path: "/ad-bills", body: { provider: "GOOGLE_ADS", vatPercent: 0 } }]);
+  // Without the companies' own fees the server cannot tell what an invoice replaces, so it is not asked.
+  await expect(page.getByLabel("This invoice is from")).toHaveCount(0);
+});
+
+test("the VAT in product costs is asked once, with where it is, and says that figures follow later", async ({ page }) => {
+  const s = server();
+  let said: { vatPercent: number | null; vatOnTop: boolean } = { vatPercent: null, vatOnTop: false };
+  s.routes[`PUT ${base}/product-costs`] = (r: Request) => { said = r.postDataJSON(); s.sent.push({ method: r.method(), path: "/product-costs", body: said }); return { json: said }; };
+  Object.assign(s.routes, { [`GET ${base}`]: () => ({ json: { ...month(), getsVatBack: null, productCostVat: said } }) });
+  await open(page, s, { pick: false });
+  const box = page.getByTestId("vat-product-costs");
+  await expect(box).toContainText("You have not said it yet, so product costs count as you entered them.");
+  await box.getByLabel("VAT percent of your product costs").fill("14");
+  await box.getByRole("button", { name: "Save the VAT of your product costs" }).click();
+  await expect(box.getByRole("alert")).toHaveText("Choose whether the VAT is in the amount.");
+  await box.getByLabel("is inside my costs").check();
+  await box.getByRole("button", { name: "Save the VAT of your product costs" }).click();
+  await expect.poll(() => s.sent).toEqual([{ method: "PUT", path: "/product-costs", body: { vatPercent: 14, vatOnTop: false } }]);
+  await expect(box).toContainText("You said 14% VAT is inside your product costs.");
+  await expect(box.getByRole("status")).toContainText("your figures follow in a while");
+  await box.getByRole("button", { name: "Change the VAT of your product costs" }).click();
+  await expect(box.getByLabel("is inside my costs")).toBeChecked();
+  await box.getByRole("button", { name: "Mark the VAT of your product costs as not said" }).click();
+  await expect.poll(() => s.sent.at(-1)?.body).toEqual({ vatPercent: null, vatOnTop: false });
 });
 
 test("an analyst reads and has no buttons; a viewer sees no money and asks for none", async ({ page }) => {

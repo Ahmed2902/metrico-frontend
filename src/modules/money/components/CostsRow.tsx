@@ -10,7 +10,7 @@ import "./costs-row.css";
 const moneyIn = (currency: string) => guardMoney((n: number) => `${currency} ${Math.round(n).toLocaleString("en-US")}`);
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
 /* One colour per cost, the same as on the flow above. */
-const COLOR: Record<string, string> = { cogs: "var(--mx-chart-1)", ads: "var(--mx-chart-2)", adSpend: "var(--mx-chart-2)", shipping: "var(--mx-chart-5)", shippingCost: "var(--mx-chart-5)", fees: "var(--mx-chart-6)", paymentFees: "var(--mx-chart-6)", fixed: "var(--mx-chart-4)", other: "var(--mx-chart-4)", fixedCosts: "var(--mx-chart-4)", otherCosts: "var(--mx-text-secondary)", oneOffExpenses: "var(--mx-text-muted)" };
+const COLOR: Record<string, string> = { cogs: "var(--mx-chart-1)", ads: "var(--mx-chart-2)", adSpend: "var(--mx-chart-2)", adVat: "var(--mx-chart-3)", shipping: "var(--mx-chart-5)", shippingCost: "var(--mx-chart-5)", fees: "var(--mx-chart-6)", paymentFees: "var(--mx-chart-6)", fixed: "var(--mx-chart-4)", other: "var(--mx-chart-4)", fixedCosts: "var(--mx-chart-4)", otherCosts: "var(--mx-text-secondary)", oneOffExpenses: "var(--mx-text-muted)" };
 const colorOf = (key: string) => COLOR[key] ?? "var(--mx-border-strong)";
 
 /* Money, top (AHM-322): total costs with one stacked bar and the % of sales, next to cost per order by part. Costs colour an increase as bad (goodWhen down).

@@ -11,7 +11,7 @@ import {
 import { LAST_YEAR, useComparedTo } from "@/shared/design-system/kit/comparison";
 import { moneyAllowed } from "@/shared/lib/money-access";
 import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
-import { ORDER_VALUE_NOTE, SALES_WITHOUT_TAX_FLAG } from "@/shared/lib/vat";
+import { SALES_WITHOUT_TAX_FLAG } from "@/shared/lib/vat";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import type { HomeData } from "@/modules/demo-data/types";
 import { rtoMetric, type LiveHome } from "./useLiveHome";
@@ -199,7 +199,7 @@ export function HomeOverview({ data, fmt, courier, compare, timeZone, link, live
 
       <section aria-label="More key numbers" data-testid="home-kpis-more">
         <MetricGrid ariaLabel="More key numbers">
-          <MetricCard comparison={compare} label="Average order value" metric={m.aov ?? unavailable} format={fmt} money note={withoutVat ? ORDER_VALUE_NOTE : undefined} />
+          <MetricCard comparison={compare} label="Average order value" metric={m.aov ?? unavailable} format={fmt} money />
           <MetricCard comparison={compare} label="Delivered share" metric={m.deliveredShare ?? unavailable} format={pct1} courierOnly courierConnected={courier} href={link("/app/orders")} />
           <MetricCard comparison={compare} label="Courier return fees" metric={m.courierFees ?? unavailable} format={fmt} courierOnly courierConnected={courier} money />
           <MetricCard comparison={compare} label="COD collected" metric={m.codCollected ?? unavailable} format={fmt} courierOnly courierConnected={courier} money />

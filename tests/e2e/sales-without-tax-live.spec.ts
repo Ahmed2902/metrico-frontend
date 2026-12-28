@@ -37,12 +37,13 @@ test("without the switch nothing about VAT shows on Money", async ({ page }) => 
   await expect(page.getByTestId("money-table").getByRole("columnheader", { name: "VAT" })).toHaveCount(0);
 });
 
-for (const on of [true, false]) test(`Orders: average order value ${on ? "says VAT is included" : "says nothing about VAT"}`, async ({ page }) => {
+// Order value leaves VAT and shipping out like sales do, so there is nothing to add to it.
+for (const on of [true, false]) test(`Orders: average order value has no VAT note (${on ? "sales without VAT" : "switch off"})`, async ({ page }) => {
   await setupApproved(page, { [`GET ${scope}/feature-flags`]: { json: { flags: { "sales-without-tax": on } } } } as never);
   await page.goto("/app/orders");
   await goLive(page);
   await expect(page.getByText("Average order value").first()).toBeVisible();
-  await expect(page.getByText("VAT and shipping included")).toHaveCount(on ? 1 : 0);
+  await expect(page.getByText("VAT and shipping included")).toHaveCount(0);
 });
 
 /* Home's "Gross to net sales" rows come from Money's metrics. With the switch on they either hold the VAT or say that it is taken out. */

@@ -11,8 +11,8 @@ import { MonthPicker } from "@/modules/expenses/components/MonthPicker";
 import { monthName } from "@/modules/expenses/expenses.model";
 import { closedDay, decimalsOf } from "@/modules/profit-and-loss/profit-and-loss.model";
 import { can } from "@/modules/team/roles";
-import { addVatInvoice, getVat, getVatMonths, removeVatInvoice, sayExpenseVat, sayPurchaseVat, setGetsVatBack, type FeeCompany, type PaidGroup, type PaidItem, type VatMonth, type VatMonths } from "./vat.api";
-import { collectedWhy, COMPANY_NAME, unknownBillsText, count, differenceWhy, figure, itemDate, itemName, money, monthDecimals, notSeenText, paidWhy, percent, saidText, typed } from "./vat.model";
+import { addVatInvoice, getVat, getVatMonths, removeVatInvoice, sayAdVat, sayExpenseVat, sayProductCostVat, sayPurchaseVat, setGetsVatBack, type AdCompany, type FeeCompany, type PaidGroup, type PaidItem, type ProductCostVat, type VatMonth, type VatMonths } from "./vat.api";
+import { collectedWhy, COMPANY_NAME, unknownBillsText, count, differenceWhy, figure, isAdCompany, itemDate, itemName, money, monthDecimals, notSeenText, otherAdBills, paidWhy, percent, productCostText, rateText, saidText, typed } from "./vat.model";
 import "./vat.css";
 
 type Ctx = { storeId: string; demo: boolean; /** Why nothing can be saved here, or null when it can. */ locked: string | null; currency: string; decimals: number; saved: () => void };
@@ -29,39 +29,80 @@ function useSaving(saved: () => void) {
   return { busy, error, setError, run };
 }
 
-/** The quick way to say the VAT of an expense or a purchase. */
-function Say({ ctx, item }: { ctx: Ctx; item: PaidItem }) {
-  const expense = item.source === "EXPENSE", said = item.missing !== "NOT_SAID";
-  const [open, setOpen] = useState(!said), [draft, setDraft] = useState(""), save = useSaving(ctx.saved), id = useId(), name = itemName(item);
+type Answer = { vatPercent: number | null; vatOnTop?: boolean };
+/** A rate typed by the merchant, with "No VAT" and "Not said". It never fills in a rate by itself. `where`: asks whether the amount already holds the VAT. */
+function SayRate({ name, said, first, where: asks, label, amount, placeholder = "VAT %", wrong = "Enter a percent from 0 to 100.", put, cancel }: {
+  name: string; /** What was saved before. */ said: Answer | null; /** "No VAT" is the likely answer. */ first?: boolean; where?: { question: string; label: string; top: string; inside: string }; label: string; /** Typed as an amount, not a percent. */ amount?: boolean;
+  placeholder?: string; wrong?: string; put: (a: Answer) => Promise<unknown>; /** After it is saved. */ cancel: () => void;
+}) {
+  const [draft, setDraft] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), id = useId(), group = useId();
   // Only what was saved before is filled in: there is no default for whether the amount already holds the VAT.
-  const [where, setWhere] = useState<"" | "top" | "inside">(item.vatPercent ? (item.vatOnTop ? "top" : "inside") : ""), group = useId();
-  const put = (value: number | null, onTop?: boolean) => void save.run(() => (expense ? sayExpenseVat(ctx.storeId, item.id, value, onTop) : sayPurchaseVat(ctx.storeId, item.id, value)), () => { setDraft(""); setOpen(false); });
-  if (ctx.locked) return null;
-  if (!open && said) return <div><Button variant="ghost" onClick={() => setOpen(true)} aria-label={`Change the VAT of ${name}`}>Change</Button></div>;
-  const none = <Button variant={item.usuallyNoVat ? "primary" : "secondary"} disabled={save.busy} onClick={() => put(0)} aria-label={`No VAT on ${name}`}>No VAT</Button>;
+  const [where, setWhere] = useState<"" | "top" | "inside">(said?.vatPercent ? (said.vatOnTop ? "top" : "inside") : "");
+  const send = async (a: Answer) => { setBusy(true); setError(""); try { await put(a); setDraft(""); cancel(); } catch (e) { setError(messageOf(e)); } finally { setBusy(false); } };
+  const none = <Button variant={first ? "primary" : "secondary"} disabled={busy} onClick={() => void send({ vatPercent: 0 })} aria-label={`No VAT on ${name}`}>No VAT</Button>;
   return (
     <form className="mx-vat-say" noValidate onSubmit={(e) => {
       e.preventDefault();
       const n = typed(draft);
-      if (n === null || (expense && n > 100)) { save.setError(expense ? "Enter a percent from 0 to 100." : "Enter the VAT written on the invoice."); return; }
-      if (expense && n > 0 && !where) { save.setError("Choose whether the VAT is in the amount."); return; }
-      put(n, expense && n > 0 ? where === "top" : undefined);
+      if (n === null || (!amount && n > 100)) { setError(wrong); return; }
+      if (asks && n > 0 && !where) { setError("Choose whether the VAT is in the amount."); return; }
+      void send({ vatPercent: n, ...(asks && n > 0 ? { vatOnTop: where === "top" } : {}) });
     }}>
-      {item.usuallyNoVat ? none : null}
-      <label className="mx-visually-hidden" htmlFor={id}>{expense ? `VAT percent inside ${name}` : `VAT on the invoice of ${name}, in ${ctx.currency}`}</label>
-      <input id={id} inputMode="decimal" autoComplete="off" placeholder={expense ? "VAT %" : `VAT in ${ctx.currency}`} value={draft} onChange={(e) => setDraft(e.target.value)} />
-      {expense ? (
-        <span className="mx-vat-where" role="radiogroup" aria-label={`Is the VAT in the amount of ${name}?`}>
-          <span className="mx-note">Is the VAT in the amount?</span>
-          <label><input type="radio" name={group} checked={where === "top"} onChange={() => setWhere("top")} /> No, on top</label>
-          <label><input type="radio" name={group} checked={where === "inside"} onChange={() => setWhere("inside")} /> Yes, inside</label>
+      {first ? none : null}
+      <label className="mx-visually-hidden" htmlFor={id}>{label}</label>
+      <input id={id} inputMode="decimal" autoComplete="off" placeholder={placeholder} value={draft} onChange={(e) => setDraft(e.target.value)} />
+      {asks ? (
+        <span className="mx-vat-where" role="radiogroup" aria-label={asks.label}>
+          <span className="mx-note">{asks.question}</span>
+          <label><input type="radio" name={group} checked={where === "top"} onChange={() => setWhere("top")} /> {asks.top}</label>
+          <label><input type="radio" name={group} checked={where === "inside"} onChange={() => setWhere("inside")} /> {asks.inside}</label>
         </span>
       ) : null}
-      <Button type="submit" disabled={save.busy} aria-label={`Save the VAT of ${name}`}>{save.busy ? "Saving…" : "Save"}</Button>
-      {item.usuallyNoVat ? null : none}
-      {said ? <Button variant="ghost" disabled={save.busy} onClick={() => put(null)} aria-label={`Mark the VAT of ${name} as not said`}>Not said</Button> : null}
-      {save.error ? <p role="alert" className="mx-note">{save.error}</p> : null}
+      <Button type="submit" disabled={busy} aria-label={`Save the VAT of ${name}`}>{busy ? "Saving…" : "Save"}</Button>
+      {first ? null : none}
+      {said ? <Button variant="ghost" disabled={busy} onClick={() => void send({ vatPercent: null })} aria-label={`Mark the VAT of ${name} as not said`}>Not said</Button> : null}
+      {error ? <p role="alert" className="mx-note">{error}</p> : null}
     </form>
+  );
+}
+
+/** The quick way to say the VAT of an expense, a purchase or an ad bill. */
+function Say({ ctx, item }: { ctx: Ctx; item: PaidItem }) {
+  const said = item.missing !== "NOT_SAID", [open, setOpen] = useState(!said), name = itemName(item);
+  if (ctx.locked) return null;
+  if (!open && said) return <div><Button variant="ghost" onClick={() => setOpen(true)} aria-label={`Change the VAT of ${name}`}>Change</Button></div>;
+  const shared = { name, said: said ? { vatPercent: item.vatPercent, vatOnTop: item.vatOnTop } : null, first: item.usuallyNoVat, cancel: () => { setOpen(false); ctx.saved(); } };
+  if (item.source === "AD_PLATFORM") return <SayRate {...shared} label={`VAT percent ${name} adds to its bill`} put={(a) => sayAdVat(ctx.storeId, item.id as AdCompany, a.vatPercent)} />;
+  if (item.source === "EXPENSE") return <SayRate {...shared} label={`VAT percent inside ${name}`} where={{ question: "Is the VAT in the amount?", label: `Is the VAT in the amount of ${name}?`, top: "No, on top", inside: "Yes, inside" }} put={(a) => sayExpenseVat(ctx.storeId, item.id, a.vatPercent, a.vatOnTop)} />;
+  return <SayRate {...shared} amount label={`VAT on the invoice of ${name}, in ${ctx.currency}`} placeholder={`VAT in ${ctx.currency}`} wrong="Enter the VAT written on the invoice." put={(a) => sayPurchaseVat(ctx.storeId, item.id, a.vatPercent)} />;
+}
+
+/** A platform with no bill of its own this month: its rate holds for every month, so it can be said here too. */
+function OtherAdBill({ ctx, bill }: { ctx: Ctx; bill: ReturnType<typeof otherAdBills>[number] }) {
+  const said = bill.vatPercent !== null, [open, setOpen] = useState(!said);
+  return (
+    <li data-item={bill.provider}>
+      <div className="mx-cells"><strong>{bill.name}</strong><p className="mx-note">{bill.why}</p><span>{rateText(bill.vatPercent, "on top")}</span></div>
+      {ctx.locked ? null : !open && said ? <div><Button variant="ghost" onClick={() => setOpen(true)} aria-label={`Change the VAT of ${bill.name}`}>Change</Button></div>
+        : <SayRate name={bill.name} said={said ? { vatPercent: bill.vatPercent } : null} label={`VAT percent ${bill.name} adds to its bill`} put={(a) => sayAdVat(ctx.storeId, bill.provider, a.vatPercent)} cancel={() => { setOpen(false); ctx.saved(); }} />}
+    </li>
+  );
+}
+
+/** Said once for all unit costs. The server works every order out again afterwards, so the figures follow later. */
+function ProductCosts({ ctx, value }: { ctx: Ctx; value: ProductCostVat }) {
+  const said = value.vatPercent !== null, [open, setOpen] = useState(!said), [saved, setSaved] = useState(false);
+  return (
+    <Card title="Is there VAT in your product costs?" money>
+      <div className="mx-stack" data-testid="vat-product-costs">
+        <p className="mx-note">{productCostText(value)}</p>
+        {ctx.locked ? <p className="mx-note">{ctx.locked}</p> : !open && said ? <div><Button onClick={() => { setSaved(false); setOpen(true); }} aria-label="Change the VAT of your product costs">Change</Button></div>
+          : <SayRate name="your product costs" said={said ? value : null} label="VAT percent of your product costs" where={{ question: "The VAT", label: "Where is the VAT of your product costs?", top: "comes on top of my costs", inside: "is inside my costs" }}
+              put={(a) => sayProductCostVat(ctx.storeId, a.vatPercent, a.vatOnTop ?? false)} cancel={() => { setOpen(false); setSaved(true); ctx.saved(); }} />}
+        <p role="status" className="mx-note">{saved ? "Saved. Metrico works out your orders again with it, so your figures follow in a while." : ""}</p>
+        <p className="mx-note">This is for the cost of every product, from Shopify or set in Metrico. What it does to profit follows your answer above.</p>
+      </div>
+    </Card>
   );
 }
 
@@ -78,25 +119,25 @@ function FeeHelp({ ctx, item, addInvoice }: { ctx: Ctx; item: PaidItem; addInvoi
   return <div><p className="mx-note">{itemName(item)} did not report the VAT.</p>{ctx.locked ? null : <Button variant="ghost" onClick={() => addInvoice(item.id as FeeCompany)}>Add its invoice</Button>}</div>;
 }
 
-function Group({ ctx, title, group, near, addInvoice }: { ctx: Ctx; title: string; group: PaidGroup; near: string; addInvoice: (c: FeeCompany) => void }) {
-  if (group.items.length === 0) return null;
+function Group({ ctx, title, group, near, addInvoice, children }: { ctx: Ctx; title: string; group: PaidGroup; near: string; addInvoice: (c: FeeCompany) => void; /** Rows without a bill of the month. */ children?: ReactNode }) {
+  if (group.items.length === 0 && !children) return null;
   return (
     <section aria-label={title}>
       <h3><span>{title}</span><span className="mx-note">VAT known: {money(group.knownAmount, ctx.currency, ctx.decimals)}</span></h3>
       <ul>{group.items.map((i) => (
         <li key={`${i.source}:${i.id}`} data-item={i.id} data-missing={i.missing ?? undefined}>
-          <div className="mx-cells"><strong>{itemName(i)}</strong><p className="mx-note">{[itemDate(i, near), i.group, i.bills > 1 ? count(i.bills, i.source === "COURIER" ? "parcel" : i.source === "PAYMENT_COMPANY" ? "payment" : "bill", i.source === "COURIER" ? "parcels" : i.source === "PAYMENT_COMPANY" ? "payments" : "bills") : null, unknownBillsText(i), i.covers ? `takes the place of ${COMPANY_NAME[i.covers]}'s own fees this month` : null, i.source === "INVOICE" ? null : i.amount === null ? "amount Unknown" : money(i.amount, ctx.currency, ctx.decimals)].filter(Boolean).join(" · ")}</p><span>{saidText(i, ctx.currency, ctx.decimals)}</span></div>
+          <div className="mx-cells"><strong>{itemName(i)}</strong><p className="mx-note">{[i.source === "AD_PLATFORM" ? null : itemDate(i, near), i.group, i.bills > 1 ? count(i.bills, i.source === "COURIER" ? "parcel" : i.source === "PAYMENT_COMPANY" ? "payment" : "bill", i.source === "COURIER" ? "parcels" : i.source === "PAYMENT_COMPANY" ? "payments" : "bills") : null, unknownBillsText(i), i.covers ? `takes the place of ${COMPANY_NAME[i.covers]}'s ${isAdCompany(i.covers) ? "ad bill" : "own fees"} this month` : null, i.source === "INVOICE" ? null : i.amount === null ? "amount Unknown" : `${money(i.amount, ctx.currency, ctx.decimals)}${i.source === "AD_PLATFORM" ? " of ad spend" : ""}`].filter(Boolean).join(" · ")}</p><span>{saidText(i, ctx.currency, ctx.decimals)}</span></div>
           {i.source === "INVOICE" ? <Remove ctx={ctx} item={i} />
             : i.source === "COURIER" || i.source === "PAYMENT_COMPANY" ? <FeeHelp ctx={ctx} item={i} addInvoice={addInvoice} />
             : i.canSay ? <Say ctx={ctx} item={i} />
             : <p className="mx-note">This older cost has no place for VAT. <Link className="mx-card-link" href="/app/finance?tab=entries">Enter it again in Expenses</Link></p>}
         </li>
-      ))}</ul>
+      ))}{children}</ul>
     </section>
   );
 }
 
-function AddInvoice({ ctx, maxDay, fees, covers, setCovers }: { ctx: Ctx; maxDay: string | undefined; /** The server knows the companies' own fees. */ fees: boolean; covers: string; setCovers: (c: string) => void }) {
+function AddInvoice({ ctx, maxDay, fees, ads, covers, setCovers }: { ctx: Ctx; maxDay: string | undefined; /** The server knows the companies' own fees. */ fees: boolean; /** And the ad bills. */ ads: boolean; covers: string; setCovers: (c: string) => void }) {
   const [date, setDate] = useState(""), [name, setName] = useState(""), [vat, setVat] = useState(""), [added, setAdded] = useState("");
   const save = useSaving(ctx.saved), ids = [useId(), useId(), useId(), useId()];
   // The same request id until what is typed changes, so a second tap or a retry adds it once.
@@ -115,9 +156,9 @@ function AddInvoice({ ctx, maxDay, fees, covers, setCovers }: { ctx: Ctx; maxDay
     }}>
       <fieldset disabled={Boolean(ctx.locked)}>
         <label htmlFor={ids[0]}><span>Invoice date</span><input id={ids[0]} type="date" max={maxDay} value={date} onChange={(e) => setDate(e.target.value)} /></label>
-        <label htmlFor={ids[1]}><span>From</span><input id={ids[1]} maxLength={120} autoComplete="off" placeholder="Ads, courier, customs…" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label htmlFor={ids[1]}><span>From</span><input id={ids[1]} maxLength={120} autoComplete="off" placeholder="Customs, a courier, software…" value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label htmlFor={ids[2]}><span>VAT on it, in {ctx.currency}</span><input id={ids[2]} inputMode="decimal" autoComplete="off" value={vat} onChange={(e) => setVat(e.target.value)} /></label>
-        {fees ? <label htmlFor={ids[3]}><span>This invoice is about the fees of</span><select id={ids[3]} value={covers} onChange={(e) => setCovers(e.target.value)}><option value="">Tell from the name</option>{Object.entries(COMPANY_NAME).map(([k, v]) => <option key={k} value={k}>{v}</option>)}<option value="NONE">None of these</option></select></label> : null}
+        {fees ? <label htmlFor={ids[3]}><span>This invoice is from</span><select id={ids[3]} value={covers} onChange={(e) => setCovers(e.target.value)}><option value="">Tell from the name</option>{Object.entries(COMPANY_NAME).filter(([k]) => ads || !isAdCompany(k)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}<option value="NONE">None of these</option></select></label> : null}
         <Button type="submit" variant="primary" disabled={Boolean(ctx.locked) || save.busy}>{save.busy ? "Adding…" : "Add invoice"}</Button>
       </fieldset>
       {ctx.locked ? <p className="mx-note">{ctx.locked}</p> : null}
@@ -128,14 +169,14 @@ function AddInvoice({ ctx, maxDay, fees, covers, setCovers }: { ctx: Ctx; maxDay
 }
 
 const ANSWERS: [string, boolean | null][] = [["Yes", true], ["No", false], ["Not sure", null]];
-/** One question that changes how expenses and the fees of couriers and payment companies count in profit. */
+/** One question that changes how expenses, product costs, ad bills and the fees of couriers and payment companies count in profit. */
 function GetsVatBack({ ctx, value }: { ctx: Ctx; value: boolean | null }) {
   const save = useSaving(ctx.saved), id = useId();
   return (
     <Card title="Does your business get back the VAT it pays?" money>
       <div data-testid="vat-back">
         <div className="mx-segmented" role="group" aria-labelledby={id}>{ANSWERS.map(([label, answer]) => <button key={label} type="button" aria-pressed={value === answer} disabled={Boolean(ctx.locked) || save.busy} onClick={() => void save.run(() => setGetsVatBack(ctx.storeId, answer))}>{label}</button>)}</div>
-        <p className="mx-note" id={id}>If yes, expenses and the fees of couriers and payment companies count in profit without their VAT. If no, with it.</p>
+        <p className="mx-note" id={id}>If yes, expenses, product costs and the fees of couriers and payment companies count in profit without their VAT. If no, with it, and the VAT on your ad bills is a cost too.</p>
         {ctx.locked ? <p className="mx-note">{ctx.locked}</p> : null}
         {save.error ? <p role="alert" className="mx-note">{save.error}</p> : null}
       </div>
@@ -176,7 +217,7 @@ function MonthView({ ctx, d, picture }: { ctx: Ctx; d: VatMonth; picture: ReactN
   const [covers, setCovers] = useState(""), form = useRef<HTMLDivElement>(null);
   const addInvoice = (c: FeeCompany) => { setCovers(c); form.current?.scrollIntoView({ block: "center" }); form.current?.querySelector("input")?.focus(); };
   const m = (n: number | null) => money(n, ctx.currency, ctx.decimals), why = collectedWhy(d), paid = paidWhy(d.paid), diff = differenceWhy(d);
-  const today = d.month === d.currentMonth ? d.range.to : undefined, items = [d.paid.expenses, d.paid.purchases, d.paid.fees ?? { items: [] }, d.paid.invoices].some((g) => g.items.length > 0);
+  const today = d.month === d.currentMonth ? d.range.to : undefined, items = [d.paid.expenses, d.paid.purchases, d.paid.fees ?? { items: [] }, d.paid.ads ?? { items: [] }, d.paid.invoices].some((g) => g.items.length > 0), moreAds = otherAdBills(d);
   return (
     <>
       <KpiRow>
@@ -194,15 +235,17 @@ function MonthView({ ctx, d, picture }: { ctx: Ctx; d: VatMonth; picture: ReactN
           <Group ctx={ctx} title="Expenses" group={d.paid.expenses} near={d.range.to} addInvoice={addInvoice} />
           <Group ctx={ctx} title="Stock purchases" group={d.paid.purchases} near={d.range.to} addInvoice={addInvoice} />
           {d.paid.fees ? <Group ctx={ctx} title="Courier and payment company fees" group={d.paid.fees} near={d.range.to} addInvoice={addInvoice} /> : null}
+          {d.paid.ads ? <Group ctx={ctx} title="Ad bills" group={d.paid.ads} near={d.range.to} addInvoice={addInvoice}>{moreAds.length ? moreAds.map((b) => <OtherAdBill key={b.provider} ctx={ctx} bill={b} />) : null}</Group> : null}
           <Group ctx={ctx} title="Other invoices" group={d.paid.invoices} near={d.range.to} addInvoice={addInvoice} />
           {ctx.locked && items ? <p className="mx-note">{ctx.locked}</p> : null}
         </RowSheet>
       </Card>
       <Card title="Add VAT from another invoice" money>
         <p className="mx-note">{notSeenText(d.paid.notIncluded)}</p>
-        <div ref={form}><AddInvoice ctx={ctx} maxDay={today} fees={d.paid.fees !== undefined} covers={covers} setCovers={setCovers} /></div>
+        <div ref={form}><AddInvoice ctx={ctx} maxDay={today} fees={d.paid.fees !== undefined} ads={d.paid.ads !== undefined} covers={covers} setCovers={setCovers} /></div>
       </Card>
       {d.getsVatBack === undefined ? null : <GetsVatBack ctx={ctx} value={d.getsVatBack} />}
+      {d.productCostVat ? <ProductCosts ctx={ctx} value={d.productCostVat} /> : null}
     </>
   );
 }
