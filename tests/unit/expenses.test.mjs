@@ -88,3 +88,15 @@ test('a late payment of this month is listed once, and a warning this app does n
   assert.deepEqual(s.map((g) => [g.id, g.items.length]), [['LATE', 2], ['DUE_SOON', 1]]);
   assert.deepEqual(x.hintTexts(['SOMETHING_NEW', 'SAME_NAME_EXISTS']), ['You already have an expense with this name.']);
 });
+
+test('how to type an amount follows what was said about its VAT', () => {
+  const e = (over) => ({ kind: 'EXPENSE', vatPercent: null, ...over });
+  assert.equal(x.amountHint(null, true), 'If this has VAT in it, say so below.');
+  assert.equal(x.amountHint(e({ vatPercent: 14, vatOnTop: false }), true), 'Enter it with its VAT, as before.');
+  assert.equal(x.amountHint(e({ vatPercent: 14, vatOnTop: true }), true), 'Enter it without VAT, as before.');
+  assert.equal(x.amountHint(e({}), true), 'If this has VAT in it, say so on the VAT page.');
+  // Nowhere to say it: the only way is to leave it out by hand.
+  assert.equal(x.amountHint(null, false), 'If you get VAT back, enter the amount without VAT.');
+  assert.equal(x.amountHint(e({ vatPercent: 0 }), true), undefined);
+  assert.equal(x.amountHint(e({ kind: 'CASH_ONLY' }), true), undefined);
+});

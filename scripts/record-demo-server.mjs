@@ -36,12 +36,19 @@ for (const [name, choice] of [['no-courier', 'no-courier'], ['courier', 'bosta']
   const first = (key, pick) => { const body = Object.entries(answers).find(([k]) => k.split(/[?~]/)[0] === key)?.[1]; return body && pick(body); };
   const product = first('/analytics/products/leaderboard', (b) => b.items?.[0]?.product?.id);
   if (product) await visit(`/app/business/products/${encodeURIComponent(product)}`);
-  // The demo store is built again after a while, with new ids: each list is read afresh just before one of its rows is opened.
-  const again = async (list, to) => { for (const k of Object.keys(answers)) if (k.split(/[?~]/)[0] === list) delete answers[k]; await visit(to); return first(list, (b) => b.items?.[0]?.id); };
-  const order = await again('/integrations/shopify/orders', '/app/orders');
-  if (order) await visit(`/app/orders?orderId=${encodeURIComponent(order)}`);
-  const session = await again('/tracking/sessions', '/app/tracking?tab=funnel');
-  if (session) await visit(`/app/tracking?tab=funnel&sessionId=${encodeURIComponent(session)}`);
+  // The demo store is built again after a while, with new ids: each list is read afresh just before its rows are opened. A row that does not answer would leave a hole
+  // that only shows up later as a failing test, so the next one is tried, and with none the recording stops.
+  const openOne = async (what, list, to, open, detail) => {
+    for (const k of Object.keys(answers)) if (k.split(/[?~]/)[0] === list) delete answers[k];
+    await visit(to);
+    for (const { id } of first(list, (b) => b.items?.slice(0, 15)) ?? []) {
+      await visit(open(encodeURIComponent(id)));
+      if (Object.keys(answers).some((k) => k.split(/[?~]/)[0] === detail(id))) return id;
+    }
+    throw new Error(`The demo store (${name}) gave no ${what} to record.`);
+  };
+  const order = await openOne('order', '/integrations/shopify/orders', '/app/orders', (id) => `/app/orders?orderId=${id}`, (id) => `/orders/${id}/detail`);
+  const session = await openOne('session', '/tracking/sessions', '/app/tracking?tab=funnel', (id) => `/app/tracking?tab=funnel&sessionId=${id}`, (id) => `/tracking/sessions/${id}`);
   // The same answer under its query and its path is kept once.
   const bySame = new Map(), kept = {};
   for (const [key, json] of Object.entries(answers).sort(([a], [b]) => a.localeCompare(b))) { const text = JSON.stringify(json); if (key.includes('?') && bySame.get(key.split('?')[0]) === text) continue; bySame.set(key, text); kept[key] = json; }
