@@ -24,3 +24,8 @@ export function useDemoAllowed(storeId: string | null | undefined): boolean {
   useEffect(() => { if (storeId) ask(storeId); }, [storeId]);
   return useSyncExternalStore(subscribe, () => (storeId ? answers.get(storeId) === true : false), () => false);
 }
+
+/** Whether the server has answered that yet. */
+export function useDemoAnswered(storeId: string | null | undefined): boolean {
+  return useSyncExternalStore(subscribe, () => (storeId ? answers.has(storeId) : true), () => false);
+}

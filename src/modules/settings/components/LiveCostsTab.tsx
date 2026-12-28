@@ -1,5 +1,7 @@
 "use client";
 
+import { demoDataOn } from "@/shared/lib/demo-guard";
+import { lockedReason } from "@/modules/team/roles";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
@@ -432,11 +434,11 @@ function MonthlyAndOneOff({ ctx }: { ctx: Ctx }) {
 export function LiveCostsTab({ storeId, role, currency, timeZone }: { storeId: string; role: string | null | undefined; currency: string; timeZone: string }) {
   const [message, setMessage] = useState<string | null>(null);
   // An unknown role may try: the server decides, and a refusal is shown as such.
-  const canEdit = role == null || role === "OWNER" || role === "ADMIN";
+  const canEdit = !demoDataOn() && (role == null || role === "OWNER" || role === "ADMIN");
   const ctx: Ctx = { storeId, currency, timeZone, today: storeToday(timeZone), canEdit, say: setMessage, message };
   return (
     <div className="mx-stack" data-testid="costs-live">
-      <p className="mx-note" style={{ margin: 0 }}>Real costs for your store. Every change applies from the date you choose; reports for earlier dates keep the values they were saved with.{canEdit ? "" : " Only owners and admins can change costs."}</p>
+      <p className="mx-note" style={{ margin: 0 }}>{demoDataOn() ? "Example costs. " : "Real costs for your store. "}Every change applies from the date you choose; reports for earlier dates keep the values they were saved with.{canEdit ? "" : ` ${lockedReason("Only owners and admins can change costs.")}`}</p>
       {message ? <p className="mx-note" role="status" data-testid="costs-message">{message}</p> : null}
       <VariantCostsCard key={`v-${storeId}`} storeId={storeId} currency={currency} canEdit={canEdit} say={setMessage} timeZone={timeZone} />
       <OverridesCard key={`o-${storeId}`} ctx={ctx} />
@@ -452,7 +454,7 @@ export function LiveCostsTab({ storeId, role, currency, timeZone }: { storeId: s
 /* Finance > Entries: the monthly fixed costs and the one-off expenses, listed, added and removed through the same cost endpoints as the Costs tab. */
 export function LiveEntries({ storeId, role, currency, timeZone }: { storeId: string; role: string | null | undefined; currency: string; timeZone: string }) {
   const [message, setMessage] = useState<string | null>(null);
-  const canEdit = role == null || role === "OWNER" || role === "ADMIN";
+  const canEdit = !demoDataOn() && (role == null || role === "OWNER" || role === "ADMIN");
   const ctx: Ctx = { storeId, currency, timeZone, today: storeToday(timeZone), canEdit, say: setMessage, message };
   return (
     <div className="mx-stack" data-testid="finance-entries-live">

@@ -183,9 +183,9 @@ test("a failed load shows the server's message with a retry, never demo numbers"
   await expect(page.getByTestId("ads-overview-live")).toBeVisible();
 });
 
-test("the demo Ads page is unchanged without the live switch", async ({ page }) => {
+test("the demo Ads page is the same one, on the server's demo store", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/ads");
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
-  await expect(page.getByTestId("ads-overview-live")).toHaveCount(0);
+  await expect(page.getByTestId("ads-overview-live")).toBeVisible();
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { demoDataOn } from "@/shared/lib/demo-guard";
 import { ProductIdentity } from "@/shared/components/ui/ProductIdentity";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -101,7 +102,7 @@ export function CollectionsScreen() {
 
   if (!store) return null;
   const data = resource.data;
-  const canManage = store.role === "OWNER" || store.role === "ADMIN";
+  const canManage = !demoDataOn() && (store.role === "OWNER" || store.role === "ADMIN");
   const storeProductRevenue = overview.data?.profitability.current.netProductRevenue ?? null;
   const periodLabel = analyticsPeriodLabel(period);
 

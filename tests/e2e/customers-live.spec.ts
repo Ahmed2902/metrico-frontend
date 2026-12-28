@@ -139,12 +139,11 @@ test("a failed load shows the server's message with a retry, never demo numbers"
   await expect(page.getByTestId("cohort-table")).toBeVisible();
 });
 
-test("the demo Customers screen is unchanged without the live switch", async ({ page }) => {
+test("the demo Customers screen is the same screen, on the server's demo store", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/customers");
-  await expect(page.getByTestId("customers-screen")).toBeVisible();
+  await expect(page.getByTestId("customers-live")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge")).toBeVisible();
-  await expect(page.getByTestId("customers-live")).toHaveCount(0);
 });
 
 test("a viewer sees customer counts but no revenue: the revenue tiles and the revenue card say Not available for your role", async ({ page }) => {

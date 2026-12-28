@@ -3,14 +3,11 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Badge, Button, Card } from "@/shared/design-system";
-import { useAreaData } from "@/modules/demo-data/useAreaData";
-import { effectiveStatus } from "@/modules/demo-data/setup";
-import type { SetupChecklistData } from "@/modules/demo-data/types";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { useLocalState } from "@/shared/hooks/useLocalState";
 import { STATUS_BADGE, summarize, type SetupViewStep } from "./setup-checklist.model";
 
-/** First-run setup. The demo store and the real store render through this one view: collapsible, hidden once every step is done or skipped. */
+/** First-run setup. Collapsible, hidden once every step is done or skipped. */
 export function SetupChecklistView({ steps, onSkip, onUndo, notice, busy }: { steps: SetupViewStep[]; onSkip: (id: string) => void; onUndo: (id: string) => void; notice?: { tone: "danger" | "success"; text: string } | null; busy?: boolean }) {
   const params = useSearchParams();
   const [open, setOpen] = useLocalState<boolean>("metrico:setup-open", false);
@@ -58,16 +55,4 @@ export function SetupChecklistView({ steps, onSkip, onUndo, notice, busy }: { st
       </div>
     </Card>
   );
-}
-
-/** The demo store's checklist. Skips live in the browser session. */
-export function SetupChecklist() {
-  const { data, scenario } = useAreaData<SetupChecklistData>("home", (c) => c.setupChecklist());
-  const [skipped, setSkipped] = useLocalState<string[]>(`metrico:setup-skipped:${scenario}`, []);
-  if (!data) return null;
-  const steps: SetupViewStep[] = data.steps.map((s) => {
-    const status = effectiveStatus(s, skipped);
-    return { id: s.id, title: s.title, detail: s.detail, status, href: s.href, cta: s.cta, optional: s.optional, canSkip: s.status === "todo" };
-  });
-  return <SetupChecklistView steps={steps} onSkip={(id) => setSkipped((s) => [...s, id])} onUndo={(id) => setSkipped((s) => s.filter((x) => x !== id))} />;
 }

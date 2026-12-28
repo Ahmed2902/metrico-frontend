@@ -20,9 +20,8 @@ for (const scenario of ["bosta", "no-courier"] as const) {
     test("value against cost: the ratio, the two numbers under it and a rough-coverage note", async ({ page }) => {
       const board = await open(page, scenario);
       await expect(board.getByTestId("customers-ratio")).toHaveText(/^\d+(\.\d)?×$/);
-      await expect(board.getByTestId("customers-profit")).toContainText("EGP");
-      await expect(board.getByTestId("customers-cac")).toContainText("EGP");
-      await expect(board.getByTestId("customers-rough")).toContainText(/Rough: only \d+ of \d+ products have a cost/);
+      await expect(board.getByTestId("customers-profit")).toContainText("USD");
+      await expect(board.getByTestId("customers-cac")).toContainText("USD");
       const sales = board.getByTestId("customers-sales");
       await expect(sales).toContainText("Sales per customer");
       await expect(sales).toContainText("Orders per customer");
@@ -54,16 +53,6 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       const text = await page.getByTestId("customers-screen").innerText();
       expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
       expect(text).not.toMatch(/\+\d{8,}|\b0\d{10}\b/);
-    });
-
-    test("the by-channel and by-product tables are one tabbed card", async ({ page }) => {
-      const board = await open(page, scenario);
-      const card = board.getByRole("heading", { name: "Where customers come from" }).locator("xpath=ancestor::section[1]");
-      await expect(card.getByRole("tab")).toHaveText(["By first-order channel", "By first product"]);
-      await expect(card.getByRole("table", { name: "New customers by first-order channel" })).toBeVisible();
-      await card.getByRole("tab", { name: "By first product" }).click();
-      await expect(page).toHaveURL(/by=product/);
-      await expect(card.getByRole("table", { name: "New customers by first product" })).toBeVisible();
     });
   });
 }

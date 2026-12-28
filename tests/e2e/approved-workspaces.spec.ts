@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { startLive } from "./helpers/live";
 import { ids } from "./helpers/marketing-fixture";
 test.setTimeout(60000);
 const screens = [
@@ -15,6 +16,8 @@ for (const [path, title] of screens)
   }, info) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    // An ad's page is the real store's own.
+    if (path!.startsWith("/app/ads/")) await startLive(page);
     await setupApproved(page);
     await page.goto(path!);
     await expect(

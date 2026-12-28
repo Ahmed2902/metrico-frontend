@@ -1,5 +1,6 @@
 "use client";
 
+import { lockedReason } from "@/modules/team/roles";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Card } from "@/shared/design-system";
@@ -91,7 +92,7 @@ function QuestionCard({ q, api }: { q: Question; api: BrainApi }) {
       {inline ? (
         <form className="mx-brain-q-form" aria-label={`Answer: ${q.question}`} onSubmit={(e) => { e.preventDefault(); void send(); }}>
           <Inputs q={q} d={d} set={(patch) => setD((x) => ({ ...x, ...patch }))} />
-          {api.readOnly ? <span className="mx-note">Only owners and admins can answer.</span> : <Button type="submit" variant="primary" disabled={busy}>{busy ? "Saving…" : "Save answer"}</Button>}
+          {api.readOnly ? <span className="mx-note">{lockedReason("Only owners and admins can answer.")}</span> : <Button type="submit" variant="primary" disabled={busy}>{busy ? "Saving…" : "Save answer"}</Button>}
         </form>
       ) : q.topic === "PRODUCT_COSTS" ? <Link className="mx-card-link" href={COSTS_HREF}>Add the missing costs</Link> : <a className="mx-card-link" href={sectionHref(q.topic)}>Fill in product facts below</a>}
       <FormErrors errors={errors} />

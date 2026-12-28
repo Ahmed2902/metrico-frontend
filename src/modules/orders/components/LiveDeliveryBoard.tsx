@@ -51,6 +51,8 @@ export function buildLiveBoard(r: Reads): Board {
         { key: "unfulfilled", label: "Not fulfilled", value: shop.unfulfilled }, { key: "cancelled", label: "Cancelled", value: shop.cancelled }, { key: "other", label: "Other status", value: shop.other }, { key: "unknown", label: "Status not known", value: shop.unknown },
       ].filter((o) => o.value > 0),
     // A refunded order also has a fulfilment status, so it is said beside the chart and is not one more part of it.
+    // The card above counts what stayed with the customer; the chart counts every parcel that reached them.
+    returnedAfter: courier && out ? out.returnedAfterDelivery : undefined,
     refunded: courier ? undefined : shop.refunded ?? undefined,
     shipping: {
       paid: fromLine(r.money?.total.revenue.shippingCharged, "MEASURED"),

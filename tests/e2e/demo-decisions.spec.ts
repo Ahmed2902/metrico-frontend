@@ -23,7 +23,7 @@ for (const scenario of ["no-courier", "courier"] as const) {
     } as never);
     await page.goto("/app");
     await page.getByLabel("Data shown").selectOption(scenario === "courier" ? "bosta" : "no-courier");
-    const recs = page.getByTestId("demo-top-recs");
+    const recs = page.getByTestId("home-top-recs");
     await expect(recs).toBeVisible();
     await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
     await expect(recs.getByTestId("top-rec-decision-1").getByTestId("decision-headline")).toHaveText("Cut: Demo · Retargeting · Creative fatigue");

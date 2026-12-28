@@ -43,7 +43,7 @@ export function LiveStorefront({ storeId, timeZone, sessionId, onSession }: { st
     <div className="mx-stack" data-testid="storefront-live">
       {error ? <EmptyState title="Could not load the storefront funnel" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !funnel ? <LoadingState /> : (
         <>
-          <p className="mx-note" style={{ margin: 0 }} data-testid="storefront-note">Real data: what the Metrico Pixel observed on your storefront. Sessions are anonymous. This is behaviour, not ad attribution.</p>
+          <p className="mx-note" style={{ margin: 0 }} data-testid="storefront-note">What the Metrico Pixel observed on your storefront. Sessions are anonymous. This is behaviour, not ad attribution.</p>
           <FunnelView f={funnel} devices={devices} timeZone={timeZone} />
           <SessionsView storeId={storeId} f={funnel} timeZone={timeZone} onSession={onSession} />
           <ul className="mx-plain" aria-label="About these numbers">{funnel.notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul>

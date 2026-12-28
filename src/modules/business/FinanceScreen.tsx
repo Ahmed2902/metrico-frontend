@@ -52,9 +52,7 @@ function Expenses() {
 
 function Returns() {
   const { store } = useSession();
-  const [source] = useDataSource(store?.id);
   if (!store?.id) return null;
-  if (source !== "live") return <EmptyState title="Example returns are not here yet" description="Switch to your real data to see the returned orders that need an answer." />;
   return <ReturnsToCheck key={store.id} storeId={store.id} role={store.role} />;
 }
 

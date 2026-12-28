@@ -36,6 +36,6 @@ test("row density switches to compact, shrinks the rows, is remembered after a r
   await expect(page.locator("html")).toHaveAttribute("data-table-density", "compact");
   await page.goto("/app/ads");
   await expect(page.locator(".mx-table-wrap").first()).toBeVisible();
-  const short = page.locator(".mx-table-wrap").filter({ has: page.locator("tbody tr:nth-child(7)") }).first();
+  const short = page.locator(".mx-table-wrap").filter({ has: page.locator("tbody tr") }).filter({ hasNot: page.locator("tbody tr:nth-child(7)") }).first();
   if (await short.count()) await expect(short.locator("xpath=preceding-sibling::div[contains(@class,'mx-table-tools')]")).toHaveCount(0);
 });

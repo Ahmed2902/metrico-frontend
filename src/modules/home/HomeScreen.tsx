@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, BarList, Card, ChannelMark, CreativeThumb, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductImage, LoadingState } from "@/shared/design-system";
-import { SetupChecklist } from "./SetupChecklist";
+import { Badge, BarList, Card, ChannelMark, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveHomeCreatives } from "./LiveHomeCreatives";
 import { HowItAddsUp } from "./HowItAddsUp";
@@ -14,13 +13,14 @@ import { ProOnly } from "@/modules/billing/components/ProOnly";
 import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
 import { homeMoney } from "@/modules/demo-data/live-home";
 import { LiveSetupChecklist } from "./LiveSetupChecklist";
+import { NoStore } from "@/shared/components/NoStore";
 import { useSession } from "@/modules/session/SessionProvider";
 import { ComparedPage, ComparisonNote, useComparison } from "@/shared/filters/Comparison";
 import { DoFirst } from "@/modules/advisor/DoFirst";
-import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
+import { useDataSource } from "@/modules/demo-data/scenario";
 import { SyncHealthView } from "@/modules/business-performance/components/SyncHealthPanel";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
-import type { AdsData, HomeData, Num, ProductsData, RegionsData, TrackingDetail } from "@/modules/demo-data/types";
+import type { AdsData, HomeData, Num } from "@/modules/demo-data/types";
 import { HomeOverview } from "./HomeOverview";
 import { useLiveHome } from "./useLiveHome";
 import { PlatformVsStoreHome } from "@/modules/ads/components/PlatformVsStoreCard";
@@ -28,14 +28,11 @@ import type { SyncHealth } from "@/modules/business-performance/business-perform
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
-import { Value } from "@/shared/design-system";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
 import { AdFundsAlert } from "@/modules/ads/components/AdFunds";
 import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
 import { CASH_FORECAST_FLAG } from "@/modules/shell/route-map";
 import { CashForecastAlert } from "@/modules/business/components/CashForecastAlert";
-import { getTopRecommendations } from "@/modules/advisor/advisor-feed.api";
 import { egp } from "@/shared/lib/display-currency";
 
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
@@ -52,7 +49,8 @@ function change(current: Num, previous: Num | undefined, neutral = false): { tex
 export function HomeScreen() {
   const { store } = useSession();
   const [dataSource] = useDataSource(store?.id);
-  const liveSetup = dataSource === "live" && !!store?.id;
+  const demoOn = dataSource === "demo";
+  const liveSetup = !demoOn && !!store?.id;
   const { timeZone, filters } = useSharedFilters();
   const params = useSearchParams();
   const link = (href: string) => carryFilters(href, params);
@@ -61,40 +59,34 @@ export function HomeScreen() {
   const olderServer = !!home.data && !home.data.metrics;
   const prior = useAreaData<HomeData>("home", (c, _r, cmp) => (olderServer && cmp ? c.home(cmp) : Promise.resolve(null)), olderServer ? "before" : "none");
   const ads = useAreaData<AdsData>("ads", (c, r) => c.ads({ from: new Date(Date.parse(`${r.to}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10), to: r.to }));
-  const products = useAreaData<ProductsData>("products", (c, r) => c.products(r));
-  const health = useAreaData<SyncHealth>("home", (c) => c.syncHealth());
-  // The tabbed card on the new Home reads the demo store's regions and funnel; real data shows a link to the screen that has them.
-  const regions = useAreaData<RegionsData>("orders", (c, r) => c.regions(r));
-  const tracking = useAreaData<TrackingDetail>("tracking", (c, r) => c.trackingDetail(r));
+  const health = useAreaData<SyncHealth>("home", (c) => (demoOn ? Promise.resolve(null) : c.syncHealth()));
   const data = home.data;
   const { on: compareOn, note: compareNote } = useComparison(data);
   const before = filters.comparison ? prior.data?.kpis : undefined;
-  const live = home.isLive;
   const cashOn = useStoreFlag(CASH_FORECAST_FLAG);
-  const liveHome = useLiveHome(live && data?.metrics && store ? store.id : null, filters.from, filters.to);
+  const liveHome = useLiveHome(data?.metrics && store ? store.id : null, filters.from, filters.to);
   const bosta = data?.courierConnected ?? home.scenario === "bosta";
   // The shared metric shape drives the new Home. Where the server does not send it yet, Home keeps today's numbers.
   const useNew = !!data?.metrics;
-  // Real data is in the store's currency and may be only partly known ("at least"); the demo store is in EGP.
+  // Amounts are in the currency the answer is in.
   const fmt = data?.currency ? homeMoney(data.currency) : egp;
   // A figure that is only partly known reads Unknown, with no "At least" and no badge: we show the numbers we have, and nothing is invented.
   const stateOf = (state: Num, partial?: boolean): Num => (partial ? { kind: "unknown" } : state);
 
   // The same cards wherever Home places them.
   const recommendations = !data ? null : (<>
-          {live && data.recommendations ? (
+          {data.recommendations ? (
             <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
               <TopRecommendations rec={data.recommendations} currency={data.currency ?? ""} link={link} />
             </Card>
           ) : (
-          <DemoServerRecommendations enabled={!live && !!store?.id} storeId={store?.id ?? ""} currency={store?.currencyCode ?? "EGP"} link={link} fallback={
           <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
             {data.findingsError ? <p role="alert" className="mx-note" data-testid="home-findings-error" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }}>The findings could not be read, so this is not an all-clear. Open the Advisor to try again.</p> : null}
-            {live && !data.findingsError && data.topFindings.length === 0 ? <EmptyState title="Nothing needs attention" description="No open findings right now." /> : null}
+            {!data.findingsError && data.topFindings.length === 0 ? <EmptyState title="Nothing needs attention" description="No open findings right now." /> : null}
             <ul className="mx-finding-list">
               {data.topFindings.map((f) => (
                 <li key={f.id} data-severity={f.severity}>
-                  <Link href={link(live ? `/app/advisor?finding=${encodeURIComponent(f.id)}` : `/app/advisor#${f.id}`)} className="mx-finding-link">
+                  <Link href={link(`/app/advisor?finding=${encodeURIComponent(f.id)}`)} className="mx-finding-link">
                     <Badge tone={f.severity === "high" ? "danger" : f.severity === "medium" ? "warning" : "neutral"}>{f.severity}</Badge> <strong>{f.title}</strong>
                   </Link>
                   <p>{f.evidence}</p>
@@ -102,7 +94,6 @@ export function HomeScreen() {
               ))}
             </ul>
           </Card>
-          } />
           )}
   </>);
   const adSpend = !data ? null : (
@@ -126,27 +117,27 @@ export function HomeScreen() {
               ) : ads.error ? <EmptyState title="Could not load ad spend" description={ads.error} /> : <LoadingState />}
             </Card>
   );
-  const demoCards = !live && !!store && dataSource === "demo";
-  const nextSteps = store && (live || demoCards) ? <>
+  const demoCards = demoOn && !!store;
+  const nextSteps = store ? <>
     <GoalProgressCard key={`goal-${demoCards ? "demo-" : ""}${store.id}`} demo={demoCards} storeId={store.id} />
-    <NextActionsCard key={`next-${demoCards ? "demo-" : ""}${store.id}`} demo={demoCards} storeId={store.id} currency={demoCards ? "EGP" : store.currencyCode ?? "EGP"} />
+    <NextActionsCard key={`next-${demoCards ? "demo-" : ""}${store.id}`} demo={demoCards} storeId={store.id} currency={store.currencyCode ?? "EGP"} />
   </> : null;
 
+  if (!store) return <NoStore title="Home" testId="home-screen" />;
   return (
     <div className="mx-page" data-testid="home-screen">
       <DsPageHeader
         title="Home"
         description="How the business is doing and what needs attention."
-        preview={!live}
         actions={<ScenarioSwitch live />}
       />
       {home.error ? <EmptyState title="Could not load Home" description={home.error} /> : !data ? <LoadingState /> : (
         <div className="mx-stack">
-          {liveSetup && store ? <LiveSetupChecklist key={store.id} storeId={store.id} role={store.role} /> : <SetupChecklist />}
-          {store && (live || dataSource === "demo") ? <DoFirst key={`do-${store.id}`} storeId={store.id} scope={`${dataSource}|${home.scenario}`} /> : null}
-          {store && (live || dataSource === "demo") ? <AdFundsAlert key={`funds-${live ? "" : "demo-"}${store.id}`} storeId={store.id} demo={!live} link={link("/app/ads")} /> : null}
-          {cashOn && store && (live || dataSource === "demo") ? <CashForecastAlert key={`cash-${live ? "" : `demo-${home.scenario}-`}${store.id}`} storeId={store.id} demo={!live} link={link("/app/finance?tab=cash")} /> : null}
-          {live && data.trackingFindings && data.trackingFindings.length > 0 ? (
+          {liveSetup && store ? <LiveSetupChecklist key={store.id} storeId={store.id} role={store.role} /> : null}
+          {store ? <DoFirst key={`do-${store.id}`} storeId={store.id} scope={`${dataSource}|${home.scenario}`} /> : null}
+          {store ? <AdFundsAlert key={`funds-${demoOn ? "demo-" : ""}${store.id}`} storeId={store.id} demo={demoOn} link={link("/app/ads")} /> : null}
+          {cashOn && store ? <CashForecastAlert key={`cash-${demoOn ? `demo-${home.scenario}-` : ""}${store.id}`} storeId={store.id} demo={demoOn} link={link("/app/finance?tab=cash")} /> : null}
+          {data.trackingFindings && data.trackingFindings.length > 0 ? (
             <Card title="Tracking needs a look" actions={<Link className="mx-card-link" href={link("/app/tracking")}>Open Tracking</Link>}>
               <ul className="mx-finding-list" data-testid="tracking-warning">
                 {data.trackingFindings.map((f) => (
@@ -158,9 +149,9 @@ export function HomeScreen() {
               </ul>
             </Card>
           ) : null}
-          {useNew ? <ComparisonNote text={compareNote ?? (live && filters.compare === "year" ? "MER and orders have no change against last year here yet." : null)} /> : null}
+          {useNew ? <ComparisonNote text={compareNote ?? (filters.compare === "year" ? "MER and orders have no change against last year here yet." : null)} /> : null}
           {useNew ? (
-            <ComparedPage><HomeOverview data={data} fmt={fmt} courier={bosta} live={live} compare={compareOn} timeZone={timeZone} link={link} products={products.data} regions={regions.data} funnel={tracking.data?.funnel.total ?? null} liveHome={liveHome} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} /></ComparedPage>
+            <ComparedPage><HomeOverview data={data} fmt={fmt} courier={bosta} compare={compareOn} timeZone={timeZone} link={link} liveHome={liveHome} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} /></ComparedPage>
           ) : (
           <section aria-label="Key numbers">
             <div className="mx-grid mx-grid-kpis">
@@ -181,7 +172,7 @@ export function HomeScreen() {
           </section>
           )}
 
-          {useNew && !live ? null : <div className="mx-home-main">
+          <div className="mx-home-main">
             {useNew ? null : (
             <Card title="Performance">
               <PerformanceChart
@@ -199,51 +190,23 @@ export function HomeScreen() {
               <p className="mx-visually-hidden">{`Daily sales, ad spend and profit after ads from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}. ${data.daily.length ? ` Total sales ${fmt(data.daily.reduce((s, d) => s + d.revenue, 0))}.` : ""}`}</p>
             </Card>
             )}
-          {live && store ? <GuardrailAlerts key={`guard-${store.id}`} storeId={store.id} /> : null}
+          {store ? <GuardrailAlerts key={`guard-${store.id}`} storeId={store.id} /> : null}
           {useNew ? null : recommendations}
-          </div>}
+          </div>
 
           {useNew ? null : <div className="mx-grid mx-grid-2">
-            {live ? null : <Card title="Top products" actions={<Link className="mx-card-link" href={link("/app/business?tab=products")}>Open Products</Link>}>
-              {products.data ? (
-                <BarList
-                  ariaLabel="Top products by net revenue"
-                  items={[...products.data.items].filter((p) => p.netRevenue.kind !== "unknown").sort((a, b) => ((b.netRevenue as { value: number }).value ?? 0) - ((a.netRevenue as { value: number }).value ?? 0)).slice(0, 5).map((p) => ({ key: p.id, label: p.title, value: (p.netRevenue as { value: number }).value ?? 0, display: fmt((p.netRevenue as { value: number }).value ?? 0), leading: <ProductImage productId={p.id} title={p.title} size="md" />, sub: `${p.unitsSold} units sold`, color: "var(--mx-chart-1)" }))}
-                />
-              ) : <LoadingState />}
-            </Card>}
             {adSpend}
           </div>}
 
-          {live && store ? <div className="mx-grid mx-grid-2"><MonthPaceCard key={`pace-${store.id}`} storeId={store.id} /><HealthScoreCard key={`health-${store.id}`} storeId={store.id} /></div> : null}
-          {live && store ? <LiveOverviewCards key={`ov-${store.id}`} storeId={store.id} currency={store.currencyCode ?? "EGP"} ranked={!useNew} /> : null}
-          {live && store ? <PlatformVsStoreHome key={`pvs-${store.id}`} storeId={store.id} from={filters.from} to={filters.to} /> : null}
+          {store ? <div className="mx-grid mx-grid-2"><MonthPaceCard key={`pace-${store.id}`} storeId={store.id} /><HealthScoreCard key={`health-${store.id}`} storeId={store.id} /></div> : null}
+          {store ? <LiveOverviewCards key={`ov-${store.id}`} storeId={store.id} currency={store.currencyCode ?? "EGP"} ranked={!useNew} /> : null}
+          {store ? <PlatformVsStoreHome key={`pvs-${store.id}`} storeId={store.id} from={filters.from} to={filters.to} /> : null}
           {useNew || !nextSteps ? null : <div className="mx-grid mx-grid-2">{nextSteps}</div>}
-          {live && store ? <CampaignsToActOnCard key={`verdicts-${store.id}`} storeId={store.id} /> : null}
-          {!live && store && dataSource === "demo" ? <CampaignsToActOnCard key={`verdicts-demo-${store.id}`} demo storeId={store.id} /> : null}
-          {live && store ? <NeedsAttentionCard key={`attn-${store.id}`} storeId={store.id} /> : null}
-          {live && store ? <BrainCoverageCard key={`brain-${store.id}`} storeId={store.id} /> : null}
-          {live && store ? <HowItAddsUp key={`explain-${store.id}`} storeId={store.id} /> : null}
-          {live && store ? <ProOnly what="Top creatives"><LiveHomeCreatives key={store.id} storeId={store.id} currency={store.currencyCode} link={link} /></ProOnly> : <Card title="Top creatives this week" actions={<Link className="mx-card-link" href={link("/app/ads?tab=creatives")}>Open Ads</Link>}>
-            {ads.data ? (
-              <ul className="mx-creative-grid">
-                {ads.data.topCreativesOfTheWeek.map((c) => (
-                  <li key={c.id}>
-                    <Link href={link("/app/ads?tab=creatives")} className="mx-creative-card">
-                      <CreativeThumb productId={c.productId} productTitle={c.productTitle} channel={c.channel} name={c.name} video={c.video} fatigued={c.fatigued} />
-                      <strong>{c.name}</strong>
-                      <span className="mx-creative-meta"><ChannelMark channel={c.channel} size={16} /> {c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads"} · {c.productTitle}</span>
-                      <dl>
-                        <div><dt>Spend</dt><dd>{fmt(c.spend)}</dd></div>
-                        <div><dt>Purchases</dt><dd><Value state={{ kind: "number", value: c.purchases }} /></dd></div>
-                      </dl>
-                      {c.fatigued ? <Badge tone="warning">Fatigued: refresh soon</Badge> : <Badge tone="success">Not fatigued</Badge>}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : <LoadingState />}
-          </Card>}
+          {store ? <CampaignsToActOnCard key={`verdicts-${store.id}`} demo={demoOn} storeId={store.id} /> : null}
+          {store ? <NeedsAttentionCard key={`attn-${store.id}`} storeId={store.id} /> : null}
+          {store ? <BrainCoverageCard key={`brain-${store.id}`} storeId={store.id} /> : null}
+          {store ? <HowItAddsUp key={`explain-${store.id}`} storeId={store.id} /> : null}
+          {store ? <ProOnly what="Top creatives"><LiveHomeCreatives key={store.id} storeId={store.id} currency={store.currencyCode} link={link} /></ProOnly> : null}
 
           {health.data ? <SyncHealthView health={health.data} /> : null}
         </div>
@@ -270,27 +233,5 @@ function TopRecommendations({ rec, currency, link }: { rec: NonNullable<HomeData
         </li>
       ))}
     </ol>
-  );
-}
-
-/** Demo: the top recommendations the server's demo dataset produces (real rules on simulated data). A store with no demo catalogue, or a server that cannot answer, shows the local sample list. */
-function DemoServerRecommendations({ enabled, storeId, currency, link, fallback }: { enabled: boolean; storeId: string; currency: string; link: (href: string) => string; fallback: ReactNode }) {
-  const [scenario] = useDemoScenario(storeId);
-  const key = `${storeId}|${scenario}`;
-  const [state, setState] = useState<{ key: string; rec: NonNullable<HomeData["recommendations"]> | null } | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    getTopRecommendations(storeId, 5).then(
-      (t) => { if (!cancelled) setState({ key, rec: t.items.length ? { items: t.items, totalWithDecision: t.totalWithDecision, checking: false } : null }); },
-      () => { if (!cancelled) setState({ key, rec: null }); },
-    );
-    return () => { cancelled = true; };
-  }, [enabled, key, storeId]);
-  if (!enabled || !state || state.key !== key || !state.rec) return <>{fallback}</>;
-  return (
-    <Card title="Top recommendations" actions={<Link className="mx-card-link" href={link("/app/advisor")}>Open Advisor</Link>} padded={false}>
-      <div data-testid="demo-top-recs"><TopRecommendations rec={state.rec} currency={currency} link={link} /></div>
-    </Card>
   );
 }

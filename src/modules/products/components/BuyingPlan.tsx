@@ -96,7 +96,7 @@ function BuyingPlanSection({ storeId, role, demo = false, timeZone }: { storeId:
           <select aria-label="New stock should last" value={coverDays} onChange={(e) => setCoverDays(Number(e.target.value))}>{COVER_CHOICES.map((n) => <option key={n} value={n}>{n} days</option>)}</select>
         </label>
       }>
-        {!canEdit ? <p className="mx-note" data-testid="buying-readonly">Only owners and admins can change purchases and payment terms.</p> : demo ? <p className="mx-note" data-testid="buying-demo">{DEMO_READ_ONLY_TEXT}</p> : null}
+        {!canEdit && !demo ? <p className="mx-note" data-testid="buying-readonly">Only owners and admins can change purchases and payment terms.</p> : demo ? <p className="mx-note" data-testid="buying-demo">{DEMO_READ_ONLY_TEXT}</p> : null}
         {notice ? <p className="mx-note" role="status" tabIndex={-1} ref={noticeRef} data-testid="supplier-saved">{notice}</p> : null}
         {plan.error ? <EmptyState title="Could not load the buying plan" description={plan.error} action={<Button onClick={plan.retry}>Try again</Button>} /> : !p ? <LoadingState /> : (
           <div className="mx-stack" aria-busy={plan.busy}>

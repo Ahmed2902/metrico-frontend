@@ -147,34 +147,22 @@ test("when the browser will not store the choice, it still holds for the visit",
 });
 
 for (const scenario of ["no-courier", "bosta"] as const) {
-  test(`demo ${scenario}: the same control; Delivered differs from Ordered only by what is in transit`, async ({ page }) => {
+  test(`demo ${scenario}: the same control on the server's demo store, which is asked for the chosen basis`, async ({ page }) => {
+    const asked: { basis: string | null; mode?: string }[] = [];
+    page.on("request", (r) => { if (r.url().includes("/business-performance/money?")) asked.push({ basis: new URL(r.url()).searchParams.get("basis"), mode: r.headers()["x-metrico-data-mode"] }); });
     await setupApproved(page, {});
     await page.goto("/app/money");
     await page.getByLabel("Data shown").selectOption(scenario);
     await expect(control(page)).toBeVisible();
     await expect(radio(page, "Paid out")).toHaveCount(0);
     await expect(page.getByTestId("money-flow")).toBeVisible();
-    // The no-courier store has no gateway. The Bosta store has Paymob payments matched to its card orders, so that stage has an amount.
-    if (scenario === "bosta") await expect(page.locator('tr[data-stage="GATEWAY_CASH"]')).toHaveAttribute("data-state", "KNOWN");
-    else await expect(page.getByTestId("connect-GATEWAY_CASH")).toHaveText("Not connected");
-    const amount = async () => Number((await page.getByTestId("waterfall").getByRole("row", { name: /^Net revenue/ }).innerText()).replace(/[^\d]/g, "").slice(0, 12));
-    if (scenario === "bosta") {
-      // The courier store has always counted delivered orders, so it opens on Delivered.
-      await expect(radio(page, "Delivered")).toBeChecked();
-      await expect(control(page).getByTestId("pending-delivery-line")).toContainText("on their way");
-      await expect(control(page).getByTestId("pending-delivery")).not.toContainText("Courier-confirmed");
-      const delivered = await amount();
-      await radio(page, "Ordered").check();
-      await expect(page.getByTestId("waterfall").getByRole("row", { name: /^Net revenue \(ordered\)/ })).toBeVisible();
-      expect(await amount()).toBeGreaterThan(delivered);
-    } else {
-      await expect(radio(page, "Ordered")).toBeChecked();
-      const ordered = await amount();
-      await radio(page, "Delivered").check();
-      await expect(control(page).getByTestId("pending-delivery-line")).toContainText("No orders are waiting for delivery.");
-      await expect(control(page).getByTestId("pending-delivery")).not.toContainText("Assumed");
-      expect(await amount()).toBe(ordered);
-    }
+    // The courier store counts delivered orders, so it opens on Delivered.
+    const [first, other, basis] = scenario === "bosta" ? (["Delivered", "Ordered", "ORDER_PLACED"] as const) : (["Ordered", "Delivered", "DELIVERED"] as const);
+    await expect(radio(page, first)).toBeChecked();
+    if (scenario === "bosta") await expect(control(page).getByTestId("pending-delivery-line")).toContainText("on their way");
+    await radio(page, other).check();
+    await expect.poll(() => asked.some((a) => a.basis === basis)).toBe(true);
+    expect(asked.every((a) => a.mode === "demo")).toBe(true);
   });
 }
 

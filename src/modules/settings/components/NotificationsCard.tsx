@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ReportPanel } from "@/shared/components/merchant/Workspace";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useStoreResource } from "@/shared/hooks/useStoreResource";
-import { can } from "@/modules/team/roles";
+import { useDemoShown } from "@/shared/design-system/demo-shown";
+import { can, lockedReason } from "@/modules/team/roles";
 import { api } from "@/shared/lib/api";
 import { UrgentAlertsSettings } from "./UrgentAlertsSettings";
 import "@/modules/tracking/components/event-sharing.css";
@@ -13,6 +14,8 @@ import "@/modules/tracking/components/event-sharing.css";
    flags; only owners and admins can change it, and the server decides (a refusal is shown as such). */
 export function NotificationsCard() {
   const { store } = useSession();
+  // The last alerts are the real store's, so the demo shows none.
+  const demo = useDemoShown();
   const [refresh, setRefresh] = useState(0);
   const flags = useStoreResource<{ flags: Record<string, boolean> }>("/feature-flags", refresh);
   const [busy, setBusy] = useState(false);
@@ -21,7 +24,7 @@ export function NotificationsCard() {
   if (!store) return null;
   const on = flags.data?.flags?.["business-alerts"] === true;
   const known = !!flags.data && !flags.error;
-  const canChange = can(store.role, "editSettings");
+  const canChange = !demo && can(store.role, "editSettings");
   async function change(next: boolean) {
     setBusy(true); setError(null); setSaved(null);
     try {
@@ -42,10 +45,10 @@ export function NotificationsCard() {
         </div>
         <p className="mx-note" style={{ margin: 0 }}>Get an email when a product is out of stock or low, ads spend with no orders, orders drop sharply, or return on ad spend is far under your target. At most once a week each.</p>
         {flags.error ? <p role="alert" className="mx-note" style={{ margin: 0 }} data-testid="alerts-load-error">Could not read this setting. <button type="button" className="mx-link-button" onClick={() => setRefresh((n) => n + 1)}>Try again</button></p> : null}
-        {!canChange ? <p className="mx-note" style={{ margin: 0 }} data-testid="alerts-owner-only">Only owners and admins can change this.</p> : null}
+        {!canChange ? <p className="mx-note" style={{ margin: 0 }} data-testid="alerts-owner-only">{lockedReason()}</p> : null}
         {saved ? <p role="status" className="mx-note" style={{ margin: 0 }} data-testid="alerts-saved">{saved}</p> : null}
         {error ? <p role="alert" className="mx-note" style={{ margin: 0, color: "var(--mx-danger)" }} data-testid="alerts-error">{error}</p> : null}
-        <UrgentAlertsSettings key={store.id} storeId={store.id} on={on} canChange={canChange} />
+        {demo ? null : <UrgentAlertsSettings key={store.id} storeId={store.id} on={on} canChange={canChange} />}
       </div>
     </ReportPanel>
   );

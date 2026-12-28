@@ -1,11 +1,12 @@
 "use client";
 
+import { demoDataOn } from "@/shared/lib/demo-guard";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { FigureCard, KpiRow, PageNotes, ReportPage, RowSheet } from "@/shared/design-system/kit";
-import { can } from "@/modules/team/roles";
+import { can, lockedReason } from "@/modules/team/roles";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { ReadError, useRead, useSave } from "@/modules/expenses/components/expense-kit";
 import { isMonth, lastDay, monthName } from "@/modules/expenses/expenses.model";
@@ -90,7 +91,7 @@ function Setting({ storeId, canEdit, onChanged }: { storeId: string; canEdit: bo
     <Card title="Returned items go back to stock unless I mark them as lost">
       <div className="mx-ret-setting" data-testid="return-setting">
         <p className="mx-note" role="status">{value ? "On. A return you have not answered counts as back in stock, with no return loss. Mark it as lost below when it is." : "Off. Every return waits for your answer."}</p>
-        {!canEdit ? <p className="mx-note">Only owners and admins can change this.</p> : asking ? (
+        {!canEdit ? <p className="mx-note">{lockedReason()}</p> : asking ? (
           <div className="mx-exp-inline" role="group" aria-label="Before you switch this on">
             <ul className="mx-ret-before">
               <li>It covers unchecked returns of every month, past ones too.</li>
@@ -119,7 +120,7 @@ export function ReturnsToCheck({ storeId, role }: { storeId: string; role: strin
   const [done, setDone] = useState<Record<string, Done>>({});
   const [saving, setSaving] = useState(0);
   const track: Track = async (work) => { setSaving((n) => n + 1); try { return await work(); } finally { setSaving((n) => n - 1); } };
-  const more = useSave(), canEdit = can(role, "editCosts");
+  const more = useSave(), canEdit = !demoDataOn() && can(role, "editCosts");
   useEffect(() => { if (first.data) { setList({ orders: first.data.orders, hasMore: first.data.hasMore }); setDone({}); } }, [first.data]);
   const open = list.orders.filter((o) => !done[o.orderId]).length;
   const showMore = () => more.run(() => getOpenReturns(storeId, { ...range, limit: LIMIT, page: nextPage(open, LIMIT) }), (r) => setList((l) => ({ orders: addOrders(l.orders, r.orders), hasMore: r.hasMore })));
@@ -150,7 +151,7 @@ export function ReturnsToCheck({ storeId, role }: { storeId: string; role: strin
         </Card>
       )}
       <Setting storeId={storeId} canEdit={canEdit} onChanged={() => setVersion((v) => v + 1)} />
-      <PageNotes>{canEdit ? null : <p className="mx-note">Only owners and admins can answer.</p>}<p className="mx-note">Your answer changes the numbers in Metrico only. It does not change your stock in Shopify.</p></PageNotes>
+      <PageNotes>{canEdit ? null : <p className="mx-note">{lockedReason("Only owners and admins can answer.")}</p>}<p className="mx-note">Your answer changes the numbers in Metrico only. It does not change your stock in Shopify.</p></PageNotes>
     </ReportPage>
   );
 }
