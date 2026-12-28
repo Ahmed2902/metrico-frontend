@@ -1,13 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const reportPhase = process.env.METRICO_E2E_PHASE === "mobile" ? "mobile" : "desktop";
+// "2/3" runs the second third of the tests (CI runs the parts beside each other).
+const [part, parts] = (process.env.PLAYWRIGHT_SHARD ?? "").split("/").map(Number);
 
 export default defineConfig({
+  shard: part && parts ? { current: part, total: parts } : undefined,
   testDir: "./tests/e2e",
   timeout: 30_000,
   fullyParallel: true,
   // GitHub's two-core runner otherwise defaults to one worker. Keep the full
-  // desktop/mobile suite, using both cores rather than duplicating runner jobs.
+  // desktop/mobile suite and use both cores.
   workers: process.env.CI ? 2 : undefined,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,

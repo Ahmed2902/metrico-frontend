@@ -9,16 +9,16 @@ concurrency:
   group: frontend-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  NEXT_PUBLIC_SHOPIFY_API_KEY: test-shopify-public-client
+  NEXT_PUBLIC_API_URL: https://api.stride.test
+  NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
-  verify:
-    # Gate publication on build, static checks, and the production container.
+  static:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    env:
-      NEXT_PUBLIC_SHOPIFY_API_KEY: test-shopify-public-client
-      NEXT_PUBLIC_API_URL: https://api.stride.test
-      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
-      NEXT_TELEMETRY_DISABLED: "1"
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,7 +31,6 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Verify container publication gate
         run: node --test scripts/require-main-ci.test.mjs scripts/deploy-azure.test.mjs scripts/shopify-listing.test.mjs
-
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Lint
@@ -40,6 +39,77 @@ jobs:
         run: node --experimental-strip-types --test --test-concurrency=1 tests/unit/*.test.mjs
       - name: Typecheck
         run: npm run typecheck
+
+  # The merged commit is re-checked, but browser and Docker smoke tests are
+  # executed once against its PR head instead of again before image publication.
+  browser:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    env:
+      # Read by playwright.config.ts: each part runs a third of the tests.
+      PLAYWRIGHT_SHARD: ${{ matrix.part }}/3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Restore Next.js compiler cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: ${{ runner.os }}-next-commerce-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-next-commerce-${{ hashFiles('package-lock.json') }}-
+      - name: Build
+        run: npm run build
+      - name: Prepare verified standalone server
+        run: |
+          cp -a .next/static .next/standalone/.next/static
+          cp -a public .next/standalone/public
+      - name: Restore Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium
+        # Ubuntu's hosted image already has Chromium's shared libraries. Avoid
+        # apt installing unrelated fonts; browser launch still validates dependencies.
+        run: npx playwright install chromium
+      - name: Verify restored UI and current integration flows on desktop and mobile
+        run: |
+          npx playwright test tests/e2e/sales-without-tax-live.spec.ts tests/e2e/demo-live.spec.ts tests/e2e/last-year-live.spec.ts tests/e2e/report-schedules-live.spec.ts tests/e2e/why-profit-moved.spec.ts tests/e2e/settings-screens.spec.ts tests/e2e/data-source-choices.spec.ts tests/e2e/demo-server-products.spec.ts tests/e2e/product-profit-live.spec.ts tests/e2e/products-screen.spec.ts tests/e2e/home-overview.spec.ts tests/e2e/do-first.spec.ts tests/e2e/advisor-look.spec.ts tests/e2e/advisor-live.spec.ts tests/e2e/decisions-live.spec.ts tests/e2e/demo-decisions.spec.ts tests/e2e/report-snapshots-live.spec.ts tests/e2e/stock-ads-live.spec.ts tests/e2e/inventory-live.spec.ts tests/e2e/report-emails.spec.ts tests/e2e/app-store-billing.spec.ts tests/e2e/demo-data.spec.ts tests/e2e/approved-workspaces.spec.ts tests/e2e/merchant-tracking-pages.spec.ts tests/e2e/native-meta.spec.ts tests/e2e/restored-ui.spec.ts tests/e2e/commerce-navigation-dedup.spec.ts tests/e2e/cost-per-order.spec.ts tests/e2e/top-creatives-live.spec.ts tests/e2e/dynamic-ad-channels.spec.ts tests/e2e/advertising-multi-currency.spec.ts tests/e2e/server-shapes.spec.ts tests/e2e/ad-funds-live.spec.ts tests/e2e/cash-forecast-live.spec.ts tests/e2e/pnl-closing-live.spec.ts tests/e2e/pnl-report-live.spec.ts tests/e2e/pnl-views-live.spec.ts tests/e2e/profit-and-loss.spec.ts tests/e2e/bosta-connection.spec.ts tests/e2e/gateway-fees.spec.ts tests/e2e/salaries.spec.ts tests/e2e/money-basis.spec.ts tests/e2e/business-overview-live.spec.ts tests/e2e/courier-quality-live.spec.ts tests/e2e/customers-live.spec.ts tests/e2e/vat-page.spec.ts tests/e2e/who-owes-what.spec.ts tests/e2e/returns-to-check.spec.ts tests/e2e/cash-forecast-off.spec.ts tests/e2e/ad-spend-freshness-live.spec.ts tests/e2e/expenses-live.spec.ts tests/e2e/expenses-switch-live.spec.ts tests/e2e/urgent-alerts-live.spec.ts tests/e2e/refusal-risk-live.spec.ts tests/e2e/price-changes-live.spec.ts tests/e2e/order-detail-live.spec.ts tests/e2e/products-board-live.spec.ts tests/e2e/products-performance-live.spec.ts tests/e2e/buying-plan-live.spec.ts tests/e2e/profit-calculator.spec.ts tests/e2e/arabic-landing.spec.ts tests/e2e/search-pages.spec.ts tests/e2e/plain-errors.spec.ts --project=chromium --project=mobile-chromium --workers=2
+      - name: Save commerce browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: commerce-browser-evidence-${{ matrix.part }}
+          path: artifacts/browser
+          if-no-files-found: ignore
+          retention-days: 7
+
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
       - name: Restore Next.js compiler cache
         if: github.event_name == 'pull_request'
         uses: actions/cache@v4
@@ -51,36 +121,11 @@ jobs:
       - name: Build
         if: github.event_name == 'pull_request'
         run: npm run build
-      # The merged commit is re-checked, but browser and Docker smoke tests are
-      # executed once against its PR head instead of again before image publication.
       - name: Prepare verified standalone server
         if: github.event_name == 'pull_request'
         run: |
           cp -a .next/static .next/standalone/.next/static
           cp -a public .next/standalone/public
-      - name: Restore Playwright browsers
-        if: github.event_name == 'pull_request'
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('package-lock.json') }}
-      - name: Install Chromium
-        if: github.event_name == 'pull_request'
-        # Ubuntu's hosted image already has Chromium's shared libraries. Avoid
-        # apt installing unrelated fonts; browser launch still validates dependencies.
-        run: npx playwright install chromium
-      - name: Verify restored UI and current integration flows on desktop and mobile
-        if: github.event_name == 'pull_request'
-        run: |
-          npx playwright test tests/e2e/sales-without-tax-live.spec.ts tests/e2e/demo-live.spec.ts tests/e2e/last-year-live.spec.ts tests/e2e/report-schedules-live.spec.ts tests/e2e/why-profit-moved.spec.ts tests/e2e/settings-screens.spec.ts tests/e2e/data-source-choices.spec.ts tests/e2e/demo-server-products.spec.ts tests/e2e/product-profit-live.spec.ts tests/e2e/products-screen.spec.ts tests/e2e/home-overview.spec.ts tests/e2e/do-first.spec.ts tests/e2e/advisor-look.spec.ts tests/e2e/advisor-live.spec.ts tests/e2e/decisions-live.spec.ts tests/e2e/demo-decisions.spec.ts tests/e2e/report-snapshots-live.spec.ts tests/e2e/stock-ads-live.spec.ts tests/e2e/inventory-live.spec.ts tests/e2e/report-emails.spec.ts tests/e2e/app-store-billing.spec.ts tests/e2e/demo-data.spec.ts tests/e2e/approved-workspaces.spec.ts tests/e2e/merchant-tracking-pages.spec.ts tests/e2e/native-meta.spec.ts tests/e2e/restored-ui.spec.ts tests/e2e/commerce-navigation-dedup.spec.ts tests/e2e/cost-per-order.spec.ts tests/e2e/top-creatives-live.spec.ts tests/e2e/dynamic-ad-channels.spec.ts tests/e2e/advertising-multi-currency.spec.ts tests/e2e/server-shapes.spec.ts tests/e2e/ad-funds-live.spec.ts tests/e2e/cash-forecast-live.spec.ts tests/e2e/pnl-closing-live.spec.ts tests/e2e/pnl-report-live.spec.ts tests/e2e/pnl-views-live.spec.ts tests/e2e/profit-and-loss.spec.ts tests/e2e/bosta-connection.spec.ts tests/e2e/gateway-fees.spec.ts tests/e2e/salaries.spec.ts tests/e2e/money-basis.spec.ts tests/e2e/business-overview-live.spec.ts tests/e2e/courier-quality-live.spec.ts tests/e2e/customers-live.spec.ts tests/e2e/vat-page.spec.ts tests/e2e/who-owes-what.spec.ts tests/e2e/returns-to-check.spec.ts tests/e2e/cash-forecast-off.spec.ts tests/e2e/ad-spend-freshness-live.spec.ts tests/e2e/expenses-live.spec.ts tests/e2e/expenses-switch-live.spec.ts tests/e2e/urgent-alerts-live.spec.ts tests/e2e/refusal-risk-live.spec.ts tests/e2e/price-changes-live.spec.ts tests/e2e/order-detail-live.spec.ts tests/e2e/products-board-live.spec.ts tests/e2e/products-performance-live.spec.ts tests/e2e/buying-plan-live.spec.ts tests/e2e/profit-calculator.spec.ts tests/e2e/arabic-landing.spec.ts tests/e2e/search-pages.spec.ts tests/e2e/plain-errors.spec.ts --project=chromium --project=mobile-chromium --workers=2
-      - name: Save commerce browser evidence
-        if: github.event_name == 'pull_request' && always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: commerce-browser-evidence
-          path: artifacts/browser
-          if-no-files-found: ignore
-          retention-days: 7
       - name: Test public-site audit failure cases
         run: npm run test:public-audit
       - name: Verify standalone production container
@@ -113,3 +158,22 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+  # The one check to wait for before a merge.
+  verify:
+    needs: [static, browser, package]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every part to have passed
+        env:
+          STATIC: ${{ needs.static.result }}
+          BROWSER: ${{ needs.browser.result }}
+          PACKAGE: ${{ needs.package.result }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          echo "static=$STATIC browser=$BROWSER package=$PACKAGE event=$EVENT"
+          test "$STATIC" = success
+          test "$PACKAGE" = success
+          # The browser tests are skipped only for a commit that is already on main.
+          if [ "$EVENT" = push ]; then test "$BROWSER" = skipped; else test "$BROWSER" = success; fi
