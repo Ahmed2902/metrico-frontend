@@ -6,6 +6,7 @@ import { RowSheet } from "@/shared/design-system/kit";
 import { ReadError, useRead } from "@/modules/expenses/components/expense-kit";
 import { can } from "@/modules/team/roles";
 import { getVat, sayAdVat, sayExpenseVat, sayProductCostVat, sayPurchaseVat, setGetsVatBack, type ProductCostVat } from "./vat.api";
+import { VatInvoices } from "./VatInvoices";
 import { adBills, productCostText, rateText, typed } from "./vat.model";
 import "./vat.css";
 
@@ -133,7 +134,6 @@ export function VatQuestions({ storeId, demo, role }: { storeId: string; demo: b
   if (read.status === 404 && read.code === "VAT_REPORT_NOT_ENABLED") return <EmptyState title="VAT is not switched on" description="It is not available for this store yet." />;
   if (!d) return read.error ? <ReadError what="your VAT answers" error={read.error} retry={read.reload} /> : <Card title="VAT"><LoadingState lines={5} /></Card>;
   const ctx: Ctx = { storeId, locked: demo ? "Demo data cannot be changed." : can(role, "editCosts") ? null : "Only owners and admins can change this.", saved: () => setVersion((v) => v + 1) }, bills = adBills(d);
-  if (d.getsVatBack === undefined && !d.productCostVat && !bills.length) return <EmptyState title="Nothing to answer about VAT yet" description="The VAT of a payment is on the payment itself." />;
   return (
     <div className="mx-stack mx-exp mx-vat" data-testid="vat-questions" aria-busy={read.loading}>
       {d.getsVatBack === undefined ? null : <GetsVatBack ctx={ctx} value={d.getsVatBack} />}
@@ -146,6 +146,7 @@ export function VatQuestions({ storeId, demo, role }: { storeId: string; demo: b
           </RowSheet>
         </Card>
       ) : null}
+      <VatInvoices storeId={storeId} demo={demo} locked={ctx.locked} />
     </div>
   );
 }

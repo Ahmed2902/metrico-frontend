@@ -8,7 +8,8 @@ import { testStore } from "./helpers/mock-api";
 /* Finance > Cost settings > VAT: the answers that change profit, each asked once. A rate is never guessed. */
 const URL_ = "/app/finance?tab=expenses&view=settings&part=vat", at = "/v1/stores/store_test_1", base = `${at}/business-performance/vat`;
 const flags = { [`GET ${at}/feature-flags`]: { json: { flags: { "vat-report": true, expenses: true } } } };
-const month = (label: Record<string, unknown> = {}) => ({ month: "2026-04", currency: "EGP", getsVatBack: null as boolean | null, ...label });
+const invoice = { id: "i1", source: "INVOICE", name: "Customs", date: "2026-04-05", vat: 100, covers: null };
+const month = (label: Record<string, unknown> = {}) => ({ month: "2026-04", currency: "EGP", firstMonth: "2026-01", currentMonth: "2026-04", range: { from: "2026-04-01", to: "2026-04-15" }, paid: { invoices: { items: [] as unknown[] } }, getsVatBack: null as boolean | null, ...label });
 function server({ label = {} as Record<string, unknown> } = {}) {
   const sent: { method: string; path: string; body: unknown }[] = [], asked: string[] = [];
   const note = (r: Request) => { sent.push({ method: r.method(), path: new URL(r.url()).pathname.replace(/^.*\/stores\/[^/]+/, ""), body: r.postDataJSON() }); return { json: {} }; };
@@ -34,7 +35,7 @@ test("whether the business gets VAT back is asked once, and an older server is n
   await expect(page.getByTestId("vat-back")).toContainText("expenses, product costs and the fees of couriers and payment companies count in profit without their VAT. If no, with it, and the VAT on your ad bills is a cost too.");
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await open(page, server({ label: { getsVatBack: undefined } }));
-  await expect(page.getByText("Nothing to answer about VAT yet")).toBeVisible();
+  await expect(page.getByTestId("vat-invoices")).toBeVisible();
   await expect(page.getByTestId("vat-back")).toHaveCount(0);
 });
 
@@ -82,7 +83,7 @@ test("the VAT in product costs is asked once, with where it is, and says that fi
   await expect.poll(() => s.sent.at(-1)?.body).toEqual({ vatPercent: null, vatOnTop: false });
 });
 
-const bills = { adBills: [{ provider: "META", name: "Meta ads", vatPercent: 14 }], productCostVat: { vatPercent: null, vatOnTop: false } };
+const bills = { paid: { invoices: { items: [invoice] } }, adBills: [{ provider: "META", name: "Meta ads", vatPercent: 14 }], productCostVat: { vatPercent: null, vatOnTop: false } };
 test("an analyst reads and cannot answer; a viewer sees no money and asks for none", async ({ page }) => {
   await open(page, server({ label: bills }), { role: "ANALYST" });
   await expect(page.getByTestId("vat-back").getByRole("button", { name: "Yes" })).toBeDisabled();
@@ -101,7 +102,40 @@ test("sample data shows everything and changes nothing", async ({ page }) => {
   await open(page, s, { live: false });
   await expect(page.getByTestId("vat-questions")).toContainText("Demo data cannot be changed.");
   await expect(row(page, "META").getByRole("button")).toHaveCount(0);
+  await expect(row(page, "i1")).toContainText("Customs");
+  await expect(page.getByRole("button", { name: /Add a VAT invoice|Remove the invoice/ })).toHaveCount(0);
   expect(s.sent).toEqual([]);
+});
+
+test("an invoice that is on no payment is added once and can be removed, in its own month", async ({ page }) => {
+  const s = server(), asked: (string | null)[] = [];
+  let items: unknown[] = [invoice];
+  Object.assign(s.routes, {
+    [`GET ${base}`]: (r: Request) => { const m = new URL(r.url()).searchParams.get("month"); asked.push(m); return { json: month({ month: m ?? "2026-04", paid: { fees: {}, invoices: { items: m ? [] : items } } }) }; },
+    [`POST ${base}/invoices`]: (r: Request) => { s.sent.push({ method: "POST", path: "/invoices", body: r.postDataJSON() }); return { status: 201, json: {} }; },
+    [`DELETE ${base}/invoices/i1`]: () => { s.sent.push({ method: "DELETE", path: "/invoices/i1", body: null }); items = []; return { json: {} }; },
+  });
+  await open(page, s);
+  const box = page.getByTestId("vat-invoices");
+  await expect(row(page, "i1")).toContainText("EGP 100 VAT");
+  await page.getByRole("button", { name: "Add a VAT invoice" }).click();
+  const form = page.getByRole("form", { name: "Add a VAT invoice" });
+  await form.getByRole("button", { name: "Add invoice" }).click();
+  await expect(form.getByRole("alert")).toContainText("Enter the date, who it is from and the VAT on it.");
+  await form.getByLabel("Invoice date").fill("2026-04-09");
+  await form.getByRole("textbox", { name: "From", exact: true }).fill("Statement");
+  await form.getByLabel("VAT on it (EGP)").fill("75.5");
+  await form.getByLabel("It replaces the fees of").selectOption("PAYMOB");
+  await form.getByRole("button", { name: "Add invoice" }).click();
+  await expect(box.getByRole("status")).toHaveText("Added. It counts in April 2026.");
+  expect(s.sent).toHaveLength(1);
+  expect(s.sent[0]!.body).toMatchObject({ date: "2026-04-09", name: "Statement", vatAmount: 75.5, covers: "PAYMOB" });
+  await box.getByRole("button", { name: "Remove the invoice of Customs" }).click();
+  await expect(box.getByRole("status")).toHaveText("Removed. It no longer counts.");
+  await expect(row(page, "i1")).toHaveCount(0);
+  await box.getByRole("button", { name: "Show March 2026" }).click();
+  await expect(box).toContainText("No invoice added in March 2026.");
+  expect(asked.at(-1)).toBe("2026-03");
 });
 
 test("the old address lands on the VAT answers, and there is no VAT page any more", async ({ page }) => {
@@ -149,6 +183,6 @@ test("on a phone nothing scrolls sideways and the controls are big enough", asyn
   await open(page, server({ label: { adBills: [{ provider: "META", name: "Meta ads", vatPercent: null }], productCostVat: { vatPercent: null, vatOnTop: false } } }));
   await expect(row(page, "META").getByRole("textbox")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  for (const control of [row(page, "META").getByRole("button", { name: "No VAT on Meta ads" }), row(page, "META").getByRole("textbox"), page.getByTestId("vat-back").getByRole("button", { name: "Yes" })])
+  for (const control of [row(page, "META").getByRole("button", { name: "No VAT on Meta ads" }), row(page, "META").getByRole("textbox"), page.getByTestId("vat-back").getByRole("button", { name: "Yes" }), page.getByRole("button", { name: "Add a VAT invoice" })])
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });

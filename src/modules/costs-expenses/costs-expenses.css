@@ -14,7 +14,7 @@
 .mx-costs-parts a[aria-current] { border-color: var(--mx-text); background: var(--mx-text); color: var(--mx-canvas); }
 .mx-finance-views { display: inline-flex; flex-wrap: wrap; gap: 2px; max-inline-size: 100%; justify-self: start; align-self: flex-start; padding: 3px; border-radius: 12px; background: var(--mx-surface-muted); }
 .mx-finance-views a { display: inline-flex; align-items: center; min-block-size: 32px; padding-inline: 14px; border-radius: 9px; color: var(--mx-text-secondary); font: 500 var(--mx-text-sm)/1 var(--mx-font); text-decoration: none; }
-.mx-finance-views a[aria-current] { background: var(--mx-surface); color: var(--mx-text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.mx-finance-views a[aria-current] { background: var(--mx-surface-elevated, var(--mx-surface)); color: var(--mx-text); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
 .mx-costs-panel-top dd.mx-note { font: 400 var(--mx-text-sm)/1.4 var(--mx-font); }
 .mx-costs-add button:focus-visible, .mx-costs-parts a:focus-visible, .mx-finance-views a:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
 /* On a phone: the name and the amount side by side, then the kind and the state. */
