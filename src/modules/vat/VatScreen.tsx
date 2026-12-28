@@ -128,14 +128,14 @@ function AddInvoice({ ctx, maxDay, fees, covers, setCovers }: { ctx: Ctx; maxDay
 }
 
 const ANSWERS: [string, boolean | null][] = [["Yes", true], ["No", false], ["Not sure", null]];
-/** One question that changes how courier and payment company fees count in profit. */
+/** One question that changes how expenses and the fees of couriers and payment companies count in profit. */
 function GetsVatBack({ ctx, value }: { ctx: Ctx; value: boolean | null }) {
   const save = useSaving(ctx.saved), id = useId();
   return (
     <Card title="Does your business get back the VAT it pays?" money>
       <div data-testid="vat-back">
         <div className="mx-segmented" role="group" aria-labelledby={id}>{ANSWERS.map(([label, answer]) => <button key={label} type="button" aria-pressed={value === answer} disabled={Boolean(ctx.locked) || save.busy} onClick={() => void save.run(() => setGetsVatBack(ctx.storeId, answer))}>{label}</button>)}</div>
-        <p className="mx-note" id={id}>If yes, courier and payment company fees count in profit without their VAT.</p>
+        <p className="mx-note" id={id}>If yes, expenses and the fees of couriers and payment companies count in profit without their VAT. If no, with it.</p>
         {ctx.locked ? <p className="mx-note">{ctx.locked}</p> : null}
         {save.error ? <p role="alert" className="mx-note">{save.error}</p> : null}
       </div>

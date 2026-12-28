@@ -146,6 +146,7 @@ test("whether the business gets VAT back is asked once, and an older server is n
   await expect(box.getByRole("button", { name: "Not sure" })).toHaveAttribute("aria-pressed", "true");
   await box.getByRole("button", { name: "Yes" }).click();
   await expect.poll(() => s.sent).toEqual([{ method: "PUT", path: "/business-performance/vat/gets-vat-back", body: { getsVatBack: true } }]);
+  await expect(page.getByTestId("vat-back")).toContainText("expenses and the fees of couriers and payment companies count in profit without their VAT. If no, with it.");
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await open(page, server(), { pick: false });
   await expect(page.getByTestId("vat-rates")).toBeVisible();
@@ -219,14 +220,22 @@ test("the expense form asks for the VAT inside the amount", async ({ page }) => 
   await form.getByLabel("Amount", { exact: false }).first().fill("114");
   await form.getByLabel("Group").selectOption({ label: "Salaries" });
   await form.getByLabel("First payment date").fill("2027-02-01");
-  await expect(form).toContainText("If you get VAT back, enter the amount without VAT.");
+  // The amount can be typed as it is on the bill: what is inside it is said below.
+  await expect(form).toContainText("If this has VAT in it, say so below.");
+  await expect(form).not.toContainText("enter the amount without VAT");
   await form.getByRole("combobox", { name: /^VAT/ }).selectOption("percent");
   await form.getByLabel("VAT percent").fill("14");
   await form.getByRole("button", { name: "Add expense", exact: true }).click();
   await expect(form.getByRole("alert").filter({ hasText: "Choose one." })).toBeVisible();
   const created = () => e.sent.filter((s) => s.path === "/expenses").map((s) => s.body as { vatPercent?: number; vatOnTop?: boolean });
   expect(created()).toEqual([]);
+  const note = form.getByTestId("vat-in-profit");
+  await expect(note).toHaveCount(0);
+  await form.getByLabel("No, it comes on top").check();
+  await expect(note).toContainText("does not get back the VAT it pays, the VAT is added to this cost");
   await form.getByLabel("Yes, it is inside").check();
+  await expect(note).toContainText("this counts in profit without its VAT");
+  await expect(note.getByRole("link")).toHaveAttribute("href", "/app/finance?tab=vat");
   await form.getByRole("button", { name: "Add expense", exact: true }).click();
   await expect.poll(() => created().map((b) => [b.vatPercent, b.vatOnTop])).toEqual([[14, false]]);
 });

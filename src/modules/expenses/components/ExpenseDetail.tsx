@@ -2,13 +2,14 @@
 
 import { useState, type ReactNode } from "react";
 import { Button, EmptyState, LoadingState } from "@/shared/design-system";
+import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
+import { VAT_FLAG } from "@/modules/shell/route-map";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { changeExpense, checkEnd, checkRemoval, editExpense, endExpense, getExpense, listPayments, removeExpense, type EndCheck, type Expense, type Removal } from "../expenses.api";
-import { AMOUNT_ERROR, MAX_TEXT, addMonths, byDayOfMonth, date, endDateFor, hintTexts, isDate, lastDay, lastPaymentText, monthName, monthOf, nextLabel, readAmount, removalText, repeatText } from "../expenses.model";
+import { AMOUNT_ERROR, MAX_TEXT, addMonths, amountHint, byDayOfMonth, date, endDateFor, hintTexts, isDate, lastDay, lastPaymentText, monthName, monthOf, nextLabel, readAmount, removalText, repeatText } from "../expenses.model";
 import { NameSelect, ReadError, readAll, useRead, useSave, type Ctx } from "./expense-kit";
 import { PaymentRow } from "./PaymentRow";
-import { VAT_HINT } from "./ExpenseForm";
 
 const MonthSelect = ({ label, hint, value, from, count, now, onChange }: { label: string; hint?: string; value: string; from: string; count: number; now: string; onChange: (m: string) => void }) => (
   <Field label={label} hint={hint}><select value={value} onChange={(e) => onChange(e.target.value)}>{Array.from({ length: count }, (_, i) => addMonths(from, i)).map((m) => <option key={m} value={m}>{monthName(m, now)}</option>)}</select></Field>
@@ -19,6 +20,7 @@ function Part({ title, open, toggle, children }: { title: string; open: boolean;
 }
 
 function ChangeForm({ e, ctx }: { e: Expense; ctx: Ctx }) {
+  const vatOn = useStoreFlag(VAT_FLAG);
   const monthly = byDayOfMonth(e.repeat), cash = e.kind === "CASH_ONLY", now = monthOf(ctx.today);
   const [d, setD] = useState({ from: monthly ? now : ctx.today, amount: String(e.amount), payDay: String(e.payDay ?? ""), groupId: e.groupId ?? "", departmentId: e.departmentId ?? "" });
   const save = useSave();
@@ -43,7 +45,7 @@ function ChangeForm({ e, ctx }: { e: Expense; ctx: Ctx }) {
       {monthly ? <MonthSelect label="Starting with" hint={e.coversMonth === "BEFORE" ? "The month the payment is for, not the month it is paid in." : undefined} value={d.from} from={now} count={25} now={ctx.today} onChange={(from) => setD({ ...d, from })} />
         : <Field label="Starting on" hint="From the first payment on or after this day."><input type="date" min={`${now}-01`} value={d.from} onChange={(x) => setD({ ...d, from: x.target.value })} /></Field>}
       <div className="mx-exp-two">
-        <Field label={`New amount (${e.currencyCode})`} hint={VAT_HINT}><input inputMode="decimal" value={d.amount} onChange={(x) => setD({ ...d, amount: x.target.value })} /></Field>
+        <Field label={`New amount (${e.currencyCode})`} hint={amountHint(e, vatOn)}><input inputMode="decimal" value={d.amount} onChange={(x) => setD({ ...d, amount: x.target.value })} /></Field>
         {monthly ? <Field label="Payment day" hint="29 to 31 is the last day of a shorter month."><input inputMode="numeric" value={d.payDay} onChange={(x) => setD({ ...d, payDay: x.target.value })} /></Field> : null}
       </div>
       {cash ? null : <NameSelect of="groups" value={d.groupId} onChange={(groupId) => setD({ ...d, groupId })} ctx={ctx} keep={e.groupId ? { id: e.groupId, name: e.groupName ?? "This group" } : null} />}

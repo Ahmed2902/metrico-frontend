@@ -18,6 +18,14 @@ export const date = (d: string, today: string) => day(d, d.slice(0, 4) !== today
 export const NO_RATE = "No exchange rate yet";
 /** The amount as entered. One in another currency adds the store's amount, or says it has none. */
 export const moneyText = (m: Money, store: string) => (m.currency === store ? exactAmount(m.amount, store) : `${exactAmount(m.amount, m.currency)} (${m.storeAmount === null ? NO_RATE.toLowerCase() : exactAmount(m.storeAmount, store)})`);
+/** How to type an amount that can have VAT in it. What was said about the VAT holds for every payment of the expense, so a new amount is typed the same way.
+    `canSay`: the store has the VAT page. Without it nothing can be said, so VAT that comes back is left out by hand. */
+export function amountHint(e: Pick<Expense, "kind" | "vatPercent" | "vatOnTop"> | null, canSay: boolean): string | undefined {
+  if (e?.kind === "CASH_ONLY" || e?.vatPercent === 0) return undefined;
+  if (e?.vatPercent) return e.vatOnTop ? "Enter it without VAT, as before." : "Enter it with its VAT, as before.";
+  if (!canSay) return "If you get VAT back, enter the amount without VAT.";
+  return e ? "If this has VAT in it, say so on the VAT page." : "If this has VAT in it, say so below.";
+}
 /** A total that leaves something out is never shown as the total. */
 export const sumText = (s: Sum, currency: string) => (s.total !== null ? exactAmount(s.total, currency) : s.knownTotal > 0 ? `At least ${exactAmount(s.knownTotal, currency)}` : "Unknown");
 export const missingRate = (s: Sum) => (s.notConverted > 0 ? `${s.notConverted} ${s.notConverted === 1 ? "amount" : "amounts"} in another currency left out: no exchange rate yet.` : null);

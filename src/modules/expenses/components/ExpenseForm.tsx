@@ -1,16 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
 import { CASH_FORECAST_FLAG, VAT_FLAG } from "@/modules/shell/route-map";
 import { Button } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { createExpense, previewExpense, type Preview, type Repeat } from "../expenses.api";
-import { MAX_TEXT, REPEATS, asksLastDay, blankExpense, buildExpense, coversChoice, coversText, date, hintTexts, isDate, lastPaymentText, moneyText, repeatText, type ExpenseDraft } from "../expenses.model";
+import { MAX_TEXT, REPEATS, amountHint, asksLastDay, blankExpense, buildExpense, coversChoice, coversText, date, hintTexts, isDate, lastPaymentText, moneyText, repeatText, type ExpenseDraft } from "../expenses.model";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { NameSelect, useSave, type Ctx } from "./expense-kit";
 
-export const VAT_HINT = "If you get VAT back, enter the amount without VAT.";
 /** The server answers in the words of the expense: which dates, and what it changes in the past. */
 function PreviewBox({ preview, error, ctx, text }: { preview: Preview | null; error: string | null; ctx: Ctx; text: string | null }) {
   const past = preview?.pastMonths;
@@ -67,7 +67,7 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
     <form className="mx-exp-form" aria-label="Add an expense" noValidate onSubmit={(e) => void submit(e)}>
       <Field label="Name"><input value={d.name} maxLength={MAX_TEXT.name} autoComplete="off" placeholder="Salaries, rent, a tool you pay for" onChange={(e) => set({ name: e.target.value })} /></Field>
       <div className="mx-exp-two">
-        <Field label="Amount" hint={VAT_HINT}><input inputMode="decimal" autoComplete="off" value={d.amount} onChange={(e) => set({ amount: e.target.value })} /></Field>
+        <Field label="Amount" hint={cash ? undefined : amountHint(null, vatOn)}><input inputMode="decimal" autoComplete="off" value={d.amount} onChange={(e) => set({ amount: e.target.value })} /></Field>
         <Field label="Currency"><input value={d.currency} maxLength={3} autoCapitalize="characters" autoComplete="off" onChange={(e) => set({ currency: e.target.value.toUpperCase() })} /></Field>
       </div>
       {cash ? null : <NameSelect of="groups" value={d.groupId} onChange={(groupId) => set({ groupId })} ctx={ctx} />}
@@ -80,6 +80,7 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
           <legend>Is the VAT in the amount above?</legend>
           <label className="mx-exp-check"><input type="radio" name="vat-where" checked={where === "top"} onChange={() => setWhere("top")} /><span>No, it comes on top</span></label>
           <label className="mx-exp-check"><input type="radio" name="vat-where" checked={where === "inside"} onChange={() => setWhere("inside")} /><span>Yes, it is inside</span></label>
+          {where && !cash ? <p className="mx-note" data-testid="vat-in-profit">{where === "inside" ? "If your business gets back the VAT it pays, this counts in profit without its VAT." : "If your business does not get back the VAT it pays, the VAT is added to this cost in your profit."} <Link className="mx-card-link" href="/app/finance?tab=vat">Say it once on the VAT page</Link></p> : null}
           {tried && percent !== null && percent > 0 && !where ? <p role="alert" className="mx-note">Choose one.</p> : null}
         </fieldset>
       ) : null}
