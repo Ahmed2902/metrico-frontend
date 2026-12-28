@@ -11,7 +11,7 @@ export type GroupCategory = "OPERATIONS" | "MARKETING" | "OTHER";
 export type Money = { amount: number; currency: string; storeAmount: number | null; reason: string | null };
 export type Payment = {
   expenseId: string; name: string; kind: ExpenseKind; /** Names the payment in the address. */ periodStart: string; date: string; covers: { from: string; to: string } | null;
-  planned: Money; paid: (Money & { date: string }) | null; /** Nobody marked it: it is taken as paid on its day. */ paidAssumed: boolean; changed: boolean; status: PaymentStatus;
+  /** `planned` and `paid` are as typed: VAT that comes on top is not in them. */ planned: Money; paid: (Money & { date: string }) | null; /** What leaves the bank, with VAT on top. Absent on an older server. */ toPay?: Money; /** Nobody marked it: it is taken as paid on its day. */ paidAssumed: boolean; changed: boolean; status: PaymentStatus;
 };
 export type LastPayment = { date: string; lastCoveredMonth: string | null };
 export type ExpenseInput = {

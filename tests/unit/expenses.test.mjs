@@ -100,3 +100,17 @@ test('how to type an amount follows what was said about its VAT', () => {
   assert.equal(x.amountHint(e({ vatPercent: 0 }), true), undefined);
   assert.equal(x.amountHint(e({ kind: 'CASH_ONLY' }), true), undefined);
 });
+
+test('a payment shows what leaves the bank; what was typed is named only when VAT comes on top of it', () => {
+  const egp = (amount) => ({ amount, currency: 'EGP', storeAmount: amount, reason: null });
+  const p = (over) => ({ planned: egp(1000), paid: null, paidAssumed: false, ...over });
+  const planned = p({ toPay: egp(1140) }), paid = p({ paid: { ...egp(900), date: '2027-01-02' }, toPay: egp(1026) });
+  assert.deepEqual([planned, paid].map((x_) => x.paymentAmount(x_).amount), [1140, 1026]);
+  assert.equal(x.vatOnTopText(planned, 'EGP'), 'EGP 1,000 and the VAT on top');
+  assert.equal(x.vatOnTopText(paid, 'EGP'), 'EGP 900 and the VAT on top');
+  // Nothing on top, and an older server that does not send it.
+  assert.equal(x.vatOnTopText(p({ toPay: egp(1000) }), 'EGP'), null);
+  assert.equal(x.paymentAmount(p({})).amount, 1000);
+  assert.equal(x.paymentAmount(p({ paid: { ...egp(900), date: '2027-01-02' } })).amount, 900);
+  assert.equal(x.hasVatOnTop(p({})), false);
+});
