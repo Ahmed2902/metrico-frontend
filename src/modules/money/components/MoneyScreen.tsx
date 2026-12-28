@@ -9,8 +9,8 @@ import { costBoardFromMetrics } from "../cost-board.model";
 import { useMoneyBasis } from "../useMoneyBasis";
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { Fragment, useState } from "react";
-import { HideInEmbed, Badge, BarList, Card, DsPageHeader, EmptyState, KpiTile, PerformanceChart, SourceLabel, Tabs, Value, LoadingState } from "@/shared/design-system";
+import { Fragment, useState, type ReactNode } from "react";
+import { HideInEmbed, Badge, Card, DsPageHeader, EmptyState, KpiTile, SourceLabel, Tabs, Value, LoadingState } from "@/shared/design-system";
 import { AreaPairChart, FlowChart, MetricCard, isUnknown } from "@/shared/design-system/kit";
 import { plainMetric } from "@/modules/home/home-metrics";
 import { carryFilters } from "@/shared/filters/shared-filters";
@@ -22,19 +22,17 @@ import "./money-screen.css";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import type { Granularity, MoneyData, MoneyRow, WaterfallStep } from "@/modules/demo-data/types";
-import { STATE_HELP, STATE_LABEL } from "@/modules/business-performance/business-performance.model";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { useSession } from "@/modules/session/SessionProvider";
 import { LiveMoneyChannels } from "./LiveMoneyChannels";
 import { LiveBusinessPerformance } from "./LiveBusinessPerformance";
 import { dayText, itemText } from "@/modules/business-performance/ad-freshness.model";
-import { formatStoreDate } from "@/shared/lib/store-time";
 import { egp } from "@/shared/lib/display-currency";
 
 const num = (n: number) => Math.round(n).toLocaleString("en-US");
 const signed = (n: number) => `${n < 0 ? "−" : ""}${egp(Math.abs(n))}`;
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
-const TABS = ["inout", "performance"] as const;
+const TABS = ["inout"] as const;
 /** Costs read as negative in the waterfall. Placeholders (Unknown, Connect a courier) stay as they are. */
 function negate<T extends { kind: string }>(state: T, flip = true): T {
   // The Source column names the source, so the amount itself carries no second badge.
@@ -135,19 +133,19 @@ const CoverageTrack = ({ value }: { value: number }) => <div className="mx-money
 /** A bucket's name on the chart: the day, the week it starts on, or the month. */
 const bucketLabel = (r: MoneyRow, by: Granularity) => new Date(`${r.from}T00:00:00Z`).toLocaleDateString("en-US", by === "month" ? { month: "short", year: "numeric", timeZone: "UTC" } : { month: "short", day: "numeric", timeZone: "UTC" });
 
-export function MoneyScreen() {
+export function MoneyScreen({ ahead }: { /** What is owed and the cash ahead, on the Finance overview. */ ahead?: ReactNode } = {}) {
   return (
     <MoneyScreenGate title="Money" description="Money in, every cost going out, and what is left, with the source of each number." what="Revenue, costs, fees, ad spend, profit and the statement for each period.">
-      <ComparedPage><MoneyScreenBody /></ComparedPage>
+      <ComparedPage><MoneyScreenBody ahead={ahead} /></ComparedPage>
     </MoneyScreenGate>
   );
 }
 
-function MoneyScreenBody() {
+function MoneyScreenBody({ ahead }: { ahead?: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const { filters, timeZone } = useSharedFilters();
+  const { filters } = useSharedFilters();
   const { store } = useSession();
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as (typeof TABS)[number]) : "inout";
   const [basis, setBasis] = useMoneyBasis();
@@ -176,7 +174,7 @@ function MoneyScreenBody() {
   return (
     <div className="mx-page" data-testid="money-screen">
       <DsPageHeader title="Money" description="Money in, every cost going out, and what is left, with the source of each number." preview={money.isDemo} actions={<ScenarioSwitch live />} />
-      {money.error ? <EmptyState title="Could not load Money" description={money.error} /> : !data ? <LoadingState /> : (
+      {money.error ? <div className="mx-stack"><EmptyState title="Could not load Money" description={money.error} />{ahead}</div> : !data ? <LoadingState /> : (
         <Tabs
           active={tab}
           onChange={setTab}
@@ -198,7 +196,7 @@ function MoneyScreenBody() {
                     {data.metrics?.netProfit ? <MetricCard icon={ICON.margin} comparison={false} label="Net margin" metric={plainMetric(data.metrics.netProfit.share)} format={(n) => `${n < 0 ? "−" : ""}${Number(Math.abs(n).toFixed(1))}%`} unknownReason="Needs net profit" /> : null}
                   </section>
                   {fresh?.warnings.length ? <ul className="mx-plain mx-money-adwarn" role="status" data-testid="ad-spend-warnings">{fresh.warnings.map((w) => <li key={w}>{w} <Link className="mx-card-link" href="/app/integrations">Open Connections</Link></li>)}</ul> : null}
-                  {data.live && costBoard?.returnFees && isUnknown(costBoard.returnFees) ? <p className="mx-plain mx-money-adwarn" role="status" data-testid="open-returns-note">Some returned orders have no answer yet, so what they cost you and your net profit are not known. <Link className="mx-card-link" href="/app/finance?tab=returns">Check these returns</Link></p> : null}
+                  {data.live && costBoard?.returnFees && isUnknown(costBoard.returnFees) ? <p className="mx-plain mx-money-adwarn" role="status" data-testid="open-returns-note">Some returned orders have no answer yet, so what they cost you and your net profit are not known. <Link className="mx-card-link" href="/app/finance?tab=expenses&view=settings&part=returns">Check these returns</Link></p> : null}
                   <WhyMoved why={data.why} />
                   <Card title="Where gross sales go" money>
                     <GrossFlow steps={data.waterfall} />
@@ -216,7 +214,7 @@ function MoneyScreenBody() {
                         {data.live && costBoard?.returnFees?.value ? <p className="mx-note" style={{ margin: 0 }}>Losses on returned parcels are not in money out. They are shown apart, under Total costs.</p> : null}
                       </div>
                     </Card>
-                    <Card title="How complete your costs are" actions={<Link className="mx-card-link" href={carryFilters("/app/finance?tab=costs", params)}>Open costs</Link>}>
+                    <Card title="How complete your costs are" actions={<Link className="mx-card-link" href={carryFilters("/app/finance?tab=expenses&view=settings", params)}>Open costs</Link>}>
                       <div className="mx-money-coverage">
                         <KpiTile label="Cost coverage" state={data.costCoverage} format={pct} hint="Share of orders where every product has a known cost" />
                         {"value" in data.costCoverage && typeof data.costCoverage.value === "number" ? <CoverageTrack value={data.costCoverage.value} /> : null}
@@ -226,11 +224,12 @@ function MoneyScreenBody() {
                       </div>
                     </Card>
                   </div>
+                  {ahead}
                   {costBoard ? <CostsRow compare={compare} board={costBoard} currency={data?.currency} live={data.live} /> : null}
                   {data.moneyFlow ? <MoneyFlowCard flow={data.moneyFlow} format={signed} /> : null}
                   <Card title="From gross sales to net profit" padded={false}>
                     <Waterfall steps={data.waterfall} />
-                    {data.vatCollected ? <p className="mx-note mx-money-vat" data-testid="vat-collected">All VAT customers paid, shipping included: <strong><Value state={data.vatCollected.amount} format={egp} /></strong>.{data.vatCollected.atLeast ? ` At least ${egp(data.vatCollected.atLeast)}.` : ""} It is shown for information and not taken off again. If your product costs have VAT in them, <Link className="mx-card-link" href="/app/finance?tab=vat">say so on the VAT page</Link>.</p> : null}
+                    {data.vatCollected ? <p className="mx-note mx-money-vat" data-testid="vat-collected">All VAT customers paid, shipping included: <strong><Value state={data.vatCollected.amount} format={egp} /></strong>.{data.vatCollected.atLeast ? ` At least ${egp(data.vatCollected.atLeast)}.` : ""} It is shown for information and not taken off again. If your product costs have VAT in them, <Link className="mx-card-link" href="/app/finance?tab=expenses&view=settings&part=vat">say so on the VAT page</Link>.</p> : null}
                   </Card>
                   <CostPerOrderLine />
                   <HideInEmbed>{data?.live && store ? <WhatIfLive key={`wi-${store.id}`} storeId={store.id} /> : costBoard ? <WhatIfPanel /> : null}</HideInEmbed>
@@ -258,45 +257,8 @@ function MoneyScreenBody() {
                   >
                     {table.data ? <PeriodTable rows={table.data} knownThrough={fresh?.knownThrough ?? null} /> : <LoadingState />}
                   </Card>
+                  {data.live && store ? <LiveBusinessPerformance key={`bp-${store.id}`} storeId={store.id} /> : null}
                   <p className="mx-note">Past reports never change when a cost changes: each cost applies from its effective date. Custom costs under a category add up into it and stay visible line by line.</p>
-                </div>
-              ),
-            },
-            {
-              id: "performance", label: "Business performance",
-              content: data.live && store ? <LiveBusinessPerformance key={store.id} storeId={store.id} /> : (
-                <div className="mx-stack">
-                  <Card title="Expected revenue by order date">
-                    <PerformanceChart
-                      title="Daily"
-                      dates={data.expectedByDay.map((d) => d.date)}
-                      labels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }))}
-                      longLabels={data.expectedByDay.map((d) => formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" }))}
-                      metrics={[{ key: "expected", label: "Expected revenue", color: "var(--mx-chart-1)", values: data.expectedByDay.map((d) => d.amount), format: egp, note: data.revenueBasis?.applied === "ORDER_PLACED" ? "Counted on the day the order was placed" : bosta ? "Courier-confirmed where delivered" : "Net revenue per order date, delivery assumed" }]}
-                    />
-                    <p className="mx-visually-hidden">{`Net revenue expected per order date from ${formatStoreDate(filters.from, timeZone)} to ${formatStoreDate(filters.to, timeZone)}.`}</p>
-                  </Card>
-                  <div className="mx-grid mx-grid-2">
-<Card title="Share of revenue by state">
-                    <BarList
-                      ariaLabel="Revenue by state"
-                      items={data.revenueStates.filter((x) => x.amount.kind !== "unknown" && x.amount.kind !== "connect-courier").map((x) => ({ key: x.state, label: STATE_LABEL[x.state], value: "value" in x.amount && typeof x.amount.value === "number" ? x.amount.value : 0, display: "value" in x.amount && typeof x.amount.value === "number" ? egp(x.amount.value) : "", sub: `${x.orders} orders`, color: x.state === "DELIVERED" ? "var(--mx-chart-3)" : x.state === "ASSUMED" ? "var(--mx-chart-1)" : x.state === "EXCLUDED" ? "#98a2b3" : "var(--mx-chart-2)" }))}
-                    />
-                  </Card>
-                  <Card title="Revenue by state" padded={false}>
-                    <div className="mx-table-wrap">
-                      <table className="mx-table">
-                        <caption className="mx-visually-hidden">Revenue by state</caption>
-                        <thead><tr><th scope="col">State</th><th scope="col" data-align="end">Orders</th><th scope="col" data-align="end">Amount</th><th scope="col">What it means</th></tr></thead>
-                        <tbody>
-                          {data.revenueStates.map((s) => (
-                            <tr key={s.state}><th scope="row">{STATE_LABEL[s.state]}</th><td data-align="end">{s.orders}</td><td data-align="end"><Value state={s.amount} format={egp} /></td><td>{STATE_HELP[s.state]}</td></tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </Card>
-                  </div>
                 </div>
               ),
             },

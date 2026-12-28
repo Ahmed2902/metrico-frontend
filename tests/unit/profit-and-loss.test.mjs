@@ -46,9 +46,9 @@ test('sections keep the server\'s order, and one the app does not know keeps its
   assert.deepEqual(e.map((_, i) => x.categoryAbove(e, i)), ['Operations', null, 'Other', null]);
 });
 test('what is missing: counted in words, with a link inside the app only', () => {
-  assert.deepEqual(x.missingView({ code: 'PRODUCT_COST', count: 1, fixPath: null }), { code: 'PRODUCT_COST', id: 'PRODUCT_COST ', text: '1 sold unit has no product cost.', short: 'product costs', fix: { label: 'Add product costs', href: '/app/finance?tab=costs' } });
+  assert.deepEqual(x.missingView({ code: 'PRODUCT_COST', count: 1, fixPath: null }), { code: 'PRODUCT_COST', id: 'PRODUCT_COST ', text: '1 sold unit has no product cost.', short: 'product costs', fix: { label: 'Add product costs', href: '/app/finance?tab=expenses&view=settings' } });
   assert.match(x.missingView({ code: 'PRODUCT_COST', count: null, fixPath: null }).text, /^Some sold units have/);
-  assert.equal(x.missingView({ code: 'EXCHANGE_RATE', count: 2, fixPath: '/app/finance?tab=entries&month=2026-03' }).fix.href, '/app/finance?tab=entries&month=2026-03');
+  assert.equal(x.missingView({ code: 'EXCHANGE_RATE', count: 2, fixPath: '/app/finance?tab=expenses&month=2026-03' }).fix.href, '/app/finance?tab=expenses&month=2026-03');
   assert.equal(x.missingView({ code: 'TOO_MANY_ORDERS', count: null, fixPath: null }).fix, null);
   for (const code of ['NEW_CODE', 'toString']) for (const fixPath of ['https://example.com', '//example.com', '/app//example.com', 'javascript:1']) assert.deepEqual(x.missingView({ code, count: 3, fixPath }), { code, id: `${code} ${fixPath}`, text: 'Something this line needs is missing.', short: 'some details', fix: null });
   assert.equal(x.missingWords([{ code: 'ADS_STOPPED', count: 1, fixPath: null }, { code: 'ADS_OTHER_CURRENCY', count: 1, fixPath: null }, { code: 'PRODUCT_COST', count: 1, fixPath: null }]), 'Missing: ad spend and product costs');

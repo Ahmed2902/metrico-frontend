@@ -5,7 +5,7 @@ import { chromium } from '@playwright/test';
 
 const [, , app = 'http://127.0.0.1:3000', store] = process.argv;
 if (!store) throw new Error('Give the id of the local store.');
-const PAGES = ['/app', '/app/finance?tab=money', '/app/finance?tab=profit-and-loss', '/app/finance?tab=who-owes-what', '/app/finance?tab=vat', '/app/finance?tab=entries', '/app/finance?tab=returns', '/app/finance?tab=costs', '/app/finance?tab=economics', '/app/finance?tab=cash',
+const PAGES = ['/app', '/app/finance', '/app/finance?open=owes', '/app/finance?view=cash', '/app/finance?tab=profit-and-loss', '/app/finance?tab=expenses', '/app/finance?tab=expenses&view=order', '/app/finance?tab=expenses&view=settings', '/app/finance?tab=expenses&view=settings&part=all', '/app/finance?tab=expenses&view=settings&part=returns', '/app/finance?tab=expenses&view=settings&part=vat',
   '/app/business', '/app/business?tab=products', '/app/business?tab=customers', '/app/business?tab=funnel', '/app/business?tab=delivery', '/app/ads', '/app/ads?tab=creatives', '/app/ads?tab=regions', '/app/orders', '/app/orders?tab=delivery', '/app/tracking', '/app/tracking?tab=attribution', '/app/advisor', '/app/brain', '/app/settings'];
 // CHROMIUM is the path of a browser when Playwright's own is not installed.
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});

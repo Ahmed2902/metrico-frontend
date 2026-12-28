@@ -29,7 +29,7 @@ async function open(page: Page, s: { routes: Record<string, unknown> } = server(
   await setupApproved(page, s.routes as never);
   await page.goto("/app/tracking");
   if (live) await goLive(page);
-  await page.goto("/app/finance?tab=entries");
+  await page.goto("/app/finance?tab=expenses&view=settings&part=all");
 }
 
 test("a salary is typed once: insurance suggested, the pay shown by the server, unknown tax left unknown", async ({ page }) => {
@@ -104,7 +104,7 @@ test("when the salaries cannot be read it says so, and trying again brings Add s
   const s = server();
   await open(page, { routes: { ...s.routes, [`GET ${base}`]: () => (fail ? { status: 500, json: { message: "The server is busy." } } : { json: { currency: "EGP", today: "2026-12-23", items: [salary()] } }) } });
   await expect(page.getByText("Could not load your salaries")).toBeVisible();
-  await expect(page.getByTestId("to-pay")).toContainText("Shop rent");
+  await expect(page.getByTestId("all-expenses")).toContainText("Packing team");
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("button", { name: "Add salary" })).toBeVisible();

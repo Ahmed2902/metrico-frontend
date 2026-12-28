@@ -47,7 +47,7 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
     const body = vatAmount === undefined ? r.value : { ...r.value, vatAmount };
     setBusy(true); panel.saving(true);
     try {
-      const p = purchase ? await editPurchase(storeId, purchase.id, body) : await createPurchase(storeId, { ...body, status: d.status, clientRequestId: requestId! });
+      const p = purchase ? await editPurchase(storeId, purchase.id, body) : await createPurchase(storeId, { ...body, status: d.status, ...(d.status === "RECEIVED" ? { receivedDate: d.receivedDate } : {}), clientRequestId: requestId! });
       setOlder(!purchase && unsure && savedDiffers({ ...body, status: d.status }, p)); setSaved(p); panel.saved(); onSaved(p);
     } catch (e) {
       setErrors([refusedText(e)]); setTries((n) => n + 1);
@@ -61,9 +61,9 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
       <div className="mx-buy-fields">
         <Field label="Supplier"><input aria-label="Supplier" list={list} value={d.supplierName} onChange={(e) => set({ supplierName: e.target.value })} /></Field>
         <datalist id={list}>{(suppliers ?? []).map((s) => <option key={s.supplierName} value={s.supplierName} />)}</datalist>
-        {purchase ? null : <Field label="Status"><select aria-label="Status" value={d.status} onChange={(e) => change(withStatus(d, e.target.value as PurchaseDraft["status"], now()))}><option value="PLANNED">Planned, not ordered yet</option><option value="ORDERED">Already ordered</option></select></Field>}
-        <Field label="Order date"><input type="date" aria-label="Order date" max={d.status === "ORDERED" ? now() : undefined} value={d.orderDate} onChange={(e) => change(withOrderDate(d, e.target.value))} /></Field>
-        <Field label="Expected arrival" hint={d.expectedArrivalDate ? undefined : "Without it, payments due on arrival have no date."}><input type="date" aria-label="Expected arrival" value={d.expectedArrivalDate} onChange={(e) => set({ expectedArrivalDate: e.target.value })} /></Field>
+        {purchase ? null : <Field label="Status"><select aria-label="Status" value={d.status} onChange={(e) => change(withStatus(d, e.target.value as PurchaseDraft["status"], now()))}><option value="PLANNED">Planned, not ordered yet</option><option value="ORDERED">Ordered, on its way</option><option value="RECEIVED">Already here</option></select></Field>}
+        <Field label="Order date"><input type="date" aria-label="Order date" max={d.status === "PLANNED" ? undefined : now()} value={d.orderDate} onChange={(e) => change(withOrderDate(d, e.target.value))} /></Field>
+        {!purchase && d.status === "RECEIVED" ? <Field label="Arrived on"><input type="date" aria-label="Arrived on" max={now()} value={d.receivedDate ?? ""} onChange={(e) => set({ receivedDate: e.target.value })} /></Field> : <Field label="Expected arrival" hint={d.expectedArrivalDate ? undefined : "Without it, payments due on arrival have no date."}><input type="date" aria-label="Expected arrival" value={d.expectedArrivalDate} onChange={(e) => set({ expectedArrivalDate: e.target.value })} /></Field>}
       </div>
       <fieldset className="mx-status-box">
         <legend>Items</legend>
@@ -91,7 +91,7 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
       </fieldset>
       <fieldset className="mx-status-box" data-testid="purchase-payments">
         <legend>Payments</legend>
-        {d.ownPayments ? <PaymentFields currency={currency} payments={d.payments} nothingToPay={d.nothingToPay} canBeNone={Boolean(purchase)} onChange={set} />
+        {d.ownPayments ? <PaymentFields currency={currency} payments={d.payments} nothingToPay={d.nothingToPay} canBeNone={Boolean(purchase)} today={purchase ? undefined : now()} onChange={set} />
           : <p className="mx-note" data-testid="payments-note">{purchase ? (purchase.payments.length ? "The payments are not changed by hand." : "This purchase has no payments.") : paymentsNote(d, suppliers, group)}</p>}
         {purchase && d.ownPayments ? <PaymentsRule purchase={purchase} /> : null}
         {purchase ? <p className="mx-note" data-testid="payments-follow">Unpaid payments made from the supplier&apos;s terms follow the order date, the arrival date and the total. A payment you type or change stays as you set it.</p> : null}
@@ -100,7 +100,7 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
         </div>
       </fieldset>
       {vatOn ? <Field label={currency ? `VAT on the invoice (${currency})` : "VAT on the invoice"} hint="Leave empty if you do not know yet. 0 means no VAT."><input aria-label="VAT on the invoice" inputMode="decimal" value={vatText} onChange={(e) => set({ vat: e.target.value })} /></Field> : null}
-      <Field label="Notes (optional)"><textarea aria-label="Notes" rows={3} value={d.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
+      <Field label="Details (optional)" hint="Sizes, colours, what was agreed: anything you want to remember."><textarea aria-label="Details" rows={3} value={d.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
       {errors.length ? <Focused key={tries}><FormErrors errors={errors} /></Focused> : null}
       <div className="mx-row"><Button variant="primary" type="submit">{busy ? "Saving…" : "Save purchase"}</Button></div>
       </fieldset>
@@ -116,7 +116,7 @@ export function Saved({ purchase: p, older = false, what = "Purchase", onClose }
       {older ? <p style={{ margin: 0 }}>Press Done, then Edit on this purchase in the list, and make the change there.</p> : null}
       <p style={{ margin: 0 }}>Total: {p.total === null ? <><span className="mx-unknown" data-value-state="unknown">Unknown</span>. <span className="mx-note">{totalReason(p)}</span></> : <strong>{money(p.total, p.currency)}</strong>}</p>
       {p.payments.length ? (
-        <ul className="mx-plain">{p.payments.map((x) => <li key={x.id}><strong>{PAYMENT_LABEL[x.label]}: {money(x.amount, p.currency)}</strong> <span className="mx-note">{x.dueDate ? `Due ${day(x.dueDate)}` : noDueDateReason(p)}</span></li>)}</ul>
+        <ul className="mx-plain">{p.payments.map((x) => <li key={x.id}><strong>{PAYMENT_LABEL[x.label]}: {money(x.amount, p.currency)}</strong> <span className="mx-note">{x.paidDate ? `Paid on ${day(x.paidDate)}` : x.dueDate ? `Due ${day(x.dueDate)}` : noDueDateReason(p)}</span></li>)}</ul>
       ) : <p className="mx-note">{what === "Payments" ? "There is nothing to pay for this purchase." : "This purchase has no payments. Open it with Edit to add them."}</p>}
       {gapText(p) ? <p data-testid="saved-gap" style={{ margin: 0 }}>{gapText(p)}</p> : null}
       <div><Button variant="primary" onClick={onClose}>Done</Button></div>

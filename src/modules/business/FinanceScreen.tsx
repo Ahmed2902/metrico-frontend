@@ -1,129 +1,78 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { DsPageHeader, EmbedPage, EmptyState } from "@/shared/design-system";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect } from "react";
+import { DsPageHeader, EmbedPage, RestrictedState } from "@/shared/design-system";
+import { Drawer } from "@/shared/design-system/Interactive";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { MoneyScreen } from "@/modules/money/components/MoneyScreen";
-import { DemoTabs } from "@/modules/settings/components/SettingsHub";
-import { LiveEntries } from "@/modules/settings/components/LiveCostsTab";
 import { useStoreFlags } from "@/shared/hooks/useStoreFlag";
-import { CASH_FORECAST_FLAG, PROFIT_AND_LOSS_FLAG, VAT_FLAG, WHO_OWES_WHAT_FLAG } from "@/modules/shell/route-map";
+import { CASH_FORECAST_FLAG, PROFIT_AND_LOSS_FLAG, WHO_OWES_WHAT_FLAG } from "@/modules/shell/route-map";
 import { useSession } from "@/modules/session/SessionProvider";
 import { DoFirst } from "@/modules/advisor/DoFirst";
 import { useDataSource, useDemoScenario } from "@/modules/demo-data/scenario";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
-import { RestrictedState } from "@/shared/design-system";
 import { DateRangeControl } from "@/shared/filters/DateRangeControl";
-import { ExpensesScreen } from "@/modules/expenses/components/ExpensesScreen";
 import { ProfitAndLossScreen } from "@/modules/profit-and-loss/ProfitAndLossScreen";
-import { WhoOwesWhatScreen } from "@/modules/who-owes-what/WhoOwesWhatScreen";
-import { VatScreen } from "@/modules/vat/VatScreen";
-import { ReturnsToCheck } from "@/modules/returns/ReturnsToCheck";
+import { OwesCard, WhoOwesWhatScreen } from "@/modules/who-owes-what/WhoOwesWhatScreen";
+import { CostsExpensesScreen } from "@/modules/costs-expenses/CostsExpensesScreen";
+import { CostSettings } from "@/modules/costs-expenses/CostSettings";
+import { BuyingPlan } from "@/modules/products/components/BuyingPlan";
+import { CashCard } from "./components/CashCard";
 import { CashForecast } from "./components/CashForecast";
 import { PillNav } from "./PillNav";
+import { financeHref, financePlace, isOldFinanceTab, type FinancePlace } from "./finance-links";
 
 export const FINANCE_TABS = [
-  { id: "money", label: "Money in and out" },
+  { id: "money", label: "Overview" },
+  { id: "expenses", label: "Costs and expenses" },
   { id: "profit-and-loss", label: "Profit and loss" },
-  { id: "who-owes-what", label: "Who owes what" },
-  { id: "vat", label: "VAT" },
-  { id: "entries", label: "Expenses" },
-  { id: "returns", label: "Returns" },
-  { id: "cash", label: "Cash forecast" },
-  { id: "costs", label: "Costs" },
-  { id: "economics", label: "Business economics" },
 ] as const;
-type Tab = (typeof FINANCE_TABS)[number]["id"];
-/** Tabs that show only while the store's switch is on. */
-const SWITCH: Partial<Record<Tab, string>> = { "profit-and-loss": PROFIT_AND_LOSS_FLAG, "who-owes-what": WHO_OWES_WHAT_FLAG, vat: VAT_FLAG, cash: CASH_FORECAST_FLAG };
-/** Tabs with their own month or days, so the page has no date control. */
-const OWN_DATES: Tab[] = ["profit-and-loss", "who-owes-what", "vat", "entries", "returns", "cash"];
+const TITLE = { order: "What to order", settings: "Cost settings", cash: "Cash forecast" } as const;
 
-function Expenses() {
-  const { store } = useSession();
-  const [source] = useDataSource(store?.id);
-  const [scenario] = useDemoScenario(store?.id);
-  if (!store?.id) return null;
-  const demo = source !== "live";
-  const older = demo ? <EmptyState title="Example expenses are not ready yet" description="Switch to your real data to see and add your own costs." />
-    : <LiveEntries storeId={store.id} role={store.role} currency={store.currencyCode ?? "EGP"} timeZone={store.ianaTimezone ?? "UTC"} />;
-  return <ExpensesScreen key={`${store.id}-${demo ? scenario : "live"}`} storeId={store.id} demo={demo} role={store.role} older={older} />;
-}
-
-function Returns() {
-  const { store } = useSession();
-  if (!store?.id) return null;
-  return <ReturnsToCheck key={store.id} storeId={store.id} role={store.role} />;
-}
-
-function Owes() {
-  const { store } = useSession();
-  const [source] = useDataSource(store?.id);
-  const [scenario] = useDemoScenario(store?.id);
-  const demo = source !== "live";
-  return store?.id ? <WhoOwesWhatScreen key={`${store.id}-${demo ? scenario : "live"}`} storeId={store.id} demo={demo} role={store.role} /> : null;
-}
-
-function Vat() {
-  const { store } = useSession();
-  const [source] = useDataSource(store?.id);
-  const [scenario] = useDemoScenario(store?.id);
-  const demo = source !== "live";
-  return store?.id ? <VatScreen key={`${store.id}-${demo ? scenario : "live"}`} storeId={store.id} demo={demo} role={store.role} /> : null;
-}
-
-function Economics() {
-  return (
-    <div className="mx-stack">
-      <EmbedPage pin="performance"><MoneyScreen /></EmbedPage>
-    </div>
-  );
-}
-
-function Cash() {
-  const { store } = useSession();
-  const [source] = useDataSource(store?.id);
-  const [scenario] = useDemoScenario(store?.id);
-  const demo = source !== "live";
-  return store?.id ? <CashForecast key={`${store.id}-${demo ? scenario : "live"}`} storeId={store.id} demo={demo} role={store.role} timeZone={store.ianaTimezone ?? "UTC"} /> : null;
-}
-
-function Statement() {
-  const { store } = useSession();
-  const [source] = useDataSource(store?.id);
-  const [scenario] = useDemoScenario(store?.id);
-  const demo = source !== "live";
-  return store?.id ? <ProfitAndLossScreen key={`${store.id}-${demo ? scenario : "live"}`} storeId={store.id} storeName={store.name} demo={demo} role={store.role} /> : null;
-}
-
-/* Finance: one sidebar item, up to nine tabs. Profit and loss, Who owes what, VAT and Cash forecast show only when the store has them. Cash forecast looks forward from today; Profit and loss and Expenses have their own month, so they have no date control. Returns lists every open one. Money in and out and Business economics are the Money screen's two views; Costs is the Settings costs editor; Cost per product and Calculators are the live cost list and what-if tools. Money is hidden from roles that may not see it. */
+/* Finance: three pages. Overview is what comes in and goes out, who owes what and the cash ahead. Costs and expenses is everything that costs money, what to order and the cost settings.
+   Profit and loss is the statement. A link to one of the pages there used to be opens the place it moved to. */
 export function FinanceScreen() {
-  const raw = useSearchParams().get("tab");
-  const flagOn = useStoreFlags();
-  // An old link to a tab that is not there opens the first one.
-  const tabs = FINANCE_TABS.filter((t) => { const flag = SWITCH[t.id]; return !flag || flagOn(flag); });
-  const tab: Tab = (tabs as readonly { id: string }[]).some((t) => t.id === raw) ? (raw as Tab) : "money";
-  const canMoney = useCanViewMoney();
+  const params = useSearchParams(), router = useRouter(), flagOn = useStoreFlags(), canMoney = useCanViewMoney();
   const { store } = useSession();
   const [source] = useDataSource(store?.id), [scenario] = useDemoScenario(store?.id);
-  const title = tab === "returns" ? "Returns to check" : FINANCE_TABS.find((t) => t.id === tab)!.label;
+  const asked = financePlace(params), tabs = FINANCE_TABS.filter((t) => t.id !== "profit-and-loss" || flagOn(PROFIT_AND_LOSS_FLAG));
+  // An old link to a page the store does not have opens the first one.
+  const place: FinancePlace = tabs.some((t) => t.id === asked.tab) && (asked.view !== "cash" || flagOn(CASH_FORECAST_FLAG)) ? asked : { tab: "money" };
+  const { tab, view } = place, old = params.get("tab");
+  useEffect(() => { if (isOldFinanceTab(old)) router.replace(financeHref(financePlace(new URLSearchParams(window.location.search)), window.location.search), { scroll: false }); }, [old, router]);
+  const go = useCallback((next: FinancePlace) => router.push(financeHref(next, window.location.search), { scroll: false }), [router]);
+  const closeOwes = useCallback(() => go({ tab: "money" }), [go]);
+  const chooseMonth = useCallback((month: string | null) => { const q = new URLSearchParams(window.location.search); if (month) q.set("month", month); else q.delete("month"); router.replace(`/app/finance?${q}`, { scroll: false }); }, [router]);
+
+  const demo = source !== "live", key = `${store?.id}-${demo ? scenario : "live"}`, timeZone = store?.ianaTimezone ?? "UTC", currency = store?.currencyCode ?? "EGP", shared = { storeId: store?.id ?? "", demo, role: store?.role };
+  const owesOn = flagOn(WHO_OWES_WHAT_FLAG), cashOn = flagOn(CASH_FORECAST_FLAG), href = (next: FinancePlace) => financeHref(next, params);
+  const title = view ? TITLE[view] : FINANCE_TABS.find((t) => t.id === tab)!.label;
   return (
-    <div className="mx-page" data-testid="finance-screen" data-tab={tab}>
+    <div className="mx-page" data-testid="finance-screen" data-tab={tab} data-view={view}>
       <PillNav base="/app/finance" tabs={tabs} active={tab} label="Finance sections" />
-      <DsPageHeader title={title} preview={source !== "live"} actions={<><ScenarioSwitch live />{OWN_DATES.includes(tab) ? null : <DateRangeControl />}</>} />
+      <DsPageHeader title={title} preview={demo} actions={<><ScenarioSwitch live />{tab === "money" && !view ? <DateRangeControl /> : null}</>} />
       <div data-testid={`finance-${tab}`}>
-        {!canMoney ? <RestrictedState title="Finance" what="Money in and out, costs and break-even figures." /> : (
-          <>
-            {tab === "money" ? <div className="mx-stack">{store ? <DoFirst key={store.id} storeId={store.id} area="MONEY" scope={`${source}|${scenario}`} /> : null}<EmbedPage pin="inout"><MoneyScreen /></EmbedPage></div> : null}
-            {tab === "profit-and-loss" ? <Statement /> : null}
-            {tab === "who-owes-what" ? <Owes /> : null}
-            {tab === "vat" ? <Vat /> : null}
-            {tab === "entries" ? <Expenses /> : null}
-            {tab === "returns" ? <Returns /> : null}
-            {tab === "cash" ? <Cash /> : null}
-            {tab === "costs" ? <EmbedPage pin={null}><DemoTabs tab="costs" embedded /></EmbedPage> : null}
-            {tab === "economics" ? <Economics /> : null}
-          </>
+        {!canMoney ? <RestrictedState title="Finance" what="Money in and out, costs and break-even figures." /> : !store ? null : (
+          <div className="mx-stack">
+            {tab === "money" && view === "cash" ? <><div><Link className="mx-card-link" href={href({ tab: "money" })}>Back to Overview</Link></div><CashForecast key={key} {...shared} timeZone={timeZone} /></>
+              : tab === "money" ? <>
+                <DoFirst key={store.id} storeId={store.id} area="MONEY" scope={`${source}|${scenario}`} />
+                <EmbedPage pin="inout"><MoneyScreen ahead={owesOn || cashOn ? <div className="mx-halves" data-testid="finance-ahead">{owesOn ? <OwesCard key={`owes-${key}-${place.open ?? ""}`} {...shared} onOpen={() => go({ tab: "money", open: "owes" })} /> : null}{cashOn ? <CashCard key={`cash-${key}`} {...shared} href={href({ tab: "money", view: "cash" })} /> : null}</div> : null} /></EmbedPage>
+                <Drawer open={place.open === "owes" && owesOn} onClose={closeOwes} title="Who owes what"><WhoOwesWhatScreen key={`all-${key}`} {...shared} /></Drawer>
+              </> : null}
+            {tab === "expenses" ? <>
+              <nav aria-label="Costs and expenses" className="mx-finance-views">
+                <Link href={href({ tab: "expenses" })} aria-current={!view ? "page" : undefined} scroll={false}>By month</Link>
+                <Link href={href({ tab: "expenses", view: "order" })} aria-current={view === "order" ? "page" : undefined} scroll={false}>What to order</Link>
+                <Link href={href({ tab: "expenses", view: "settings" })} aria-current={view === "settings" ? "page" : undefined} scroll={false}>Cost settings</Link>
+              </nav>
+              {view === "order" ? <BuyingPlan key={key} {...shared} timeZone={timeZone} /> : view === "settings" ? <CostSettings key={key} {...shared} currency={currency} timeZone={timeZone} part={place.part ?? "costs"} />
+                : <CostsExpensesScreen key={key} {...shared} timeZone={timeZone} month={params.get("month")} onMonth={chooseMonth} />}
+            </> : null}
+            {tab === "profit-and-loss" ? <ProfitAndLossScreen key={key} {...shared} storeName={store.name} /> : null}
+          </div>
         )}
       </div>
     </div>

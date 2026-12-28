@@ -2,7 +2,7 @@ import { expect, test, type Page, type Request } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { demoMode } from "./helpers/cash-fixture";
 import { goLive } from "./helpers/live";
-import { openWorkspaceNavigation, testStore } from "./helpers/mock-api";
+import { testStore } from "./helpers/mock-api";
 
 /* Finance > Who owes what: every amount is the server's; one that is not known is never 0. */
 const URL_ = "/app/finance?tab=who-owes-what", at = "/v1/stores/store_test_1", base = `${at}/business-performance/who-owes-what`;
@@ -96,8 +96,8 @@ test("what is owed by the business, with the late ones and where to mark them", 
   await expect(you.locator('[data-supplier="Nile Textiles"]')).toContainText("At least EGP 5,000");
   await expect(you.locator('[data-supplier="Nile Textiles"]')).toContainText("1 purchase has no payments entered");
   await expect(you.locator('[data-supplier="Nile Textiles"]')).toContainText("Deposit, due Apr 1, late");
-  await expect(you.getByRole("link", { name: "Mark it paid in the buying plan" })).toHaveAttribute("href", "/app/products#products-buying-plan");
-  await expect(you.getByRole("link", { name: "Rent" })).toHaveAttribute("href", "/app/finance?tab=entries&month=2026-03");
+  await expect(you.getByRole("link", { name: "Mark it paid under What to order" })).toHaveAttribute("href", "/app/finance?tab=expenses&view=order");
+  await expect(you.getByRole("link", { name: "Rent" })).toHaveAttribute("href", "/app/finance?tab=expenses&month=2026-03");
   await expect(you).toContainText("2 planned purchases are not counted until ordered.");
   await expect(page.getByTestId("owe-outside")).toHaveText("Not in these figures: tax, ad platform bills, refunds not made yet and courier fees for returned parcels.");
 });
@@ -123,7 +123,7 @@ test("an analyst reads and cannot save", async ({ page }) => {
 test("a viewer sees no money and asks for none", async ({ page }) => {
   const s = server();
   await open(page, s, { role: "VIEWER" });
-  await expect(page.getByTestId("finance-who-owes-what")).toBeVisible();
+  await expect(page.getByTestId("finance-money")).toBeVisible();
   await expect(page.getByTestId("who-owes-what")).toHaveCount(0);
   expect(s.reads).toEqual([]);
 });
@@ -140,15 +140,24 @@ test("sample data reads everything and saves nothing", async ({ page }) => {
   expect(s.saved).toEqual([]);
 });
 
-test("it is a Finance page of its own, only while the store has it", async ({ page }) => {
-  await open(page);
-  await expect(page.getByRole("tablist", { name: "Finance sections" }).or(page.getByRole("navigation", { name: "Finance sections" })).getByText("Who owes what")).toBeVisible();
-  await openWorkspaceNavigation(page);
-  await expect(page.getByRole("navigation", { name: "Application navigation" }).getByRole("link", { name: "Who owes what" })).toBeVisible();
+test("Overview has one card with what is owed both ways and what is late; the full list opens beside it, only while the store has it", async ({ page }) => {
+  await open(page, server({ cod: 7 }));
+  // The old address opens the list on Overview.
+  await expect(page).toHaveURL(/\/app\/finance\?open=owes$/);
+  await expect(page.getByRole("dialog")).toContainText("Who owes what");
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL(/\/app\/finance$/);
+  const card = page.getByTestId("owes-card");
+  await expect(card).toContainText("At least EGP 13,300");
+  await expect(card).toContainText("EGP 7,000");
+  await expect(card.getByRole("list", { name: "Late" }).getByRole("listitem")).toHaveText(["Nile Textiles, late by youEGP 2,000", "1 bill, late by youEGP 2,000"]);
+  await page.getByRole("button", { name: "See the full list" }).click();
+  await expect(page.getByTestId("who-owes-what")).toBeVisible();
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await open(page, { ...server(), routes: { [`GET ${at}/feature-flags`]: { json: { flags: {} } } } });
   await expect(page.getByTestId("finance-money")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Who owes what" })).toHaveCount(0);
+  await expect(page.getByTestId("owes-card")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("on a phone nothing scrolls sideways and the controls are big enough", async ({ page }) => {

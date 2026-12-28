@@ -3,7 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 import { testStore } from "./helpers/mock-api";
 
-/* Products: the stock buying plan, purchases and supplier terms (contract v1.4, section A). */
+/* Finance > Costs and expenses > What to order: the stock buying plan, purchases and supplier terms (contract v1.4, section A). */
 const scope = "/v1/stores/store_test_1";
 const TODAY = "2026-12-23";
 const item = (over: Record<string, unknown> = {}) => ({ variantId: "v1", productId: "11111111-1111-4111-8111-111111111111", productTitle: "Linen shirt", variantTitle: "Small", sku: "LS-S", available: 6, incoming: 0, onOrder: 0, unitsPerDay: 2, stockOutDate: "2026-12-26", status: "REORDER_NOW", orderBy: "2026-12-20", arrivesBy: "2027-01-03", suggestedUnits: 94, unitCost: 120, lineCost: 11280, reason: "It sells 2 a day and runs out before a new order could arrive.", ...over });
@@ -43,7 +43,7 @@ async function open(page: Page, routes: Record<string, unknown> = {}, { role = "
     [`GET ${scope}/inventory/buying-plan`]: { json: plan() }, [`GET ${scope}/inventory/suppliers`]: { json: SUPPLIERS }, [`GET ${scope}/inventory/purchases`]: { json: purchases() }, ...routes,
   } as never);
   if (live) { await page.goto("/app/tracking"); await goLive(page); }
-  await page.goto("/app/business?tab=products");
+  await page.goto("/app/finance?tab=expenses&view=order");
   return calls;
 }
 const mine = (calls: Call[]) => calls.filter((c) => /buying-plan|suppliers|purchases|overrides/.test(c.path));
@@ -88,11 +88,17 @@ test("the plan shows each supplier, urgent items first, unknown costs in words, 
   await noSidewaysScroll(page);
 });
 
-test("it sits after product performance and right before the stock detail", async ({ page }) => {
-  await open(page, { [`GET ${scope}/inventory`]: { json: { contractVersion: "1", summary: { variants: 0, byState: { KNOWN: 0, UNTRACKED: 0, NO_COUNTED_LOCATION: 0 }, known: { variants: 0, available: 0, onHand: 0, committed: 0, incoming: 0, oversoldVariants: 0 }, locationsNeedingReview: 0 }, locations: [], items: [], pagination: { page: 1, limit: 25, total: 0 }, notes: [] } } });
-  await expect(page.locator("#products-stock")).toBeVisible();
-  await expect(page.locator("#products-buying-plan")).toBeVisible();
-  expect(await page.evaluate(() => { const [a, b, c] = ["products-performance", "products-buying-plan", "products-stock"].map((id) => document.getElementById(id)!); return a.nextElementSibling === b && b.nextElementSibling === c; })).toBe(true);
+test("it lives in Finance now: an old link to it on Products opens it there, and Products keeps no copy", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("heading", { level: 1, name: "What to order" })).toBeVisible();
+  await page.goto("/app/business?tab=products&view=buying-plan");
+  await expect(page).toHaveURL(/\/app\/finance\?tab=expenses&view=order/);
+  await expect(page.getByTestId("buying-plan")).toBeVisible();
+  await page.goto("/app/business?tab=products#products-buying-plan");
+  await expect(page).toHaveURL(/\/app\/finance\?tab=expenses&view=order/);
+  await page.goto("/app/business?tab=products");
+  await expect(page.getByTestId("products-screen")).toBeVisible();
+  await expect(page.getByTestId("buying-plan")).toHaveCount(0);
 });
 
 test("changing how long new stock should last asks for a new plan", async ({ page }) => {
@@ -121,7 +127,7 @@ test("a purchase is made from the plan: changed lines, a custom line, no payment
   expect(writes(calls)).toEqual([]);
   await form.getByLabel("Units of Hang tags").fill("200");
   await form.getByLabel("Expected arrival").fill("");
-  await form.getByLabel("Notes").fill("Call first");
+  await form.getByLabel("Details").fill("Call first");
   await form.getByRole("button", { name: "Save purchase" }).click();
   const saved = page.getByTestId("purchase-saved");
   await expect(saved).toContainText("Total: EGP 12,480");
@@ -327,11 +333,11 @@ test("a payment that saves late leaves the form opened since alone", async ({ pa
   await expect(page.getByTestId("purchase-ordered").getByRole("button", { name: /^Edit/ })).toBeDisabled();
   await page.getByRole("button", { name: "New purchase" }).click();
   const form = page.getByRole("dialog");
-  await form.getByLabel("Notes").fill("Keep me");
+  await form.getByLabel("Details").fill("Keep me");
   late.free();
   await expect.poll(() => reads(calls, "/inventory/purchases")).toBe(2);
-  await expect(form.getByLabel("Notes")).toHaveValue("Keep me");
-  await expect(form.getByLabel("Notes")).toBeFocused();
+  await expect(form.getByLabel("Details")).toHaveValue("Keep me");
+  await expect(form.getByLabel("Details")).toBeFocused();
   // It still counts as not saved.
   let asked = 0;
   page.once("dialog", (d) => { asked++; void d.dismiss(); });
@@ -371,14 +377,14 @@ test("a save with no clear answer says so, reads the list again and keeps the pu
   await page.route((u) => u.pathname.endsWith(`${scope}/inventory/purchases`), (route) => (cut && route.request().method() === "POST" ? route.abort() : route.fallback()));
   await group(page, "Nile Linen Co").getByRole("button", { name: /Create purchase/ }).click();
   const form = page.getByRole("dialog");
-  await form.getByLabel("Notes").fill("Call first");
+  await form.getByLabel("Details").fill("Call first");
   await form.getByRole("button", { name: "Save purchase" }).click();
   await expect(form.getByRole("alert")).toContainText("may or may not have been saved. Check the list of purchases before you save again.");
   await expect.poll(() => reads(calls, "/inventory/purchases")).toBe(2);
   await form.getByRole("button", { name: "Close", exact: true }).click();
   await expect(form).toHaveCount(0);
   await page.getByTestId("kept-purchase").getByRole("button", { name: "Open it again" }).click();
-  await expect(form.getByLabel("Notes")).toHaveValue("Call first");
+  await expect(form.getByLabel("Details")).toHaveValue("Call first");
   cut = false;
   await form.getByRole("button", { name: "Save purchase" }).click();
   await expect(page.getByTestId("purchase-saved")).toBeVisible();
@@ -476,7 +482,7 @@ test("nothing yet says what to do first", async ({ page }) => {
   await open(page, { [`GET ${scope}/inventory/buying-plan`]: { json: plan({ suppliers: [], notPlanned: [], totals: { suggestedCost: 0, knownCost: 0, unitsWithoutCost: 0, openPurchases: 0, dueNext30Days: 0 } }) }, [`GET ${scope}/inventory/purchases`]: { json: purchases([]) }, [`GET ${scope}/inventory/suppliers`]: { json: { suppliers: [] } } });
   const box = page.getByTestId("buying-plan");
   await expect(box).toContainText("Sync your products from Shopify first.");
-  await expect(box).toContainText("Create one from a supplier in the buying plan above.");
+  await expect(box).toContainText("Create one from a supplier in the list above.");
   await expect(box).toContainText("No suppliers yet");
   await expect(page.getByTestId("not-planned")).toHaveCount(0);
 });
@@ -492,17 +498,17 @@ test("a failed read can be tried again and leaves the other cards alone", async 
   await expect(group(page, "Nile Linen Co")).toBeVisible();
 });
 
-test("a server without the feature draws nothing", async ({ page }) => {
+test("a server without the feature says it is not there yet", async ({ page }) => {
   const calls = await open(page, { [`GET ${scope}/inventory/buying-plan`]: missing, [`GET ${scope}/inventory/purchases`]: missing, [`GET ${scope}/inventory/suppliers`]: missing });
   await expect.poll(() => reads(calls, "/inventory/buying-plan")).toBeGreaterThan(0);
-  await expect(page.locator("#products-performance")).toBeVisible();
+  await expect(page.getByText("What to order is not available yet")).toBeVisible();
   await expect(page.getByTestId("buying-plan")).toHaveCount(0);
   await expect(page.getByText(/Could not load the (buying plan|purchases|suppliers)/)).toHaveCount(0);
 });
 
 test("a Viewer sends no request and sees no money", async ({ page }) => {
   const calls = await open(page, {}, { role: "VIEWER" });
-  await expect(page.getByTestId("restricted-state").filter({ hasText: "What to order from each supplier" })).toBeVisible();
+  await expect(page.getByTestId("finance-expenses")).toContainText("Not available for your role");
   await page.waitForLoadState("networkidle");
   await expect(page.getByTestId("buying-plan")).toHaveCount(0);
   await expect(page.getByText("13,680")).toHaveCount(0);
@@ -568,7 +574,7 @@ test("editing a purchase without payments leaves them out, unless the person say
   const calls = await open(page, { [`GET ${scope}/inventory/purchases`]: { json: purchases([bare]) }, [`PUT ${scope}/inventory/purchases/bare`]: { json: bare } });
   const form = page.getByRole("dialog"), edit = page.getByTestId("purchase-bare").getByRole("button", { name: /^Edit/ });
   await edit.click();
-  await form.getByLabel("Notes").fill("Call first");
+  await form.getByLabel("Details").fill("Call first");
   await form.getByRole("button", { name: "Save purchase" }).click();
   await page.getByRole("button", { name: "Done" }).click();
   expect(writes(calls)[0]!.body).not.toHaveProperty("payments");
@@ -604,7 +610,7 @@ test("a received purchase: only its payments can be entered or changed, and noth
   const form = page.getByRole("dialog"), save = form.getByRole("button", { name: "Save payments" });
   await expect(page.getByTestId("purchase-bare")).toContainText("Enter what you still owe, or that there is nothing to pay.");
   await page.getByTestId("purchase-bare").getByRole("button", { name: /^Enter payments/ }).click();
-  await expect(form.getByLabel("Notes")).toHaveCount(0);
+  await expect(form.getByLabel("Details")).toHaveCount(0);
   await expect(form.getByTestId("payments-add-up")).toHaveCount(0);
   await expect(form.getByLabel(/^Units of/)).toHaveCount(0);
   await save.click();

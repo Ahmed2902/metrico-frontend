@@ -5,8 +5,8 @@ import { expensesServer, payments } from "./helpers/expenses-fixture";
 import { goLive } from "./helpers/live";
 import { testStore } from "./helpers/mock-api";
 
-/* Finance > Expenses: what has to be paid, what the month costs, and every expense in the merchant's groups. */
-const TAB = "/app/finance?tab=entries", at = "/v1/stores/store_test_1/costs";
+/* Finance > Costs and expenses > Cost settings: every salary and bill in the merchant's groups, and the panel of one with its payments. The month itself is in costs-expenses-live. */
+const TAB = "/app/finance?tab=expenses&view=settings&part=all", at = "/v1/stores/store_test_1/costs";
 const role = (r: string) => ({ "GET /v1/stores": { json: { stores: [{ ...testStore, role: r }] } } });
 async function open(page: Page, routes: Record<string, unknown> = {}, path = TAB, live = true, pays = payments()) {
   const server = expensesServer(live ? { pays } : { label: { dataMode: demoMode } });
@@ -16,40 +16,33 @@ async function open(page: Page, routes: Record<string, unknown> = {}, path = TAB
   await page.goto(path);
   return server.sent;
 }
-const row = (page: Page, key: string) => page.getByTestId("to-pay").locator(`[data-payment="${key}"]`);
+/** A payment is in the panel of its expense. */
+const row = (page: Page, key: string) => page.getByRole("dialog").locator(`[data-payment="${key}"]`);
+const show = (page: Page, id: string) => page.locator(`[data-expense="${id}"]`).getByRole("button").click();
 const said = (page: Page) => page.getByTestId("expenses-said");
 const noSideScroll = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
-test("the month says what has to be paid and what it costs, apart; an amount without a rate is left out and said", async ({ page }) => {
+test("a payment says its day, what it is for, and what is not known", async ({ page }) => {
   await open(page);
-  await expect(page.getByTestId("expense-month")).toHaveText("January 2027");
-  await expect(page.getByTestId("to-pay-total")).toContainText("To pay in January");
-  await expect(page.getByTestId("to-pay-total")).toContainText("At least EGP 14,200");
-  await expect(page.getByTestId("to-pay-total")).toContainText("1 amount in another currency left out");
-  await expect(page.getByTestId("cost-total")).toContainText("Cost of January");
-  await expect(page.getByTestId("cost-total")).toContainText("At least EGP 18,400");
-  await expect(page.getByTestId("cash-only-total")).toContainText("EGP 3,000");
-  await expect(page.getByTestId("cash-only-total")).toContainText("Not in profit");
-  // It has its own month, so the page's date control is not here.
-  await expect(page.locator(".mx-daterange-pill")).toHaveCount(0);
-  await expect(page.getByText("NO_FX_RATE")).toHaveCount(0);
-  await noSideScroll(page);
-});
-
-test("late payments come first, also from an earlier month, then the next 7 days, then the rest", async ({ page }) => {
-  await open(page);
-  const list = page.getByTestId("to-pay");
-  await expect(list.locator("section[data-section]")).toHaveCount(4);
-  await expect(list.locator("section h3")).toHaveText(["Late", "In the next 7 days", "Later", "Paid"]);
+  await show(page, "e-rent");
   await expect(row(page, "e-rent/2026-12-01")).toContainText("Dec 28, 2026 for December 2026");
+  await page.keyboard.press("Escape");
+  await show(page, "e-mail");
   await expect(row(page, "e-mail/2027-01-01")).toContainText("USD 100 (no exchange rate yet)");
+  await expect(page.getByText("NO_FX_RATE")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await show(page, "e-loan");
   await expect(row(page, "e-loan/2027-01-01")).toContainText("not in profit");
+  await page.keyboard.press("Escape");
+  await show(page, "e-pay");
   await expect(row(page, "e-pay/2027-01-01")).toContainText("planned EGP 5,000, paid on Jan 2");
   await expect(row(page, "e-pay/2027-01-01")).toContainText("EGP 5,200");
+  await noSideScroll(page);
 });
 
 test("marking a payment paid sends the day and the real amount, and Undo takes it back", async ({ page }) => {
   const sent = await open(page);
+  await show(page, "e-rent");
   const rent = row(page, "e-rent/2026-12-01");
   await rent.getByRole("button", { name: "Mark as paid" }).click();
   await expect(rent).toContainText("Profit then uses this amount");
@@ -62,10 +55,6 @@ test("marking a payment paid sends the day and the real amount, and Undo takes i
   await rent.getByRole("button", { name: "Save as paid" }).click();
   await expect(said(page)).toContainText("Shop rent, Dec 28, 2026: marked as paid.");
   expect(sent).toEqual([{ method: "POST", path: "/expenses/e-rent/payments/2026-12-01/paid", body: { paidDate: "2027-01-03", amount: 9200 } }]);
-  // It belongs to December, so January no longer lists it. December does, and Undo is there.
-  await expect(rent).toHaveCount(0);
-  await page.getByRole("button", { name: "Show December 2026" }).click();
-  await expect(page).toHaveURL(/month=2026-12/);
   await expect(rent).toContainText("paid on Jan 3");
   await rent.getByRole("button", { name: /Undo paid/ }).click();
   await expect(rent.getByRole("button", { name: "Mark as paid" })).toBeVisible();
@@ -78,10 +67,13 @@ test("a payment with VAT on top shows what leaves the bank, and the amount is ty
   const pays = [{ ...plan, planned: egp(1000), toPay: egp(1140) }, { ...payments().find((p) => p.expenseId === "e-pay")!, planned: egp(1000), paid: { ...egp(900), date: "2027-01-02" }, toPay: egp(1026) }];
   const sent = await open(page, {}, TAB, true, pays as never);
   const late = row(page, "e-rent/2026-12-01"), paid = row(page, "e-pay/2027-01-01");
-  await expect(late.locator(".mx-exp-amount strong")).toHaveText("EGP 1,140");
-  await expect(late.getByTestId("vat-on-top")).toHaveText("EGP 1,000 and the VAT on top");
+  await show(page, "e-pay");
   await expect(paid.locator(".mx-exp-amount strong")).toHaveText("EGP 1,026");
   await expect(paid).toContainText("planned EGP 1,000, without the VAT on top, paid on Jan 2");
+  await page.keyboard.press("Escape");
+  await show(page, "e-rent");
+  await expect(late.locator(".mx-exp-amount strong")).toHaveText("EGP 1,140");
+  await expect(late.getByTestId("vat-on-top")).toHaveText("EGP 1,000 and the VAT on top");
   await late.getByRole("button", { name: "Mark as paid" }).click();
   const field = late.getByLabel("What you paid, without the VAT on top (EGP)");
   await expect(field).toHaveValue("1000");
@@ -92,6 +84,7 @@ test("a payment with VAT on top shows what leaves the bank, and the amount is ty
 
 test("one payment can have its own amount or be skipped, and go back to the plan", async ({ page }) => {
   const sent = await open(page);
+  await show(page, "e-loan");
   const loan = row(page, "e-loan/2027-01-01");
   await loan.getByRole("button", { name: "Change this payment" }).click();
   await loan.getByLabel(/Amount of this payment only/).fill("2500");
@@ -241,7 +234,7 @@ test("an older cost can get a payment day, and the older one-off expenses are st
 
 test("an analyst reads everything and changes nothing; a viewer sees no money and asks for none", async ({ page }) => {
   await open(page, role("ANALYST"));
-  await expect(page.getByTestId("to-pay")).toContainText("Shop rent");
+  await expect(page.getByTestId("all-expenses")).toContainText("Shop rent");
   await expect(page.getByText("Only owners and admins can change this.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Mark as paid|Add an expense|Add a payment day/ })).toHaveCount(0);
   await page.locator('[data-expense="e-rent"]').getByRole("button").click();
@@ -252,13 +245,13 @@ test("a viewer sees Not available for your role and no expense is asked for", as
   const asked: string[] = [];
   page.on("request", (r) => { if (r.url().includes("/costs/expense")) asked.push(r.url()); });
   await open(page, role("VIEWER"));
-  await expect(page.getByTestId("finance-entries")).toContainText("Not available for your role");
+  await expect(page.getByTestId("finance-expenses")).toContainText("Not available for your role");
   expect(asked).toEqual([]);
 });
 
 test("demo data is read-only", async ({ page }) => {
   await open(page, {}, TAB, false);
-  await expect(page.getByTestId("to-pay")).toContainText("Shop rent");
+  await expect(page.getByTestId("all-expenses")).toContainText("Shop rent");
   await expect(page.getByText("Demo data cannot be changed.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Mark as paid|Add an expense/ })).toHaveCount(0);
 });
@@ -275,13 +268,13 @@ test("a failed read says so and tries again", async ({ page }) => {
   await expect(page.getByText("Could not load your expenses")).toBeVisible();
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByTestId("to-pay")).toContainText("Shop rent");
+  await expect(page.getByTestId("all-expenses")).toContainText("Shop rent");
 });
 
 test("on the Costs tab a server fault says so and does not bring the old lists back", async ({ page }) => {
   let fail = true;
   const ok = expensesServer().routes[`GET ${at}/expenses`] as (r: unknown) => unknown;
-  await open(page, { [`GET ${at}/expenses`]: (r: unknown) => (fail ? { status: 500, json: { message: "The server is busy." } } : ok(r)) }, "/app/finance?tab=costs");
+  await open(page, { [`GET ${at}/expenses`]: (r: unknown) => (fail ? { status: 500, json: { message: "The server is busy." } } : ok(r)) }, "/app/finance?tab=expenses&view=settings");
   await expect(page.getByText("The server is busy.")).toBeVisible();
   await expect(page.getByTestId("fixed-costs")).toHaveCount(0);
   fail = false;
@@ -290,16 +283,8 @@ test("on the Costs tab a server fault says so and does not bring the old lists b
 });
 
 test("the Costs tab points here instead of keeping a second list", async ({ page }) => {
-  await open(page, {}, "/app/finance?tab=costs");
+  await open(page, {}, "/app/finance?tab=expenses&view=settings");
   await page.getByTestId("expenses-link").getByRole("link", { name: "Open Expenses" }).click();
-  await expect(page.getByTestId("to-pay")).toBeVisible();
+  await expect(page.getByTestId("all-expenses")).toBeVisible();
 });
 
-test("what is to pay is drawn by group and by department, as the server added it up", async ({ page }) => {
-  await open(page);
-  await expect(page.getByRole("region", { name: "January" }).locator(".mx-metric")).toHaveCount(3);
-  const groups = page.getByRole("list", { name: "To pay in January, by group" });
-  await expect(groups.getByRole("listitem").filter({ hasText: "Rent" })).toContainText("EGP 9,000");
-  await expect(groups.getByRole("listitem").filter({ hasText: "Software" })).toContainText("Unknown");
-  await expect(page.getByRole("list", { name: "To pay in January, by department" }).getByRole("listitem").filter({ hasText: "Packing" })).toContainText("EGP 5,200");
-});

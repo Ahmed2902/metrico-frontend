@@ -231,7 +231,7 @@ test("a part that is not known makes the profit Unknown, names it and says where
   await expect(s.locator('[data-part="profit"]')).toContainText("Unknown");
   await expect(s.locator('[data-part="productCosts"]')).toHaveAttribute("data-known", "false");
   await expect(page.getByTestId("order-profit-missing")).toContainText("Unknown, not 0. Missing: product costs, shipping costs and payment fees.");
-  await expect(s.getByRole("link", { name: "Add product costs" })).toHaveAttribute("href", "/app/finance?tab=costs");
+  await expect(s.getByRole("link", { name: "Add product costs" })).toHaveAttribute("href", "/app/finance?tab=expenses&view=settings");
   await expect(s.getByRole("link", { name: "Set your shipping cost" })).toHaveAttribute("href", "/app/settings?tab=shipping");
   await expect(tile(page, "Profit if it arrives")).toContainText("Missing: product costs");
 });
@@ -256,7 +256,7 @@ test("an order that was not delivered has no sale, only its costs, and its retur
 test("a return nobody checked links to the returns of that month", async ({ page }) => {
   await openOrder(page, detail({ ...knownMoney(), profit: profit({ returnNotChecked: true }, null) }));
   await expect(page.getByTestId("order-return-loss")).toContainText("not known yet");
-  await expect(page.getByTestId("order-return-loss").getByRole("link")).toHaveAttribute("href", "/app/finance?tab=returns&month=2026-12");
+  await expect(page.getByTestId("order-return-loss").getByRole("link")).toHaveAttribute("href", "/app/finance?tab=expenses&view=settings&part=returns&month=2026-12");
 });
 
 test("an order that never counts says why instead of an Unknown profit", async ({ page }) => {

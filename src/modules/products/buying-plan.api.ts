@@ -36,14 +36,14 @@ export type Purchase = {
 };
 export type PurchaseList = { currency: string; items: Purchase[]; pagination: { page: number; limit: number; total: number } };
 
-export type PaymentInput = { id?: string; label: PaymentLabel; dueDate: string | null; amount: number };
+export type PaymentInput = { id?: string; label: PaymentLabel; dueDate: string | null; amount: number; /** Only on a new purchase: it is paid already. */ paidDate?: string };
 export type PurchaseEdit = {
   /** Left out: unchanged. */ vatAmount?: number | null;
   supplierName: string | null; orderDate: string; expectedArrivalDate: string | null; notes: string | null;
   lines: { variantId: string | null; title: string; units: number; unitCost: number | null }[]; payments?: PaymentInput[];
 };
 /** clientRequestId: one per opened form and the same on every retry, so a retry cannot make a second purchase. */
-export type PurchaseCreate = PurchaseEdit & { status: "PLANNED" | "ORDERED"; clientRequestId: string };
+export type PurchaseCreate = PurchaseEdit & { status: "PLANNED" | "ORDERED" | "RECEIVED"; /** With RECEIVED: the day it arrived. */ receivedDate?: string; clientRequestId: string };
 
 const read = (demo: boolean) => (demo ? { serverDemo: true } : {});
 const send = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
@@ -54,6 +54,9 @@ export const getSuppliers = (storeId: string, demo = false) => storeApi<{ suppli
 export const getPurchases = (storeId: string, q: { status: PurchaseStatus | ""; page: number; limit: number }, demo = false) =>
   storeApi<PurchaseList>(storeId, `/inventory/purchases?${new URLSearchParams({ ...(q.status ? { status: q.status } : {}), page: String(q.page), limit: String(q.limit) })}`, {}, read(demo));
 
+export const getPurchase = (storeId: string, id: string, demo = false) => storeApi<Purchase>(storeId, purchase(id), {}, read(demo));
+/** The merchant's own words. They can change after the purchase is received too. */
+export const setPurchaseNotes = (storeId: string, id: string, notes: string | null) => storeApi<Purchase>(storeId, `${purchase(id)}/notes`, send("PUT", { notes }));
 export const saveTerms = (storeId: string, body: SupplierTerms) => storeApi<SupplierTerms>(storeId, "/inventory/suppliers/terms", send("PUT", body));
 export const createPurchase = (storeId: string, body: PurchaseCreate) => storeApi<Purchase>(storeId, "/inventory/purchases", send("POST", body));
 export const editPurchase = (storeId: string, id: string, body: PurchaseEdit) => storeApi<Purchase>(storeId, purchase(id), send("PUT", body));

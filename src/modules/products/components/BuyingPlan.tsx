@@ -27,7 +27,7 @@ export type PanelHandle = { dirty: () => void; saving: (on: boolean) => void; sa
 /* What to buy, from whom, when and what it costs; the purchases made from it; and each supplier's payment terms. All of it is Metrico's own record: nothing changes Shopify. */
 export function BuyingPlan(props: { storeId: string; role?: string | null; demo?: boolean; timeZone: string }) {
   return (
-    <MoneyGate title="Buying plan" what="What to order from each supplier, what it costs and when it is due.">
+    <MoneyGate title="What to order" what="What to order from each supplier, what it costs and when it is due.">
       <BuyingPlanSection key={`${props.storeId}:${props.demo ? "demo" : "live"}`} {...props} />
     </MoneyGate>
   );
@@ -82,7 +82,7 @@ function BuyingPlanSection({ storeId, role, demo = false, timeZone }: { storeId:
       close: () => { if (mine()) close(); },
     };
   };
-  if (plan.missing) return null;
+  if (plan.missing) return <EmptyState title="What to order is not available yet" description="It will show here after the next Metrico update. There is nothing for you to do." />;
 
   const canEdit = can(role, "editCosts");
   const p = plan.data;
@@ -91,7 +91,7 @@ function BuyingPlanSection({ storeId, role, demo = false, timeZone }: { storeId:
   const create = (draft: PurchaseDraft, group?: PlanSupplier) => show({ kind: "create", draft, group, requestId: crypto.randomUUID() });
   return (
     <section id="products-buying-plan" aria-label="Buying plan" className="mx-stack mx-buy" data-testid="buying-plan">
-      <Card title="Buying plan" money actions={
+      <Card title="What to order" money actions={
         <label className="mx-filter-field"><span>New stock should last</span>
           <select aria-label="New stock should last" value={coverDays} onChange={(e) => setCoverDays(Number(e.target.value))}>{COVER_CHOICES.map((n) => <option key={n} value={n}>{n} days</option>)}</select>
         </label>

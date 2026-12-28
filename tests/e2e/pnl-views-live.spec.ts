@@ -86,7 +86,7 @@ test("orders: the month's totals, a filter with counts, the order's own profit a
   await expect(first).toContainText("Missing: product costs");
   await expect(first.locator('[data-col="profit"]')).toHaveText("Unknown");
   await expect(first.getByRole("link", { name: "#1001" })).toHaveAttribute("href", "/app/orders?orderId=o1");
-  await expect(first.getByRole("link", { name: "A return has no answer yet" })).toHaveAttribute("href", "/app/finance?tab=returns&month=2026-03");
+  await expect(first.getByRole("link", { name: "A return has no answer yet" })).toHaveAttribute("href", "/app/finance?tab=expenses&view=settings&part=returns&month=2026-03");
   await expect(page.locator('[data-order="o2"] [data-col="profit"]')).toHaveText("-200");
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByRole("link", { name: "#1051" })).toBeVisible();

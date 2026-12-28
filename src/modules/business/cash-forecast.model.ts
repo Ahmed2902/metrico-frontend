@@ -52,7 +52,7 @@ export const firstMissing = (f: Pick<CashForecast, "balance" | "missing" | "warn
 /** The box on this tab that fills in each missing item we know. */
 export const FIELD_ID: Record<string, string> = { balance: "cash-balance-amount", balance_currency: "cash-balance-amount", payment_currency_paid: "cash-balance-amount", cod_payout_delay: "cash-codPayoutDelayDays", card_payout_delay: "cash-cardPayoutDelayDays", low_cash_level: "cash-lowCashLevel" };
 /** Pages that fill in what the server sends without a path. */
-const BUYING_PLAN = "/app/business?tab=products&view=buying-plan";
+const BUYING_PLAN = "/app/finance?tab=expenses&view=order";
 const PAGE: Record<string, string> = { purchases: BUYING_PLAN, payment_date: BUYING_PLAN, purchase_total: BUYING_PLAN, supplier_terms: BUYING_PLAN, payment_method: "/app/integrations#shopify-integration" };
 /** Where a missing item is filled in: a box on this tab, another page of the app, or nowhere we can link to. */
 export function fixTarget({ key, fixPath }: Pick<MissingItem, "key" | "fixPath">): null | { field: string } | { href: string } {

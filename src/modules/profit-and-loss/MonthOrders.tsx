@@ -73,7 +73,7 @@ export function MonthOrders({ views, storeId, demo, month, first, current, canEx
                         <span className="mx-note">{dayText(o.date.slice(0, 10), d.range.to)}</span>
                         {o.delivery && Object.hasOwn(DELIVERY, o.delivery) ? <span className="mx-pl-delivery" data-delivery={o.delivery}><Badge tone={DELIVERY[o.delivery].tone}>{DELIVERY[o.delivery].label}</Badge></span> : null}
                         {o.missing.length ? <span className="mx-note">{missingWords(o.missing.map((code) => ({ code, count: null, fixPath: null })))}</span> : null}
-                        {o.returnNotChecked ? <span className="mx-note"><Link className="mx-card-link" href={`/app/finance?tab=returns&month=${month}`}>A return has no answer yet</Link></span> : null}
+                        {o.returnNotChecked ? <span className="mx-note"><Link className="mx-card-link" href={`/app/finance?tab=expenses&view=settings&part=returns&month=${month}`}>A return has no answer yet</Link></span> : null}
                       </th>
                       {keys.map((k) => <td role="cell" key={k} data-label={ORDER_AMOUNT_LABEL[k]} data-align="end" data-col={k} data-below={(o.amounts[k] ?? 0) < 0 ? "" : undefined}>{text(o.amounts[k])}</td>)}
                     </tr>

@@ -427,7 +427,7 @@ function MonthlyAndOneOff({ ctx }: { ctx: Ctx }) {
   const load = useLoad(() => listExpenses(ctx.storeId, { limit: 1 }).then(() => true, (e: unknown) => { if ((e as { status?: number })?.status === 404) return false; throw e; }), [ctx.storeId]);
   const there = load.data;
   if (there === null) return <Card title="Salaries, rent and other expenses" money>{load.error ? <EmptyState title="Could not load this" description={load.error} action={<Button onClick={load.reload}>Try again</Button>} /> : <LoadingState lines={2} compact />}</Card>;
-  return there ? <Card title="Salaries, rent and other expenses" money><p className="mx-note" style={{ margin: 0 }} data-testid="expenses-link">These are now in one place, with their payment dates. <Link className="mx-card-link" href="/app/finance?tab=entries">Open Expenses</Link></p></Card>
+  return there ? <Card title="Salaries, rent and other expenses" money><p className="mx-note" style={{ margin: 0 }} data-testid="expenses-link">These are now in one place, with their payment dates. <Link className="mx-card-link" href="/app/finance?tab=expenses&view=settings&part=all">Open Expenses</Link></p></Card>
     : <><FixedCard ctx={ctx} /><OneOffCard ctx={ctx} /></>;
 }
 

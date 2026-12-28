@@ -45,16 +45,16 @@ test("a month from gross sales to net profit, beside the month before", async ({
 test("what is not known is Unknown, named, and linked to where it is fixed", async ({ page }) => {
   await open(page, { server: pnlServer({ of: () => statement({ miss: {
     productCosts: { known: 33_400, missing: [{ code: "PRODUCT_COST", count: 3, fixPath: null }] },
-    returnLosses: { known: 0, missing: [{ code: "RETURN_NOT_CHECKED", count: 1, fixPath: "/app/finance?tab=returns&month=2026-03" }] },
+    returnLosses: { known: 0, missing: [{ code: "RETURN_NOT_CHECKED", count: 1, fixPath: "/app/finance?tab=expenses&view=settings&part=returns&month=2026-03" }] },
     otherOrderCosts: { known: 0, missing: [{ code: "SOMETHING_NEW", count: 2, fixPath: "https://example.com/x" }] },
   } }) }) });
   await expect(cells(page, "netSales").first()).toHaveText("86,000");
   await expect(cells(page, "productCosts").first()).toHaveText("At least 33,400");
   await expect(cells(page, "returnLosses").first()).toHaveText("Unknown");
   await expect(line(page, "productCosts")).toContainText("3 sold units have no product cost.");
-  await expect(line(page, "productCosts").getByRole("link", { name: "Add product costs" })).toHaveAttribute("href", "/app/finance?tab=costs");
+  await expect(line(page, "productCosts").getByRole("link", { name: "Add product costs" })).toHaveAttribute("href", "/app/finance?tab=expenses&view=settings");
   await expect(line(page, "returnLosses")).toContainText("1 returned order has no result yet, so what it cost you is not known.");
-  await expect(line(page, "returnLosses").getByRole("link")).toHaveAttribute("href", "/app/finance?tab=returns&month=2026-03");
+  await expect(line(page, "returnLosses").getByRole("link")).toHaveAttribute("href", "/app/finance?tab=expenses&view=settings&part=returns&month=2026-03");
   // A total never shows its known part, which would be a profit that is too high.
   for (const key of ["grossProfit", "profitBeforeAds", "profitAfterAds", "netProfit"]) await expect(cells(page, key).first()).toHaveText("Unknown");
   await expect(page.getByTestId("profit-and-loss")).not.toContainText("99,999");
@@ -136,7 +136,7 @@ test("a detail shows what is still open, and a month too large to read is not ca
   await page.route(lines, (r) => r.fulfill({ json: r.request().url().includes("returnLosses") ? { key: "returnLosses", month: "2026-03", currency: "EGP", by: "day", rows: [], total: 0, open: [], openTotal: 2 } : { key: "x", month: "2026-03", currency: "EGP", by: "day", rows: [], total: null }, headers: { "access-control-allow-origin": "*" } }));
   await line(page, "returnLosses").getByRole("button").click();
   await expect(page.getByTestId("pnl-open-returns")).toContainText("2 returned orders have no answer yet.");
-  await expect(page.getByTestId("pnl-open-returns").getByRole("link")).toHaveAttribute("href", "/app/finance?tab=returns&month=2026-03");
+  await expect(page.getByTestId("pnl-open-returns").getByRole("link")).toHaveAttribute("href", "/app/finance?tab=expenses&view=settings&part=returns&month=2026-03");
   await page.keyboard.press("Escape");
   await line(page, "refunds").getByRole("button").click();
   await expect(page.getByRole("dialog")).toContainText("is not known for March 2026");
@@ -173,7 +173,7 @@ test("on a phone it stays a table, with nothing to scroll sideways", async ({ pa
 
 for (const [name, routes] of [["off", { [FLAGS]: { json: { flags: { "profit-and-loss": false } } } }], ["unreadable", { [FLAGS]: { status: 500, json: { message: "The server is busy." } } }]] as [string, Record<string, unknown>][]) test(`switch ${name}: no tab, no menu entry, no request`, async ({ page }) => {
   const server = await open(page, { routes });
-  await expect(page.getByRole("heading", { level: 1, name: "Money in and out" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
   await openWorkspaceNavigation(page);
   await expect(page.getByText("Profit and loss", { exact: true })).toHaveCount(0);
   expect(server.asked).toEqual([]);
@@ -194,11 +194,3 @@ test("the example store shows it too, without a file to download", async ({ page
   await expect(page.getByRole("button", { name: "Export CSV" })).toHaveCount(0);
 });
 
-test("Expenses says why its cost differs while the month is not over", async ({ page }) => {
-  await open(page, { path: "/app/finance?tab=entries" });
-  await expect(page.getByTestId("cost-and-pnl")).toContainText("Profit and loss counts the days up to today");
-  await page.goto("/app/finance?tab=entries&month=2026-10");
-  await expect(page.getByTestId("expense-month")).toHaveText("October 2026");
-  await expect(page.getByTestId("cost-total")).toBeVisible();
-  await expect(page.getByTestId("cost-and-pnl")).toHaveCount(0);
-});

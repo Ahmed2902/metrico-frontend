@@ -40,6 +40,22 @@ export const month = (m: string) => ({
 export const older = [{ costKey: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Storage unit", category: "OPERATIONS", amount: 700, currency: "EGP" }];
 export const PAGE = (total: number) => ({ page: 1, limit: 100, total });
 
+const KINDS: Record<string, string> = { "g-sal": "SALARY", "g-rent": "RENT", "g-soft": "SOFTWARE" };
+const known = (amount: number | null) => ({ amount, knownAmount: amount ?? 0 });
+export const costRow = (over: Row): Row => ({ key: `k:${String(over.name)}`, kind: "OTHER", source: "AUTOMATIC", id: null, name: "", details: null, paidTo: null, group: null, date: null, repeat: null, amount: 100, knownAmount: 100, state: "KNOWN", inProfit: known(100), month: null, payments: [], vat: null, vatSaid: true, stock: null, ...over });
+export const costTotals = (over: Row = {}) => ({ inProfit: known(18_400), bills: { total: 14_200, paid: 5200, stillToPay: 9000, late: 9000, notConverted: 0 }, planned: 0, rows: 4, byKind: [] as Row[], ...over });
+export function costMonth(m: string, list: Row[], due: Row[], extra: Row[] = []) {
+  const now = TODAY.slice(0, 7), items = [...list.filter((e) => e.state !== "REMOVED").flatMap((e) => {
+    const mine = due.filter((p) => p.expenseId === e.id && (String(p.date).startsWith(m) || (m === now && p.status === "LATE")));
+    const amount = mine.reduce<number | null>((t, p) => { const paid = (p.toPay ?? p.paid ?? p.planned) as { storeAmount: number | null }; return t === null || paid.storeAmount === null ? null : t + paid.storeAmount; }, 0);
+    return mine.length ? [costRow({ key: `expense:${String(e.id)}`, id: e.id, source: "EXPENSE", kind: e.kind === "CASH_ONLY" ? "NOT_A_COST" : KINDS[String(e.groupId)] ?? "OTHER", name: e.name, details: e.notes, paidTo: e.paidTo, group: e.groupName, repeat: e.repeat, date: mine.at(-1)!.date, amount, knownAmount: amount ?? 0, state: amount === null ? "UNKNOWN" : "KNOWN", inProfit: known(e.kind === "CASH_ONLY" ? 0 : amount),
+      payments: mine.map((p) => ({ expenseId: e.id, periodStart: p.periodStart, paymentId: null, part: null, date: p.date, amount: (p.planned as { storeAmount: number | null }).storeAmount, status: p.status, paidAssumed: false, paidDate: null })) })] : [];
+  }), ...extra];
+  const kinds = [...new Set(items.map((i) => String(i.kind)))];
+  return { month: m, currency: "EGP", timezone: "Africa/Cairo", today: TODAY, currentMonth: now, firstMonth: "2026-10", lastMonth: "2028-01", range: m > now ? null : { from: `${m}-01`, to: m === now ? TODAY : `${m}-31` }, complete: m < now, getsVatBack: null,
+    totals: costTotals({ rows: items.length, byKind: kinds.map((kind) => ({ kind, rows: items.filter((i) => i.kind === kind).length, inProfit: known(0), bills: {}, planned: 0 })) }), items, pagination: { page: 1, limit: 50, total: items.length, pages: 1 } };
+}
+
 export type Sent = { method: string; path: string; body: Row };
 /** The routes, and every change that was sent. */
 export function expensesServer({ rows = expenses(), pays = payments(), withoutPaymentDay = older, label = {} as Row } = {}) {
@@ -63,6 +79,8 @@ export function expensesServer({ rows = expenses(), pays = payments(), withoutPa
     [`GET ${at}/one-offs`]: { json: { expenses: [{ id: "oo1", name: "Photo shoot", category: "MARKETING", amount: 1200, currencyCode: "EGP", expenseDate: "2026-12-02" }] } },
     [`POST ${at}/fixed/${older[0]!.costKey}/payment-day`]: (r: Request) => { const b = note(r); withoutPaymentDay = []; const e = expense("e-old", older[0]!.name, { ...b, amount: 700, nextPayment: payment("e-old", older[0]!.name, "2027-02-05") }); list = [...list, e]; return { status: 201, json: e }; },
   };
+  // Costs and expenses of a month: one row for each expense with a payment in it, as the server sends it. Late ones of an earlier month belong to the current one too.
+  routes["GET /v1/stores/store_test_1/business-performance/costs-and-expenses"] = (r: Request) => ({ json: { ...label, ...costMonth(q(r).get("month") ?? TODAY.slice(0, 7), list, due) } });
   for (const { id } of rows) {
     const one = () => list.find((e) => e.id === id)!, put = (change: Row) => { list = list.map((e) => (e.id === id ? { ...e, ...change } : e)); return { json: one() }; };
     Object.assign(routes, {

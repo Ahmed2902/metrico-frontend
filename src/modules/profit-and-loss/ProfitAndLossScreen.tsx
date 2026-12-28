@@ -27,7 +27,7 @@ function Detail({ storeId, line, month, demo, near }: { storeId: string; line: P
   if (read.error) return <ReadError what="this line" error={read.error} retry={read.reload} />;
   if (!d) return <LoadingState lines={5} compact />;
   const open = d.openTotal ?? d.open?.length ?? 0;
-  const returns = open > 0 ? <p className="mx-note" data-testid="pnl-open-returns">{open.toLocaleString("en-US")} returned {open === 1 ? "order has" : "orders have"} no answer yet. <Link className="mx-card-link" href={`/app/finance?tab=returns&month=${month}`}>Check these returns</Link></p> : null;
+  const returns = open > 0 ? <p className="mx-note" data-testid="pnl-open-returns">{open.toLocaleString("en-US")} returned {open === 1 ? "order has" : "orders have"} no answer yet. <Link className="mx-card-link" href={`/app/finance?tab=expenses&view=settings&part=returns&month=${month}`}>Check these returns</Link></p> : null;
   // No rows and no total: the server could not work it out (more orders than one read allows). That is not an empty month.
   if (d.rows.length === 0) return <div className="mx-stack">{d.total === null ? <p className="mx-note">What this line is made of is not known for {monthName(month)}.</p> : <p className="mx-note">Nothing in {monthName(month)}.</p>}{returns}</div>;
   const decimals = decimalsOf([d.total, ...d.rows.map((r) => r.amount)]), text = (n: number | null) => (n === null ? "Unknown" : amount(n, decimals)), days = d.rows.some((r) => r.days !== undefined);

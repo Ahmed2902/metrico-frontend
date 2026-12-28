@@ -3,7 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 import { MESSAGE, TODAY, balances, cashOn, demoMode, empty, forecast } from "./helpers/cash-fixture";
 import { delivery, money } from "./helpers/home-live-fixture";
 import { goDemo, goLive } from "./helpers/live";
-import { openWorkspaceNavigation, testStore } from "./helpers/mock-api";
+import { testStore } from "./helpers/mock-api";
 
 /* Finance > Cash forecast, and the line about it on Home. */
 const at = "/v1/stores/store_test_1/business-performance";
@@ -39,7 +39,7 @@ test("the page answers in a sentence, then the cash now, the lowest week and wha
   // It looks forward from today: no date control here, and it is back on the next tab.
   await expect(page.locator(".mx-daterange-pill")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Cash forecast" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Finance sections" }).getByRole("link", { name: "Costs" }).click();
+  await page.getByRole("navigation", { name: "Finance sections" }).getByRole("link", { name: "Overview" }).click();
   await expect(page.locator(".mx-daterange-pill")).toBeVisible();
 });
 
@@ -160,7 +160,7 @@ test("a week known to be short warns even when later weeks are not known", async
   await expect(rows.nth(at0).locator('[data-value-state="unknown"]')).toHaveCount(0);
   for (const i of [at0 + 1, 12]) expect(await rows.nth(i).locator('[data-value-state="unknown"]').count()).toBeGreaterThan(0);
   await expect(missing.nth(0).getByRole("link")).toHaveAttribute("href", /\/app\/finance\?tab=costs/);
-  await expect(missing.nth(1).getByRole("link")).toHaveAttribute("href", /\/app\/business\?tab=products&view=buying-plan/);
+  await expect(missing.nth(1).getByRole("link")).toHaveAttribute("href", /\/app\/finance\?tab=expenses&view=order/);
   await expect(missing.nth(2)).toContainText("Something else is missing.");
   await expect(missing.nth(2).getByRole("link")).toHaveCount(0);
   await noSideScroll(page);
@@ -302,15 +302,15 @@ test("a viewer sees no money and nothing is asked", async ({ page }) => {
 
 test("an older server: the tab says it is not available yet", async ({ page }) => {
   await open(page, { [FORECAST]: { status: 404, json: { code: "NOT_FOUND", message: "Route not found" } } });
-  await expect(page.getByTestId("finance-cash")).toContainText("The cash forecast is not available yet");
-  await expect(page.getByTestId("finance-cash").getByRole("button")).toHaveCount(0);
-  await expect(page.getByTestId("finance-cash")).not.toContainText("Route");
+  await expect(page.getByTestId("finance-money")).toContainText("The cash forecast is not available yet");
+  await expect(page.getByTestId("finance-money").getByRole("button")).toHaveCount(0);
+  await expect(page.getByTestId("finance-money")).not.toContainText("Route");
 });
 
 test("a failed first read can be tried again", async ({ page }) => {
   let broken = true;
   await open(page, { [FORECAST]: () => (broken ? { status: 500, json: { code: "INTERNAL_ERROR", message: "INTERNAL_ERROR" } } : { json: forecast() }) });
-  const tab = page.getByTestId("finance-cash");
+  const tab = page.getByTestId("finance-money");
   await expect(tab).toContainText("Could not load the cash forecast");
   await expect(tab).not.toContainText("INTERNAL_ERROR");
   broken = false;
@@ -341,7 +341,7 @@ test("Home has one line when cash runs low or out, and nothing otherwise", async
   const alert = page.getByTestId("cash-alert");
   await expect(alert.getByRole("alert")).toHaveCount(1);
   await expect(alert).toContainText(MESSAGE.BELOW_ZERO);
-  await expect(alert.getByRole("link", { name: "Open Cash forecast" })).toHaveAttribute("href", /\/app\/finance\?tab=cash/);
+  await expect(alert.getByRole("link", { name: "Open Cash forecast" })).toHaveAttribute("href", /\/app\/finance\?view=cash/);
   await noSideScroll(page);
   for (const next of [{ json: forecast({ start: 400_000 }) }, { json: empty() }, { status: 500, json: { message: "x" } }, { status: 404, json: { code: "NOT_FOUND", message: "x" } }]) {
     reply = next;
@@ -352,12 +352,9 @@ test("Home has one line when cash runs low or out, and nothing otherwise", async
   }
 });
 
-test("the sidebar and the search lead to it", async ({ page }) => {
+test("its card on Overview and the search lead to it", async ({ page }) => {
   await open(page, {}, "/app/finance");
-  await openWorkspaceNavigation(page);
-  const link = page.getByRole("navigation", { name: "Finance views" }).getByRole("link", { name: "Cash forecast" });
-  await expect(link).toHaveAttribute("href", /tab=cash/);
-  await link.click();
+  await page.getByRole("link", { name: "Open the forecast" }).click();
   await expect(page.getByTestId("cash-summary")).toBeVisible();
   await page.goto("/app/finance");
   await expect(page.getByTestId("finance-money")).toBeVisible();
@@ -383,11 +380,11 @@ test("a link clicked right after a change is followed", async ({ page }) => {
   await expect(page.getByTestId("cash-summary")).toBeVisible();
   // Both in one go, and the next page held back past the pause, so a late address change would land in between.
   await page.route((u) => u.searchParams.has("_rsc"), async (r) => { await new Promise((ok) => setTimeout(ok, 900)); await r.continue(); });
-  await page.evaluate(() => { (document.querySelector('[aria-label="+20% ad spend"]') as HTMLElement).click(); (document.querySelector('.mx-pillnav a[data-tab="costs"]') as HTMLElement).click(); });
-  await expect(page).toHaveURL(/tab=costs/);
-  await expect(page.getByRole("heading", { level: 1, name: "Costs", exact: true })).toBeVisible();
+  await page.evaluate(() => { (document.querySelector('[aria-label="+20% ad spend"]') as HTMLElement).click(); (document.querySelector('.mx-pillnav a[data-tab="expenses"]') as HTMLElement).click(); });
+  await expect(page).toHaveURL(/tab=expenses/);
+  await expect(page.getByRole("heading", { level: 1, name: "Costs and expenses", exact: true })).toBeVisible();
   await page.waitForTimeout(700);
-  await expect(page).toHaveURL(/tab=costs/);
+  await expect(page).toHaveURL(/tab=expenses/);
   await expect(page).not.toHaveURL(/adSpend/);
 });
 

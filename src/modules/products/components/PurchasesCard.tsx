@@ -34,7 +34,7 @@ export function PurchasesCard({ list, query: { status, page }, onQuery, onNew, k
         ) : null}
         <FilterChips ariaLabel="Show purchases" chips={FILTERS} value={status} onChange={(id) => onQuery({ status: id as PurchaseStatus | "", page: 1 })} />
         {list.error ? <EmptyState title="Could not load the purchases" description={list.error} action={<Button onClick={list.retry}>Try again</Button>} /> : !d ? <LoadingState /> : d.items.length === 0 ? (
-          <EmptyState title={status ? `No ${STATUS[status].text.toLowerCase()} purchases` : "No purchases yet"} description={status ? "Choose All to see every purchase." : "Create one from a supplier in the buying plan above."} />
+          <EmptyState title={status ? `No ${STATUS[status].text.toLowerCase()} purchases` : "No purchases yet"} description={status ? "Choose All to see every purchase." : "Create one from a supplier in the list above."} />
         ) : <ul className="mx-plain mx-buy-list">{d.items.map((p) => <PurchaseRow key={p.id} purchase={p} reading={list.busy} {...rest} />)}</ul>}
         {pages > 1 ? (
           <div className="mx-row mx-pager" role="navigation" aria-label="Purchase pages">
@@ -48,7 +48,8 @@ export function PurchasesCard({ list, query: { status, page }, onQuery, onNew, k
   );
 }
 
-function PurchaseRow({ purchase: p, reading, storeId, demo, canEdit, today, now, onSaved, onUnsure, onEdit, onPayments, formOpen }: Common & { purchase: Purchase; /** The list is being read again, so what is on screen may be old. */ reading: boolean }) {
+/** One purchase with its payments and its next step. */
+export function PurchaseRow({ purchase: p, reading, storeId, demo, canEdit, today, now, onSaved, onUnsure, onEdit, onPayments, formOpen, inPanel = false }: Common & { purchase: Purchase; /** In the panel of the cost, which already says the details. */ inPanel?: boolean; /** The list is being read again, so what is on screen may be old. */ reading: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Empty until it is changed, so a page left open past midnight still says today.
@@ -82,7 +83,7 @@ function PurchaseRow({ purchase: p, reading, storeId, demo, canEdit, today, now,
         {p.receivedDate ? <div><dt>Received</dt><dd>{day(p.receivedDate)}</dd></div> : <div><dt>Expected arrival</dt><dd>{p.expectedArrivalDate ? day(p.expectedArrivalDate) : "—"}</dd></div>}
       </dl>
       <p className="mx-note">{p.lines.map((l) => `${l.units.toLocaleString("en-US")} × ${l.title}`).join(", ")}</p>
-      {p.notes ? <p className="mx-note">Notes: {p.notes}</p> : null}
+      {p.notes && !inPanel ? <p className="mx-note">Details: {p.notes}</p> : null}
       {p.payments.length === 0 ? <p className="mx-note" data-testid="no-payments">No payments are listed.{!canEdit ? "" : isOpen(p) ? " Open Edit to add them." : p.status === "RECEIVED" ? " Enter what you still owe, or that there is nothing to pay." : ""}</p> : (
         <ul className="mx-plain mx-buy-pay" aria-label={`Payments to ${name}`}>
           {p.payments.map((x) => <PaymentRow key={x.id} payment={x} purchase={p} today={today} who={who} canEdit={canEdit} locked={locked} onPaid={(d) => dated(d, (on) => setPaymentPaid(storeId, p.id, x.id, on))} onUndo={() => void run(() => setPaymentPaid(storeId, p.id, x.id, null))} />)}
@@ -117,7 +118,7 @@ function PaymentRow({ payment: x, purchase: p, today, who, canEdit, locked, onPa
     <li data-testid={`payment-${x.id}`} data-state={state}>
       <div>
         <strong>{PAYMENT_LABEL[x.label]}: {money(x.amount, p.currency)}</strong>
-        <span className="mx-note">{x.dueDate ? `Due ${day(x.dueDate)}${state === "PAID" ? "" : `, ${whenText(x.dueDate, today)}`}` : `Due: — ${noDueDateReason(p)}`}</span>
+        <span className="mx-note">{x.dueDate ? `Due ${day(x.dueDate)}${state === "PAID" ? "" : `, ${whenText(x.dueDate, today)}`}` : x.paidDate ? "" : `Due: — ${noDueDateReason(p)}`}</span>
       </div>
       <div className="mx-row">
         {x.paidDate ? <Badge tone="success">Paid on {day(x.paidDate)}</Badge> : <Badge tone={state === "OVERDUE" ? "danger" : "neutral"}>{state === "OVERDUE" ? "Overdue, not paid" : "Not paid"}</Badge>}

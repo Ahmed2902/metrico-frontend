@@ -8,5 +8,5 @@ export const TOPIC_SECTION: Record<string, string> = {
   BRAND_VOICE: "brand-voice", TARGET_MARGIN: "goals", TARGET_ROAS: "goals", MONTHLY_TARGET: "goals", RULES: "rules", SEASONALITY: "seasonality", COMPETITORS: "competitors",
   APPROVED_CLAIMS: "ad-policy", PERSONAS: "personas", PRODUCT_FACTS: "product-facts",
 };
-export const COSTS_HREF = "/app/finance?tab=costs";
+export const COSTS_HREF = "/app/finance?tab=expenses&view=settings";
 export const sectionHref = (topic: string) => (topic === "PRODUCT_COSTS" ? COSTS_HREF : `#brain-${TOPIC_SECTION[topic] ?? ""}`);

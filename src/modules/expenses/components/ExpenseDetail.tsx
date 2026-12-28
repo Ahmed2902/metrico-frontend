@@ -9,6 +9,7 @@ import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { changeExpense, checkEnd, checkRemoval, editExpense, endExpense, getExpense, listPayments, removeExpense, type EndCheck, type Expense, type Removal } from "../expenses.api";
 import { AMOUNT_ERROR, MAX_TEXT, addMonths, amountHint, byDayOfMonth, date, endDateFor, hintTexts, isDate, lastDay, lastPaymentText, monthName, monthOf, nextLabel, readAmount, removalText, repeatText } from "../expenses.model";
 import { NameSelect, ReadError, readAll, useRead, useSave, type Ctx } from "./expense-kit";
+import { ExpenseVat } from "@/modules/vat/VatQuestions";
 import { PaymentRow } from "./PaymentRow";
 
 const MonthSelect = ({ label, hint, value, from, count, now, onChange }: { label: string; hint?: string; value: string; from: string; count: number; now: string; onChange: (m: string) => void }) => (
@@ -66,7 +67,7 @@ function DetailsForm({ e, ctx }: { e: Expense; ctx: Ctx }) {
         <Field label="Name"><input value={d.name} maxLength={MAX_TEXT.name} onChange={(x) => setD({ ...d, name: x.target.value })} /></Field>
         <Field label="Paid to (optional)"><input value={d.paidTo} maxLength={MAX_TEXT.paidTo} onChange={(x) => setD({ ...d, paidTo: x.target.value })} /></Field>
       </div>
-      <Field label="Note (optional)"><textarea rows={2} maxLength={MAX_TEXT.notes} value={d.notes} onChange={(x) => setD({ ...d, notes: x.target.value })} /></Field>
+      <Field label="Details (optional)"><textarea rows={2} maxLength={MAX_TEXT.notes} value={d.notes} onChange={(x) => setD({ ...d, notes: x.target.value })} /></Field>
       <label className="mx-exp-check"><input type="checkbox" checked={d.trackPayments} onChange={(x) => setD({ ...d, trackPayments: x.target.checked })} /><span>I will mark each payment as paid myself<small>If not, a payment is taken as paid on its day.</small></span></label>
       <FormErrors errors={save.errors} />
       <div className="mx-row"><Button variant="primary" type="submit" disabled={save.busy}>{save.busy ? "Saving…" : "Save details"}</Button></div>
@@ -138,11 +139,12 @@ function Payments({ e, ctx }: { e: Expense; ctx: Ctx }) {
   );
 }
 
-type Open = "change" | "details" | "end" | "remove" | null;
+type Open = "change" | "vat" | "details" | "end" | "remove" | null;
 /** Everything about one expense, and what can be done with it. */
 export function ExpenseDetail({ id, ctx, message, onGone }: { id: string; ctx: Ctx; message: string; onGone: () => void }) {
   const read = useRead<Expense>(() => getExpense(ctx.storeId, id, ctx.demo), id, ctx.version), e = read.data;
   const [state, setState] = useState<{ open: Open; version: number }>({ open: null, version: ctx.version });
+  const vatOn = useStoreFlag(VAT_FLAG);
   // A save closes its form: the figures above are the answer.
   const open = state.version === ctx.version ? state.open : null;
   const toggle = (which: Open) => setState({ open: open === which ? null : which, version: ctx.version });
@@ -152,7 +154,7 @@ export function ExpenseDetail({ id, ctx, message, onGone }: { id: string; ctx: C
     ...(e.nextPayment ? [[nextLabel(e.nextPayment), date(e.nextPayment.date, ctx.today)] as [string, ReactNode]] : []),
     ...(e.nextChange ? [["Changes", `${exactAmount(e.nextChange.amount, e.currencyCode)} from ${date(e.nextChange.fromDate, ctx.today)}`] as [string, ReactNode]] : []),
     ["Group", e.kind === "CASH_ONLY" ? "Not in profit" : e.groupName ?? "No group"], ["Department", e.departmentName ?? "No department"], ["Paid to", e.paidTo ?? "Not set"],
-    ["Marked as paid", e.trackPayments ? "By you, one by one" : "Taken as paid on its day"], ...(e.notes ? [["Note", e.notes] as [string, ReactNode]] : []),
+    ["Marked as paid", e.trackPayments ? "By you, one by one" : "Taken as paid on its day"], ...(e.notes ? [["Details", e.notes] as [string, ReactNode]] : []),
   ];
   const active = e.state === "ACTIVE";
   return (
@@ -164,6 +166,7 @@ export function ExpenseDetail({ id, ctx, message, onGone }: { id: string; ctx: C
       {ctx.canEdit ? (
         <div className="mx-exp-parts">
           {active && e.repeat !== "ONCE" ? <Part title="Change from a date" open={open === "change"} toggle={() => toggle("change")}><ChangeForm e={e} ctx={ctx} /></Part> : null}
+          {vatOn ? <Part title="VAT" open={open === "vat"} toggle={() => toggle("vat")}><ExpenseVat storeId={ctx.storeId} id={e.id} name={e.name} vatPercent={e.vatPercent ?? null} vatOnTop={Boolean(e.vatOnTop)} onSaved={() => ctx.changed(`The VAT of "${e.name}" is saved.`)} /></Part> : null}
           <Part title="Edit name and details" open={open === "details"} toggle={() => toggle("details")}><DetailsForm e={e} ctx={ctx} /></Part>
           {active && e.repeat !== "ONCE" ? <Part title="End it" open={open === "end"} toggle={() => toggle("end")}><EndForm e={e} ctx={ctx} /></Part> : null}
           <Part title="Remove it" open={open === "remove"} toggle={() => toggle("remove")}><RemoveForm e={e} ctx={ctx} onEnd={() => toggle("end")} onGone={onGone} /></Part>

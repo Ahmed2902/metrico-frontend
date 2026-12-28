@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { DsPageHeader, EmbedPage } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { DoFirst } from "@/modules/advisor/DoFirst";
@@ -29,6 +29,9 @@ type Tab = (typeof BUSINESS_TABS)[number]["id"];
 const STOPS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 function ProductsOnePage() {
   const view = useSearchParams().get("view");
+  const router = useRouter();
+  // The buying plan moved to Finance. An older link opens it there.
+  useEffect(() => { if (view === "buying-plan" || window.location.hash === "#products-buying-plan") router.replace("/app/finance?tab=expenses&view=order"); }, [view, router]);
   const anchor = view ? PRODUCT_SECTION_ANCHOR[view] : undefined;
   useEffect(() => {
     if (!anchor) return;

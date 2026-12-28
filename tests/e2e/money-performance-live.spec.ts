@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 
-/* Money > Business performance on real data: revenue by state and expected revenue by order date, in the same layout as the demo store. */
+/* Money on real data: revenue by state, with the orders that are counted and those left out. */
 const scope = "/v1/stores/store_test_1";
 const line = (amount: number | null) => ({ amount, knownAmount: amount ?? 0, state: amount === null ? "UNKNOWN" : "KNOWN", coverage: null, sources: [], notes: [] });
 const statement = () => ({
@@ -22,32 +22,27 @@ const perf = (over: Record<string, unknown> = {}) => ({
 
 async function open(page: Page, answer: () => { status?: number; json: unknown }) {
   await setupApproved(page, { [`GET ${scope}/business-performance/money`]: { json: money }, [`GET ${scope}/business-performance`]: answer } as never);
-  await page.goto("/app/money?tab=performance");
+  await page.goto("/app/money");
   await goLive(page);
 }
 
-test("revenue by state, the share bar and expected revenue by order date come from the store, not 'not available'", async ({ page }) => {
+test("revenue by state and the orders counted come from the store, not 'not available'", async ({ page }) => {
   await open(page, () => ({ json: perf() }));
   const box = page.getByTestId("business-performance-live");
   await expect(box).toBeVisible();
   await expect(page.getByText("Not available for live data yet")).toHaveCount(0);
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
-  await expect(box.locator(".mx-kpi", { hasText: "Expected revenue" })).toContainText("USD 9,200");
-  await expect(box.locator(".mx-kpi", { hasText: "Test orders left out" })).toContainText("4");
-  await expect(box.locator(".mx-kpi", { hasText: "Orders in another currency" })).toContainText("2");
+  await expect(box.getByTestId("orders-counted")).toHaveText("40 of 46 orders are counted. 4 test orders are left out. 2 in another currency are left out and never converted.");
   const table = box.getByTestId("revenue-by-state");
   await expect(table.locator('tr[data-state="ASSUMED"]')).toContainText("USD 9,200");
   await expect(table.locator('tr[data-state="ASSUMED"]')).toContainText("Counted from the Shopify order date");
   await expect(table.locator('tr[data-state="EXCLUDED"]')).toContainText("Test, cancelled or returned orders.");
   await expect(table.locator('tr[data-state="DELIVERED"]')).toHaveCount(0);
-  await expect(box.getByRole("heading", { name: "Expected revenue by order date" })).toBeVisible();
-  await expect(box).toContainText("No courier is connected, so revenue is Assumed");
 });
 
 test("an amount nobody knows is Unknown with the order count, never 0", async ({ page }) => {
   await open(page, () => ({ json: perf({ revenue: { byState: { ASSUMED: { orders: 5, amount: 0, unknownAmountOrders: 5 }, UNKNOWN: { orders: 2, amount: 0, unknownAmountOrders: 2 } }, expected: { amount: 0, unknownAmountOrders: 5 } } }) }));
   const box = page.getByTestId("business-performance-live");
-  await expect(box.locator(".mx-kpi", { hasText: "Expected revenue" })).toContainText("Unknown");
   await expect(box.getByTestId("revenue-by-state").locator('tr[data-state="ASSUMED"]').locator("[data-value-state='unknown']")).toHaveText("Unknown");
   await expect(box.getByTestId("revenue-by-state").locator('tr[data-state="ASSUMED"]')).not.toContainText("USD 0");
 });

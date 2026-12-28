@@ -16,7 +16,7 @@ async function open(page: Page, { on = false, role = "OWNER", put }: { on?: bool
   } as never);
   await page.goto("/app/tracking");
   await goLive(page);
-  await page.goto("/app/finance?tab=entries");
+  await page.goto("/app/finance?tab=expenses&view=settings&part=all");
   return { state, sent };
 }
 const card = (page: Page) => page.getByTestId("expenses-turn-on"), older = (page: Page) => page.getByTestId("finance-entries-live");
@@ -31,7 +31,7 @@ test("an owner turns it on from the card, and the tab opens without a reload", a
   expect(sent).toEqual([]);
   await noSideScroll(page);
   await card(page).getByRole("button", { name: "Turn on Expenses" }).click();
-  await expect(page.getByTestId("to-pay")).toContainText("Shop rent");
+  await expect(page.getByTestId("all-expenses")).toContainText("Shop rent");
   await expect(page.getByTestId("expenses-said")).toHaveText("Expenses is on. Add your first expense.");
   await expect(card(page)).toHaveCount(0);
   await expect(older(page)).toHaveCount(0);
@@ -48,7 +48,7 @@ for (const [name, put, text] of [
   await expect(older(page).getByRole("button", { name: "New expense" })).toBeEnabled();
   state.refusal = undefined;
   await card(page).getByRole("button", { name: "Turn on Expenses" }).click();
-  await expect(page.getByTestId("to-pay")).toBeVisible();
+  await expect(page.getByTestId("all-expenses")).toBeVisible();
 });
 
 test("an analyst reads who can turn it on and has no button, on or off", async ({ page }) => {
@@ -57,7 +57,7 @@ test("an analyst reads who can turn it on and has no button, on or off", async (
   await expect(card(page).getByRole("button")).toHaveCount(0);
   state.on = true;
   await page.reload();
-  await expect(page.getByTestId("to-pay")).toBeVisible();
+  await expect(page.getByTestId("all-expenses")).toBeVisible();
   await expect(page.getByTestId("expenses-turn-off")).toHaveCount(0);
 });
 
@@ -65,7 +65,7 @@ test("a viewer sees no card and asks for nothing", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => { if (/costs\/expense|feature-flags\/expenses/.test(r.url())) asked.push(r.url()); });
   await open(page, { role: "VIEWER" });
-  await expect(page.getByTestId("finance-entries")).toContainText("Not available for your role");
+  await expect(page.getByTestId("finance-expenses")).toContainText("Not available for your role");
   await expect(card(page)).toHaveCount(0);
   expect(asked).toEqual([]);
 });

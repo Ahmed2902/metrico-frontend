@@ -23,15 +23,15 @@ for (const [name, flags, live] of [
   const asked = await open(page, flags, { live });
   // The old address opens the first tab.
   await page.goto("/app/finance?tab=cash");
-  await expect(page.getByRole("heading", { level: 1, name: "Money in and out" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Finance sections" }).getByRole("link")).toHaveText(["Money in and out", "Expenses", "Returns", "Costs", "Business economics"]);
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Finance sections" }).getByRole("link")).toHaveText(["Overview", "Costs and expenses"]);
   await openWorkspaceNavigation(page);
   const views = page.getByRole("navigation", { name: "Finance views" });
-  await expect(views.getByRole("link")).toHaveText(["Money in and out", "Expenses", "Returns", "Costs", "Business economics"]);
-  await expect(views.locator("[aria-current=page]")).toHaveText(["Money in and out"]);
+  await expect(views.getByRole("link")).toHaveText(["Overview", "Costs and expenses"]);
+  await expect(views.locator("[aria-current=page]")).toHaveText(["Overview"]);
   await expect(page.getByText(NAMED)).toHaveCount(0);
 
-  await page.goto("/app/finance?tab=entries");
+  await page.goto("/app/finance?tab=expenses&view=settings&part=all");
   await expect(page.getByTestId("all-expenses")).toContainText("They never lower your profit.");
   if (live) {
     await page.getByRole("button", { name: "Add an expense" }).click();
@@ -56,10 +56,10 @@ for (const [name, flags, live] of [
 test("the card that turns Expenses on names it only when it is there", async ({ page }) => {
   const OFF = { [`GET ${at}/costs/expenses`]: { status: 404, json: { error: { code: "EXPENSES_NOT_ENABLED", message: "x" } } } };
   await open(page, null, { routes: OFF });
-  await page.goto("/app/finance?tab=entries");
+  await page.goto("/app/finance?tab=expenses&view=settings&part=all");
   await expect(page.getByTestId("expenses-turn-on")).toContainText("What you add there counts in your profit. The costs you already have stay as they are");
   await open(page, cashOn[FLAGS as keyof typeof cashOn], { routes: OFF });
-  await page.goto("/app/finance?tab=entries");
+  await page.goto("/app/finance?tab=expenses&view=settings&part=all");
   await expect(page.getByTestId("expenses-turn-on")).toContainText("counts in your profit and your cash forecast.");
 });
 
@@ -69,11 +69,12 @@ test("while the switch is still loading it stays hidden, and it comes when the a
   const asked = await open(page, null);
   await page.route("**/v1/stores/store_test_1/feature-flags", async (route) => { await wait; await route.fulfill({ json: cashOn[FLAGS as keyof typeof cashOn].json }); });
   await page.goto("/app/finance?tab=cash");
-  await expect(page.getByRole("heading", { level: 1, name: "Money in and out" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
   await page.waitForTimeout(800);
   await expect(page.getByText(NAMED)).toHaveCount(0);
   expect(asked).toEqual([]);
   answer();
   await expect(page.getByTestId("cash-summary")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Finance sections" }).getByRole("link", { name: "Cash forecast" })).toBeVisible();
+  await page.getByRole("link", { name: "Back to Overview" }).click();
+  await expect(page.getByTestId("cash-card")).toBeVisible();
 });

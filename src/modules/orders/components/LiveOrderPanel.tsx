@@ -47,7 +47,7 @@ function OrderProfitSection({ s }: { s: Section<OrderProfit> }) {
             ))}
           </ul>
           {missing.length ? <p className="mx-note" style={{ margin: 0 }} data-testid="order-profit-missing">Unknown, not 0. {missingWords(missing)}.{fixes.map((f) => <span key={f.href}> <Link className="mx-card-link" href={f.href}>{f.label}</Link></span>)}</p> : null}
-          {p.row.returnNotChecked || p.returnLoss === null ? <p className="mx-note" style={{ margin: 0 }} data-testid="order-return-loss">What the return cost you is not known yet. <Link className="mx-card-link" href={`/app/finance?tab=returns&month=${p.row.date.slice(0, 7)}`}>Check this return</Link></p>
+          {p.row.returnNotChecked || p.returnLoss === null ? <p className="mx-note" style={{ margin: 0 }} data-testid="order-return-loss">What the return cost you is not known yet. <Link className="mx-card-link" href={`/app/finance?tab=expenses&view=settings&part=returns&month=${p.row.date.slice(0, 7)}`}>Check this return</Link></p>
             : p.returnLoss > 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="order-return-loss">The return cost you {text(p.returnLoss)} more. It is a line of its own in the profit statement.</p> : null}
           <p className="mx-note" style={{ margin: 0 }}>Before return losses, ads and expenses.</p>
         </>
