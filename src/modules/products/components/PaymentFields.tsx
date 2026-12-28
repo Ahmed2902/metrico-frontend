@@ -9,17 +9,19 @@ import { PAYMENT_LABEL, blankPayment, gapText, type PaymentDraft } from "../buyi
 type Value = { payments: PaymentDraft[]; nothingToPay: boolean };
 
 /** The payments of a purchase, typed by hand. A paid one is locked. With `canBeNone`, an empty list needs a tick that says there is nothing to pay: empty alone means nobody knows yet. */
-export function PaymentFields({ currency, payments, nothingToPay, canBeNone, onChange }: Value & { currency: string; canBeNone: boolean; onChange: (v: Value) => void }) {
+export function PaymentFields({ currency, payments, nothingToPay, canBeNone, today, onChange }: Value & { currency: string; canBeNone: boolean; /** A new purchase: a payment may say it is paid already, on this day or before. */ today?: string; onChange: (v: Value) => void }) {
+  const locked = (p: PaymentDraft) => !today && p.paidDate !== null;
   const list = (next: PaymentDraft[]) => onChange({ payments: next, nothingToPay: false });
   const patch = (key: string, change: Partial<PaymentDraft>) => list(payments.map((p) => (p.key === key ? { ...p, ...change } : p)));
   return (
     <>
       {payments.map((p, i) => (
         <div key={p.key} className="mx-buy-line" data-testid="payment-line">
-          <Field label="Payment"><select aria-label={`Kind of payment ${i + 1}`} disabled={p.paidDate !== null} value={p.label} onChange={(e) => patch(p.key, { label: e.target.value as PaymentLabel })}>{(Object.keys(PAYMENT_LABEL) as PaymentLabel[]).map((k) => <option key={k} value={k}>{PAYMENT_LABEL[k]}</option>)}</select></Field>
-          <Field label={currency ? `Amount (${currency})` : "Amount"}><input aria-label={`Amount of payment ${i + 1}`} inputMode="decimal" disabled={p.paidDate !== null} value={p.amount} onChange={(e) => patch(p.key, { amount: e.target.value })} /></Field>
-          <Field label="Due date"><input type="date" aria-label={`Due date of payment ${i + 1}`} disabled={p.paidDate !== null} value={p.dueDate} onChange={(e) => patch(p.key, { dueDate: e.target.value })} /></Field>
-          {p.paidDate ? <span className="mx-note">Paid on {formatStoreDate(p.paidDate, "UTC")}. Mark it as unpaid in the list first if you need to change it.</span> : <Button variant="ghost" aria-label={`Remove payment ${i + 1}`} onClick={() => list(payments.filter((x) => x.key !== p.key))}>Remove</Button>}
+          <Field label="Payment"><select aria-label={`Kind of payment ${i + 1}`} disabled={locked(p)} value={p.label} onChange={(e) => patch(p.key, { label: e.target.value as PaymentLabel })}>{(Object.keys(PAYMENT_LABEL) as PaymentLabel[]).map((k) => <option key={k} value={k}>{PAYMENT_LABEL[k]}</option>)}</select></Field>
+          <Field label={currency ? `Amount (${currency})` : "Amount"}><input aria-label={`Amount of payment ${i + 1}`} inputMode="decimal" disabled={locked(p)} value={p.amount} onChange={(e) => patch(p.key, { amount: e.target.value })} /></Field>
+          <Field label="Due date"><input type="date" aria-label={`Due date of payment ${i + 1}`} disabled={locked(p)} value={p.dueDate} onChange={(e) => patch(p.key, { dueDate: e.target.value })} /></Field>
+          {today ? <Field label="Paid on (if paid)"><input type="date" max={today} aria-label={`Day payment ${i + 1} was paid`} value={p.paidDate ?? ""} onChange={(e) => patch(p.key, { paidDate: e.target.value || null })} /></Field> : null}
+          {locked(p) ? <span className="mx-note">Paid on {formatStoreDate(p.paidDate!, "UTC")}. Mark it as unpaid in the list first if you need to change it.</span> : <Button variant="ghost" aria-label={`Remove payment ${i + 1}`} onClick={() => list(payments.filter((x) => x.key !== p.key))}>Remove</Button>}
         </div>
       ))}
       {canBeNone && payments.length === 0 ? (

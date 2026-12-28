@@ -1,0 +1,27 @@
+import { api } from "@/shared/lib/api";
+import { queryString } from "@/modules/costs/cost-http";
+
+/* Everything a store pays for in one month (backend docs/COSTS_AND_EXPENSES.md). Every amount, total and state is the server's: no row is ever added up here. A null amount is not known, never 0. */
+export type CostKind = "STOCK" | "SALARY" | "RENT" | "UTILITIES" | "SOFTWARE" | "MARKETING" | "OTHER" | "NOT_A_COST" | "PRODUCT_COST" | "ADS" | "SHIPPING" | "PAYMENT_FEES" | "RETURNS" | "ORDER_COSTS";
+/** What opens for a row. AUTOMATIC: Metrico works it out, so there is nothing to edit. */
+export type CostSource = "EXPENSE" | "SALARY" | "STOCK_ORDER" | "OLD_COST" | "AUTOMATIC";
+export type Known = { amount: number | null; knownAmount: number };
+export type Bills = { total: number | null; paid: number | null; stillToPay: number | null; late: number | null; notConverted: number };
+export type CostPayment = { expenseId: string | null; periodStart: string | null; paymentId: string | null; part: string | null; date: string | null; amount: number | null; status: "PAID" | "LATE" | "DUE_SOON" | "UPCOMING" | "SKIPPED" | "PLANNED"; paidAssumed: boolean; paidDate: string | null };
+export type CostRow = {
+  key: string; kind: CostKind; source: CostSource; id: string | null; name: string; /** The merchant's own words. */ details: string | null; paidTo: string | null; group: string | null;
+  date: string | null; repeat: "ONCE" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "QUARTERLY" | "YEARLY" | null; amount: number | null; knownAmount: number; state: "KNOWN" | "PARTIAL" | "UNKNOWN";
+  /** What it puts into the profit of the month. */ inProfit: Known; /** The money of its payments in the month. Null when the company takes it itself. */ month: Bills | null;
+  payments: CostPayment[]; /** Already inside the amount. Null: none, or not said. */ vat: { amount: number | null; percent: number | null; onTop: boolean } | null; vatSaid: boolean;
+  stock: { status: "PLANNED" | "ORDERED" | "RECEIVED" | "CANCELLED"; units: number; lines: { title: string; units: number; unitCost: number | null; lineCost: number | null; variantId: string | null }[]; expectedArrivalDate: string | null; receivedDate: string | null; currency: string } | null;
+};
+export type CostMonth = {
+  month: string; currency: string; today: string; currentMonth: string; firstMonth: string; lastMonth: string; range: { from: string; to: string } | null; complete: boolean; getsVatBack: boolean | null;
+  /** Of the whole month, whatever is filtered. */
+  totals: { inProfit: Known; bills: Bills; planned: number | null; rows: number; byKind: { kind: CostKind; inProfit: Known; bills: Bills; planned: number | null; rows: number }[] };
+  items: CostRow[]; pagination: { page: number; limit: number; total: number; pages: number };
+};
+export type CostQuery = { month?: string; kind?: string; repeats?: "repeating" | "once"; page?: number };
+
+export const getCostMonth = (storeId: string, q: CostQuery, demo = false) =>
+  api<CostMonth>(`/v1/stores/${storeId}/business-performance/costs-and-expenses${queryString({ month: q.month, kind: q.kind, repeats: q.repeats, page: q.page, limit: 50 })}`, {}, demo ? { serverDemo: true } : {});

@@ -46,7 +46,7 @@ export function CostsRow({ board, currency = "EGP", live = false, compare = true
         {board.returnFees ? (
           <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }} data-testid="costs-return-fees" data-value={board.returnFees.value ?? ""}>
             Courier fees on returned parcels, shown apart: {isUnknown(board.returnFees) ? "Unknown" : egp(board.returnFees.value as number)} {compare ? <ChangeChip metric={board.returnFees} format={egp} /> : null}
-            {live && isUnknown(board.returnFees) ? <Link className="mx-card-link" href="/app/finance?tab=returns">Check these returns</Link> : null}
+            {live && isUnknown(board.returnFees) ? <Link className="mx-card-link" href="/app/finance?tab=expenses&view=settings&part=returns">Check these returns</Link> : null}
           </p>
         ) : null}
       </Card>

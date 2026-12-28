@@ -13,12 +13,14 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     const row = table.getByRole("row", { name: /Silk tie/ });
     await expect(row).toContainText(/EGP [\d,]+/);
     await expect(page.getByTestId("inventory-live")).toContainText("Demo · Gift box");
-    await expect(page.getByTestId("buying-demo")).toContainText("This is demo data, so nothing can be changed.");
     await expect(page.getByText("Could not load")).toHaveCount(0);
     await row.getByRole("button", { name: "Silk tie" }).click();
     await expect(page).toHaveURL(/\/app\/business\/products\//);
     await expect(page.getByRole("heading", { level: 1, name: "Silk tie" })).toBeVisible();
     await expect(page.getByTestId("glance-sales")).toContainText(/EGP [\d,]+/);
+    // What to order is in Finance, from the same demo store.
+    await page.goto("/app/finance?tab=expenses&view=order");
+    await expect(page.getByTestId("buying-demo")).toContainText("This is demo data, so nothing can be changed.");
   });
 }
 

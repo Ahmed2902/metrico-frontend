@@ -48,7 +48,6 @@ for (const scenario of ["no-courier", "bosta"] as const) {
       await expect(table.getByRole("rowheader", { name: "Assumed" })).toBeVisible();
       await expect(table.getByText("Counted from the Shopify order date")).toBeVisible();
     }
-    await expect(page.getByText("Expected revenue by order date").first()).toBeVisible();
   });
 }
 

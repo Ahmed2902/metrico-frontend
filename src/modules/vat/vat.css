@@ -5,12 +5,7 @@
 .mx-vat-where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .mx-vat-where label { display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; }
 .mx-vat .mx-vat-where input { min-block-size: 0; }
-.mx-vat-invoice fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 12px 0 0; padding: 0; border: 0; min-inline-size: 0; }
-.mx-vat-invoice label, .mx-vat-range label { display: grid; gap: 4px; }
 [data-testid="vat-back"] .mx-segmented { margin-block: 4px 8px; }
-.mx-vat-range { display: flex; flex-wrap: wrap; gap: 12px; }
-.mx-vat-table th .mx-link-button { min-block-size: 0; }
 
 .mx-vat p { margin: 0; }
-.mx-vat-range label { grid-auto-flow: column; align-items: center; gap: 8px; }
-@media (max-width: 720px) { .mx-vat-invoice label, .mx-vat-invoice fieldset > .mx-button { flex: 1 1 100%; } .mx-vat .mx-segmented button, html body .mx-vat .mx-button { min-block-size: 44px; } }
+@media (max-width: 720px) { .mx-vat .mx-segmented button, html body .mx-vat .mx-button { min-block-size: 44px; } }

@@ -139,7 +139,7 @@ function SupplierRow({ ctx, s }: { ctx: Ctx; s: Supplier }) {
       {s.bills.length > 0 ? <ul className="mx-owe-list">{s.bills.map((b, i) => (
         <li key={`${b.purchaseId}-${i}`}><span>{BILL_LABEL[b.label] ?? "Payment"}, {b.dueDate ? `due ${dayText(b.dueDate, ctx.today)}` : "no due date"}{b.late ? ", late" : ""}</span><span>{money(b.amount, ctx.currency, ctx.decimals)}</span></li>
       ))}</ul> : null}
-      <p className="mx-note"><Link className="mx-card-link" href="/app/products#products-buying-plan">Mark it paid in the buying plan</Link></p>
+      <p className="mx-note"><Link className="mx-card-link" href="/app/finance?tab=expenses&view=order">Mark it paid under What to order</Link></p>
     </li>
   );
 }
@@ -194,7 +194,7 @@ function Page({ ctx, d }: { ctx: Ctx; d: WhoOwesWhat }) {
               <h3>Late expenses</h3>
               <ul><li>
               <p className="mx-owe-head"><span>{count(expenses.payments, "payment is", "payments are")} past {expenses.payments === 1 ? "its" : "their"} day</span><strong>{text(expenses)}</strong></p>
-              <ul className="mx-owe-list">{expenses.items.map((i) => <li key={`${i.expenseId}/${i.periodStart}`}><span><Link className="mx-card-link" href={`/app/finance?tab=entries&month=${i.date.slice(0, 7)}`}>{i.name}</Link>, due {dayText(i.date, ctx.today)}</span><span>{money(i.amount, ctx.currency, ctx.decimals)}</span></li>)}</ul>
+              <ul className="mx-owe-list">{expenses.items.map((i) => <li key={`${i.expenseId}/${i.periodStart}`}><span><Link className="mx-card-link" href={`/app/finance?tab=expenses&month=${i.date.slice(0, 7)}`}>{i.name}</Link>, due {dayText(i.date, ctx.today)}</span><span>{money(i.amount, ctx.currency, ctx.decimals)}</span></li>)}</ul>
               {expenses.items.length < expenses.payments ? <p className="mx-note">{expenses.items.length.toLocaleString("en-US")} of {expenses.payments.toLocaleString("en-US")} are listed.</p> : null}
               </li></ul>
             </section>
@@ -208,7 +208,29 @@ function Page({ ctx, d }: { ctx: Ctx; d: WhoOwesWhat }) {
   );
 }
 
-/* Finance > Who owes what: what others still owe the business today, and what it still owes. */
+/** On Overview: what is owed both ways and what is late, with the whole list one click away. Nothing is added up here. */
+export function OwesCard({ storeId, demo, onOpen }: { storeId: string; demo: boolean; onOpen: () => void }) {
+  const read = useRead(() => getWhoOwesWhat(storeId, demo), storeId, 0), d = read.data;
+  if (read.status === 404) return null;
+  const decimals = d ? pageDecimals(d) : 0, text = (f: { amount: number | null; knownAmount: number }) => figure(f, d!.currency, decimals);
+  const late = d ? [
+    ...d.owedToYou.payouts.filter((p) => p.late && p.late.orders > 0).map((p) => ({ key: p.key, side: "to you", name: p.name, amount: text(p.late!) })),
+    ...d.youOwe.suppliers.filter((s) => (s.lateAmount ?? 0) > 0).map((s, i) => ({ key: `s-${i}`, side: "by you", name: s.name ?? "No supplier set", amount: money(s.lateAmount, d.currency, decimals) })),
+    ...(d.youOwe.expenses.payments > 0 ? [{ key: "expenses", side: "by you", name: count(d.youOwe.expenses.payments, "bill", "bills"), amount: text(d.youOwe.expenses) }] : []),
+  ] : [];
+  return (
+    <Card title="Who owes what" money actions={<button type="button" className="mx-card-link mx-link-button" onClick={onOpen}>See the full list</button>}>
+      <div data-testid="owes-card" aria-busy={read.loading}>
+        {!d ? (read.error ? <ReadError what="who owes what" error={read.error} retry={read.reload} /> : <LoadingState lines={3} compact />) : <>
+          <dl className="mx-tiles"><div><dt>Owed to you</dt><dd>{text(d.totals.owedToYou)}</dd></div><div><dt>You owe</dt><dd>{text(d.totals.youOwe)}</dd></div></dl>
+          {late.length ? <ul className="mx-owe-list" aria-label="Late">{late.map((l) => <li key={l.key}><span>{l.name}, late {l.side}</span><strong>{l.amount}</strong></li>)}</ul> : <p className="mx-note">Nothing is late that Metrico can see.</p>}
+        </>}
+      </div>
+    </Card>
+  );
+}
+
+/* Finance > Overview > Who owes what: what others still owe the business today, and what it still owes. */
 export function WhoOwesWhatScreen({ storeId, demo, role }: { storeId: string; demo: boolean; role: string | null | undefined }) {
   // Raised after every save. The last read asked for wins, so two quick saves cannot leave an older answer on screen.
   const [version, setVersion] = useState(0);

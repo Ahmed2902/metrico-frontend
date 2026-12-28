@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { balances, cashOn, demoMode, forecast } from "./helpers/cash-fixture";
 
-/* Business (five tabs) and Finance (five tabs): each tab is one page with the title, the pill strip and the data; nothing from the embedded screens' own header or tab strip repeats. */
+/* Business (five tabs) and Finance (three, the third with its switch): each tab is one page with the title, the pill strip and the data; nothing from the embedded screens' own header or tab strip repeats. */
 const BUSINESS = [["overview", "Business overview"], ["products", "Products"], ["customers", "Customers"], ["funnel", "Funnel analysis"], ["delivery", "Delivery"]] as const;
-const FINANCE = [["money", "Money in and out"], ["entries", "Expenses"], ["returns", "Returns to check"], ["cash", "Cash forecast"], ["costs", "Costs"], ["economics", "Business economics"]] as const;
+const FINANCE = [["money", "Overview"], ["expenses", "Costs and expenses"]] as const;
 
 for (const [area, tabs] of [["business", BUSINESS], ["finance", FINANCE]] as const) {
   test(`${area}: every tab is one page with one title and one pill strip`, async ({ page }, info) => {
@@ -35,7 +35,7 @@ test("the pill strip moves between tabs and keeps the date filters", async ({ pa
 
 test("the header date control replaces the grey filter bar: presets, a range pill, no currency", async ({ page }) => {
   await setupApproved(page, {});
-  for (const path of ["/app/business", "/app/finance?tab=costs"]) {
+  for (const path of ["/app/business", "/app/finance?tab=expenses&view=settings"]) {
     await page.goto(path);
     await expect(page.getByTestId("shared-filters")).toHaveCount(0);
     await expect(page.getByLabel("Currency", { exact: true })).toHaveCount(0);

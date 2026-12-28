@@ -31,9 +31,9 @@ function PreviewBox({ preview, error, ctx, text }: { preview: Preview | null; er
   );
 }
 
-export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
+export function ExpenseForm({ ctx, onDone, repeat }: { ctx: Ctx; onDone: () => void; /** What was chosen before the form opened. It can still be changed. */ repeat?: Repeat }) {
   const cashOn = useStoreFlag(CASH_FORECAST_FLAG);
-  const [d, setD] = useState<ExpenseDraft>(() => blankExpense(ctx.today, ctx.currency));
+  const [d, setD] = useState<ExpenseDraft>(() => ({ ...blankExpense(ctx.today, ctx.currency), ...(repeat ? { repeat } : {}) }));
   const [tried, setTried] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -80,7 +80,7 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
           <legend>Is the VAT in the amount above?</legend>
           <label className="mx-exp-check"><input type="radio" name="vat-where" checked={where === "top"} onChange={() => setWhere("top")} /><span>No, it comes on top</span></label>
           <label className="mx-exp-check"><input type="radio" name="vat-where" checked={where === "inside"} onChange={() => setWhere("inside")} /><span>Yes, it is inside</span></label>
-          {where && !cash ? <p className="mx-note" data-testid="vat-in-profit">{where === "inside" ? "If your business gets back the VAT it pays, this counts in profit without its VAT." : "If your business does not get back the VAT it pays, the VAT is added to this cost in your profit."} <Link className="mx-card-link" href="/app/finance?tab=vat">Say it once on the VAT page</Link></p> : null}
+          {where && !cash ? <p className="mx-note" data-testid="vat-in-profit">{where === "inside" ? "If your business gets back the VAT it pays, this counts in profit without its VAT." : "If your business does not get back the VAT it pays, the VAT is added to this cost in your profit."} <Link className="mx-card-link" href="/app/finance?tab=expenses&view=settings&part=vat">Say it once under Cost settings</Link></p> : null}
           {tried && percent !== null && percent > 0 && !where ? <p role="alert" className="mx-note">Choose one.</p> : null}
         </fieldset>
       ) : null}
@@ -103,7 +103,7 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
         <Field label="Paid to (optional)"><input value={d.paidTo} maxLength={MAX_TEXT.paidTo} autoComplete="off" onChange={(e) => set({ paidTo: e.target.value })} /></Field>
         {once ? null : <Field label="Last date (optional)" hint="Empty: it goes on until you end it."><input type="date" min={d.first} value={d.end} onChange={(e) => set({ end: e.target.value })} /></Field>}
       </div>
-      <Field label="Note (optional)"><textarea rows={2} value={d.notes} maxLength={MAX_TEXT.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
+      <Field label="Details (optional)"><textarea rows={2} value={d.notes} maxLength={MAX_TEXT.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
       <label className="mx-exp-check"><input type="checkbox" checked={d.track} onChange={(e) => set({ track: e.target.checked })} /><span>I will mark each payment as paid myself<small>If not, a payment is taken as paid on its day.</small></span></label>
       <label className="mx-exp-check"><input type="checkbox" checked={cash} onChange={(e) => set({ kind: e.target.checked ? "CASH_ONLY" : "EXPENSE" })} /><span>Not an expense: a loan repayment, or money the owner takes out<small>{cashOn ? "It lowers your cash forecast and never your profit." : "It never lowers your profit."} Loan interest is an expense: add it on its own.</small></span></label>
       <PreviewBox preview={preview} error={previewError} ctx={ctx} text={built.value ? repeatText(built.value, ctx.today) : null} />

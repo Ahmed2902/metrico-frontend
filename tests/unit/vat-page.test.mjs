@@ -15,8 +15,8 @@ test('a rate that was not said stays not said, and 0 is no VAT', () => {
   assert.match(v.productCostText({ vatPercent: 14, vatOnTop: false }), /14% VAT is inside your product costs/);
 });
 
-test('a platform without a bill of its own this month says why', () => {
-  const d = { adBills: [{ provider: 'META', name: 'Meta ads', vatPercent: 14 }, { provider: 'TIKTOK', name: 'TikTok ads', vatPercent: null }, { provider: 'GOOGLE_ADS', name: 'Google Ads', vatPercent: null }], paid: { ads: { items: [{ id: 'META' }] }, invoices: { items: [{ covers: 'TIKTOK' }] } } };
-  assert.deepEqual(v.otherAdBills(d).map((b) => [b.provider, b.why]), [['TIKTOK', 'an invoice you added takes its place this month'], ['GOOGLE_ADS', 'no spend this month']]);
-  assert.deepEqual(v.otherAdBills({ paid: d.paid }), []);
+test('every connected ad company is asked about, and an older server that sends none asks nothing', () => {
+  const bills = [{ provider: 'META', name: 'Meta ads', vatPercent: 14 }, { provider: 'TIKTOK', name: 'TikTok ads', vatPercent: null }];
+  assert.deepEqual(v.adBills({ adBills: bills }), bills);
+  assert.deepEqual(v.adBills({}), []);
 });

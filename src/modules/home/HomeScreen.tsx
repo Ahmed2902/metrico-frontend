@@ -136,7 +136,7 @@ export function HomeScreen() {
           {liveSetup && store ? <LiveSetupChecklist key={store.id} storeId={store.id} role={store.role} /> : null}
           {store ? <DoFirst key={`do-${store.id}`} storeId={store.id} scope={`${dataSource}|${home.scenario}`} /> : null}
           {store ? <AdFundsAlert key={`funds-${demoOn ? "demo-" : ""}${store.id}`} storeId={store.id} demo={demoOn} link={link("/app/ads")} /> : null}
-          {cashOn && store ? <CashForecastAlert key={`cash-${demoOn ? `demo-${home.scenario}-` : ""}${store.id}`} storeId={store.id} demo={demoOn} link={link("/app/finance?tab=cash")} /> : null}
+          {cashOn && store ? <CashForecastAlert key={`cash-${demoOn ? `demo-${home.scenario}-` : ""}${store.id}`} storeId={store.id} demo={demoOn} link={link("/app/finance?view=cash")} /> : null}
           {data.trackingFindings && data.trackingFindings.length > 0 ? (
             <Card title="Tracking needs a look" actions={<Link className="mx-card-link" href={link("/app/tracking")}>Open Tracking</Link>}>
               <ul className="mx-finding-list" data-testid="tracking-warning">

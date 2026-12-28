@@ -46,7 +46,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const items = useMemo<Item[]>(() => {
     const pages: Item[] = AREAS.flatMap((a) => [
       { id: `a-${a.id}`, group: "Pages" as const, label: a.label, run: go(a.href) },
-      ...(a.children ?? []).filter((c) => (!c.flag || flagOn(c.flag)) && (!c.liveOnly || dataSource === "live")).map((c) => ({ id: `c-${c.href}`, group: "Pages" as const, label: c.label, hint: a.label, run: go(c.href) })),
+      ...[...(a.children ?? []), ...(a.inside ?? [])].filter((c) => (!c.flag || flagOn(c.flag)) && (!c.liveOnly || dataSource === "live")).map((c) => ({ id: `c-${c.href}`, group: "Pages" as const, label: c.label, hint: a.label, run: go(c.href) })),
     ]);
     const actions: Item[] = [
       { id: "x-theme", group: "Actions", label: theme === "dark" ? "Switch to light mode" : "Switch to dark mode", run: () => { onClose(); toggleTheme(); } },

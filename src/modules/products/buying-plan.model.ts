@@ -62,7 +62,7 @@ export function totalReason(p: Pick<Purchase, "lines">): string {
 export type LineDraft = { key: string; variantId: string | null; title: string; units: string; unitCost: string; /** The day the plan's units are for. Shown, never sent. */ orderBy?: string | null };
 export type PaymentDraft = { key: string; id?: string; label: PaymentLabel; dueDate: string; amount: string; paidDate: string | null };
 export type PurchaseDraft = {
-  /** VAT on the invoice as typed. Absent: not touched. */ vat?: string; supplierName: string; status: "PLANNED" | "ORDERED"; orderDate: string; expectedArrivalDate: string; notes: string; lines: LineDraft[]; /** Days from order to arrival that the arrival date follows until it is typed over. */ leadDays: number | null; /** Off: payments are left out of the request. */ ownPayments: boolean; payments: PaymentDraft[]; /** The person said so. Payments that are just empty are not known. */ nothingToPay: boolean };
+  /** VAT on the invoice as typed. Absent: not touched. */ vat?: string; supplierName: string; status: "PLANNED" | "ORDERED" | "RECEIVED"; /** The day it arrived, for one that is here already. */ receivedDate?: string; orderDate: string; expectedArrivalDate: string; notes: string; lines: LineDraft[]; /** Days from order to arrival that the arrival date follows until it is typed over. */ leadDays: number | null; /** Off: payments are left out of the request. */ ownPayments: boolean; payments: PaymentDraft[]; /** The person said so. Payments that are just empty are not known. */ nothingToPay: boolean };
 
 let seq = 0;
 const key = () => `k${++seq}`;
@@ -82,7 +82,7 @@ export function withOrderDate(d: PurchaseDraft, orderDate: string): PurchaseDraf
   return { ...d, orderDate, expectedArrivalDate: follows ? addDays(orderDate, d.leadDays!) : d.expectedArrivalDate };
 }
 /** Something already ordered was ordered today or earlier. */
-export const withStatus = (d: PurchaseDraft, status: PurchaseDraft["status"], today: string): PurchaseDraft => ({ ...(status === "ORDERED" && (!isDate(d.orderDate) || d.orderDate > today) ? withOrderDate(d, today) : d), status });
+export const withStatus = (d: PurchaseDraft, status: PurchaseDraft["status"], today: string): PurchaseDraft => ({ ...(status !== "PLANNED" && (!isDate(d.orderDate) || d.orderDate > today) ? withOrderDate(d, today) : d), status, receivedDate: status === "RECEIVED" ? d.receivedDate || today : undefined });
 /** The date something was ordered, received or paid. */
 export const pastDateError = (date: string, today: string) => (!isDate(date) ? "Choose a date." : date > today ? "The date must be today or earlier." : null);
 
@@ -116,13 +116,14 @@ export function gapText(p: Pick<Purchase, "paymentsDifference" | "payments" | "c
   return gap > 0 ? `${money(gap, p.currency)} of the total has no payment.` : `The payments are ${money(-gap, p.currency)} more than the total.`;
 }
 /** The payments as typed. An empty list is only good when the person said there is nothing to pay. */
-function readPayments(d: Pick<PurchaseDraft, "payments" | "nothingToPay">, canBeNone: boolean, errors: string[]): PaymentInput[] {
+function readPayments(d: Pick<PurchaseDraft, "payments" | "nothingToPay">, canBeNone: boolean, errors: string[], /** A new purchase: a payment may say it is paid already. */ paidBy: string | null = null): PaymentInput[] {
   if (d.payments.length === 0 && !(canBeNone && d.nothingToPay)) errors.push(canBeNone ? "Add a payment, or tick that there is nothing to pay." : "Add a payment, or turn off your own payments.");
   return d.payments.map((p, i) => {
     const amount = parseAmount(p.amount);
     if (amount === null || amount <= 0) errors.push(`Payment ${i + 1}: enter an amount above 0.`);
     if (p.dueDate && !isDate(p.dueDate)) errors.push(`Payment ${i + 1}: the due date is not a date.`);
-    return { ...(p.id ? { id: p.id } : {}), label: p.label, dueDate: p.dueDate || null, amount: amount ?? 0 };
+    if (paidBy && p.paidDate && pastDateError(p.paidDate, paidBy)) errors.push(`Payment ${i + 1}: the day it was paid must be today or earlier.`);
+    return { ...(p.id ? { id: p.id } : {}), label: p.label, dueDate: p.dueDate || null, amount: amount ?? 0, ...(paidBy && p.paidDate ? { paidDate: p.paidDate } : {}) };
   });
 }
 const samePayments = (sent: PaymentInput[], p: Purchase) => sent.length > 0 && JSON.stringify(sent) === JSON.stringify(p.payments.map(({ id, label, dueDate, amount }) => ({ id, label, dueDate, amount })));
@@ -139,9 +140,14 @@ export function checkDraft(d: PurchaseDraft, today: string, purchase?: Purchase)
   const supplier = d.supplierName.trim();
   if (supplier.length > 120) errors.push("The supplier name must be 120 characters or fewer.");
   if (!isDate(d.orderDate)) errors.push("Choose the order date.");
-  else if (d.status === "ORDERED" && d.orderDate > today) errors.push("This is already ordered, so the order date must be today or earlier.");
+  else if (d.status !== "PLANNED" && d.orderDate > today) errors.push("This is already ordered, so the order date must be today or earlier.");
   if (d.expectedArrivalDate && !isDate(d.expectedArrivalDate)) errors.push("The expected arrival is not a date.");
   else if (d.expectedArrivalDate && isDate(d.orderDate) && d.expectedArrivalDate < d.orderDate) errors.push("The expected arrival cannot be before the order date.");
+  if (!purchase && d.status === "RECEIVED") {
+    const wrong = pastDateError(d.receivedDate ?? "", today);
+    if (wrong) errors.push(d.receivedDate ? "The day it arrived must be today or earlier." : "Choose the day it arrived.");
+    else if (isDate(d.orderDate) && d.receivedDate! < d.orderDate) errors.push("It cannot arrive before the order date.");
+  }
   if (d.lines.length === 0) errors.push("Add at least one item.");
   const lines = d.lines.map((l, i) => {
     const name = l.title.trim() || `Item ${i + 1}`;
@@ -152,12 +158,12 @@ export function checkDraft(d: PurchaseDraft, today: string, purchase?: Purchase)
     return { variantId: l.variantId, title: l.title.trim(), units: units ?? 0, unitCost: cost };
   });
   let payments: PaymentInput[] | undefined;
-  if (d.ownPayments) payments = readPayments(d, Boolean(purchase), errors);
+  if (d.ownPayments) payments = readPayments(d, Boolean(purchase), errors, purchase ? null : today);
   if (errors.length) return { errors: [...new Set(errors)] };
   // Payments go back only when they really changed, so the ones made from the terms keep following the purchase.
   // An empty list tells the server there is nothing to pay. It is sent only when the person ticked that, never for a purchase that just has none.
   if (purchase && payments && samePayments(payments, purchase)) payments = undefined;
-  return { value: { supplierName: supplier || null, orderDate: d.orderDate, expectedArrivalDate: d.expectedArrivalDate || null, notes: d.notes.trim() || null, lines, ...(payments ? { payments } : {}) } };
+  return { value: { supplierName: supplier || null, orderDate: d.orderDate, expectedArrivalDate: (d.status === "RECEIVED" && !purchase ? "" : d.expectedArrivalDate) || null, notes: d.notes.trim() || null, lines, ...(payments ? { payments } : {}) } };
 }
 
 /** What the server will do about payments when none are typed, in words. `suppliers` is null until they are read: not known is not "no terms". */

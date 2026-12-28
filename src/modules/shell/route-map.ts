@@ -36,6 +36,8 @@ export type Area = {
   href: string;
   icon: NavIconName;
   children?: AreaChild[];
+  /** Places inside its pages that have no menu entry of their own. The search finds them by name. */
+  inside?: AreaChild[];
   /** Route prefixes (path segment boundary) that belong to this area. */
   prefixes: string[];
   /** The shell shows the shared filter bar on this area's pages. */
@@ -69,15 +71,18 @@ export const AREAS: Area[] = [
     id: "finance", label: "Finance", href: "/app/finance", icon: "orders", sharedFilters: true,
     prefixes: ["/app/finance", "/app/money", "/app/business-performance"],
     children: [
-      { label: "Money in and out", href: "/app/finance" },
+      { label: "Overview", href: "/app/finance" },
+      { label: "Costs and expenses", href: "/app/finance?tab=expenses" },
       { label: "Profit and loss", href: "/app/finance?tab=profit-and-loss", flag: PROFIT_AND_LOSS_FLAG },
-      { label: "Who owes what", href: "/app/finance?tab=who-owes-what", flag: WHO_OWES_WHAT_FLAG },
-      { label: "VAT", href: "/app/finance?tab=vat", flag: VAT_FLAG },
-      { label: "Expenses", href: "/app/finance?tab=entries" },
-      { label: "Returns", href: "/app/finance?tab=returns" },
-      { label: "Cash forecast", href: "/app/finance?tab=cash", flag: CASH_FORECAST_FLAG },
-      { label: "Costs", href: "/app/finance?tab=costs" },
-      { label: "Business economics", href: "/app/finance?tab=economics" },
+    ],
+    inside: [
+      { label: "Who owes what", href: "/app/finance?open=owes", flag: WHO_OWES_WHAT_FLAG },
+      { label: "Cash forecast", href: "/app/finance?view=cash", flag: CASH_FORECAST_FLAG },
+      { label: "What to order", href: "/app/finance?tab=expenses&view=order" },
+      { label: "Cost settings", href: "/app/finance?tab=expenses&view=settings" },
+      { label: "All salaries and bills", href: "/app/finance?tab=expenses&view=settings&part=all" },
+      { label: "Returns to check", href: "/app/finance?tab=expenses&view=settings&part=returns" },
+      { label: "VAT", href: "/app/finance?tab=expenses&view=settings&part=vat", flag: VAT_FLAG },
     ],
   },
   {
