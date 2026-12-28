@@ -51,11 +51,23 @@ export type FindingDecision = {
 export type OutcomeVerdict = "PENDING" | "WORKED" | "DID_NOT_WORK" | "INCONCLUSIVE";
 export type FindingOutcome = { verdict: OutcomeVerdict; summary: string | null; doneOn: string | null; reviewOn: string | null; windowDays: number | null; action: DecisionAction | null };
 
+export type ImpactKind = "EVERY_WEEK" | "ONE_TIME" | "TARGET_GAP" | "CASH";
+/** What dealing with the listed findings is worth over the next 30 days, over all pages. Added up by the server; never from the rows. */
+export type ImpactSummary = {
+  days: number; currency: string; low: number | null; expected: number | null; high: number | null; counted: number;
+  byArea: { area: FindingArea; expected: number; counted: number }[];
+  notCounted: { reason: "SAME_MONEY" | "TARGET_GAP" | "CASH" | "NO_AMOUNT" | "OTHER_CURRENCY"; count: number }[];
+  basis: string;
+};
+/** Advice marked Done, and what was measured afterwards. */
+export type TrackRecord = { done: number; waiting: number; worked: number; didNotWork: number; unclear: number };
+
 type FindingBase = {
   id: string; area: FindingArea; ruleId: string; category: string; severity: Severity;
   subject: { type: string; id: string | null; name: string | null };
   title: string; why: string;
-  impact: { amount: number | null; currency: string | null; state: ValueState; score: number };
+  /** `period` is the words after the amount ("a week", "once, over the next 14 days", "cash, not a loss"), `basis` how that amount was worked out. Both absent on an older server. */
+  impact: { amount: number | null; currency: string | null; state: ValueState; score: number; kind?: ImpactKind | null; period?: string | null; basis?: string | null };
   confidence: { level: "HIGH" | "MEDIUM" | "LOW"; score: number; limitations: { code: string; message: string }[] };
   /** What to do, with its numbers, in the server's words. Null when there is none; absent on an older server. */
   suggestion?: string | null;
@@ -78,7 +90,7 @@ export type FeedItem = FindingItem | CourierPromptItem;
 /** Whether findings have been generated yet. lastSucceededAt null means the first run has not finished: that is "Checking your store", not "all clear". */
 export type FeedGeneration = { status: string; lastSucceededAt: string | null };
 /** `total` counts findings only: the "Connect a courier" prompt is a note and is not counted. */
-export type FeedResponse = { page: number; pageSize: number; total: number; items: FeedItem[]; counts: Record<FeedStatus, number>; courierMode: "none" | "bosta"; context: FeedContext; generation?: FeedGeneration };
+export type FeedResponse = { page: number; pageSize: number; total: number; items: FeedItem[]; counts: Record<FeedStatus, number>; courierMode: "none" | "bosta"; context: FeedContext; generation?: FeedGeneration; impactSummary?: ImpactSummary | null; trackRecord?: TrackRecord | null };
 export type StatusEvent = { id: string; fromStatus: SettableStatus; toStatus: SettableStatus; reason: DismissReason | null; note: string | null; snoozedUntil: string | null; actorUserId: string | null; createdAt: string };
 export type FindingDetail = FindingBase & { evidence: EvidenceItem[]; history: StatusEvent[]; context: FeedContext; explanation?: FindingExplanation | null };
 

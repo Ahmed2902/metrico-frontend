@@ -237,3 +237,19 @@ test('a change with no suggested figure says where it stands now; units are plai
   assert.equal(model.changeText({ metric: 'Units to order', from: 40, to: 120, percent: 2, unit: 'UNITS', currency: null }, 'USD'), 'Units to order: 40 to 120 (+200%)');
   assert.equal(model.changeText({ metric: 'Ad spend', from: null, to: null, percent: null, unit: 'NUMBER', currency: null }, 'USD'), null);
 });
+
+test('the 30-day total: a range when the ends differ, one amount when they do not, nothing when none is known', () => {
+  const s = (low, expected, high) => model.impactRange({ low, expected, high, currency: 'EGP' });
+  assert.equal(s(900.4, 1200, 1500), 'EGP 900 to 1,500');
+  assert.equal(s(1200, 1200, 1200), 'EGP 1,200');
+  assert.equal(s(null, null, null), null);
+});
+
+test('what is left out of the total is said, with a reason this version does not know still counted', () => {
+  assert.deepEqual(model.notCountedLines([{ reason: 'TARGET_GAP', count: 1 }, { reason: 'NEW_ONE', count: 2 }, { reason: 'CASH', count: 0 }]), ['1 finding shows how far you are from a target: its causes are findings of their own.', '2 findings are left out.']);
+});
+
+test('advice followed: only what there is, and nothing before anything was marked done', () => {
+  assert.equal(model.trackRecordText({ done: 0, waiting: 0, worked: 0, didNotWork: 0, unclear: 0 }), null);
+  assert.equal(model.trackRecordText({ done: 2, waiting: 0, worked: 1, didNotWork: 0, unclear: 1 }), 'Advice you followed: 1 worked, 1 could not be told.');
+});
