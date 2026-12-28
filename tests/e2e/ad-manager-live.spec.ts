@@ -17,6 +17,12 @@ const response = (items: unknown[], over: Record<string, unknown> = {}) => ({
   totals: { spend: 2000, roas: 3.5, results: 80, revenue: 7000, costPerPurchase: 25, impressions: 100000, ctrLink: null }, totalsNote: null, notes: [], items, ...over,
 });
 
+/** One campaign or ad as the detail read sends it. */
+const detail = (id: string, name: string) => ({
+  entity: { id, providerEntityId: `p-${id}`, kind: "CAMPAIGN", name, status: "ACTIVE", effectiveStatus: "ACTIVE", account: { id: "a1", provider: "META", name: "Main", currency: "USD" }, metadata: { objective: "OUTCOME_SALES" } },
+  channel: { provider: "META", label: "Meta", displayLabel: "Meta", beta: false }, currency: "USD", current: { evidenceAvailable: true, sourceRows: 10, spend: 1000 }, comparison: {}, change: {}, intelligence: { confidence: "HIGH", signals: [], limitations: [] },
+});
+
 async function open(page: Page, handler: (q: URLSearchParams) => unknown, extra: Record<string, unknown> = {}) {
   const seen: URLSearchParams[] = [];
   await setupApproved(page, {
@@ -48,13 +54,15 @@ test("the table shows what the server sent: dashes for what a platform does not 
 test("a campaign opens its drawer with what moved its own ROAS; a failed read says so and keeps the numbers", async ({ page }) => {
   const drivers = { status: "OK", roas: { current: 4, previous: 5 }, roasChange: -1, biggest: "cpm", drivers: [{ key: "cpm", current: 20, previous: 15, contribution: -1.2, sharePercent: 120 }, { key: "clickRate", current: 0.014, previous: 0.013, contribution: 0.2, sharePercent: -20 }] };
   await open(page, () => ({ json: response([item("c1", "Meta · Prospecting", "META"), item("c2", "TikTok · Spark", "TIKTOK")]) }), {
-    [`GET ${scope}/ads/campaigns/c1`]: { json: { items: [{ entity: { id: "c1", name: "Meta · Prospecting" }, roasDrivers: drivers }] } },
+    [`GET ${scope}/ads/campaigns/c1`]: { json: { items: [{ ...detail("c1", "Meta · Prospecting"), roasDrivers: drivers }] } },
     [`GET ${scope}/ads/campaigns/c2`]: { status: 500, json: { message: "Could not read this campaign", code: "INTERNAL" } },
   });
   const m = page.getByTestId("ad-manager"), drawer = page.getByTestId("ad-drawer");
   await m.getByRole("button", { name: "Open Meta · Prospecting" }).click();
   await expect(drawer.getByTestId("row-roas-drivers")).toContainText("ROAS went from 5.00x to 4.00x");
   await expect(drawer.getByTestId("roas-main-driver")).toContainText("Mostly because CPM");
+  // ROAS fell because of CPM, so its bar is red, not green.
+  await expect(drawer.locator("li[data-driver='cpm'] .mx-driverbars-bar")).toHaveAttribute("data-helped", "false");
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await m.getByRole("button", { name: "Open TikTok · Spark" }).click();
@@ -65,7 +73,7 @@ test("a campaign opens its drawer with what moved its own ROAS; a failed read sa
 test("an ad opens its drawer with what moved its own ROAS; a failed read says so and keeps the numbers", async ({ page }) => {
   const drivers = { status: "OK", roas: { current: 4, previous: 5 }, roasChange: -1, biggest: "cpm", drivers: [{ key: "cpm", current: 20, previous: 15, contribution: -1.2, sharePercent: 120 }, { key: "clickRate", current: 0.014, previous: 0.013, contribution: 0.2, sharePercent: -20 }] };
   await open(page, () => ({ json: response([item("c1", "Meta · Prospecting", "META"), item("c2", "TikTok · Spark", "TIKTOK")]) }), {
-    [`GET ${scope}/ads/ads/c1`]: { json: { items: [{ entity: { id: "c1", name: "Meta · Prospecting" }, roasDrivers: drivers }] } },
+    [`GET ${scope}/ads/ads/c1`]: { json: { items: [{ ...detail("c1", "Meta · Prospecting"), roasDrivers: drivers }] } },
     [`GET ${scope}/ads/ads/c2`]: { status: 500, json: { message: "Could not read this ad", code: "INTERNAL" } },
   });
   const m = page.getByTestId("ad-manager"), drawer = page.getByTestId("ad-drawer");

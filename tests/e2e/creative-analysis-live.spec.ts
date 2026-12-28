@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
+import { openAdsMore } from "./helpers/ads-more";
 
 const scope = "/v1/stores/store_test_1";
 const funnel = (over: Record<string, number | null> = {}) => {
@@ -45,6 +46,8 @@ async function open(page: Page, answer: (url: URL) => { status?: number; json: u
   await goLive(page);
   await expect(page.getByTestId("creative-analysis-live")).toBeVisible();
 }
+
+test.beforeEach(({ page }) => openAdsMore(page));
 
 test("the table shows hook, hold and click rate, Unknown for what the platform does not report, and the account medians", async ({ page }) => {
   const urls: string[] = [];

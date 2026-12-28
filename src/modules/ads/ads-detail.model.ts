@@ -38,19 +38,20 @@ export function metricRows(item: Pick<UnifiedPaidEntityItem, "current" | "compar
   });
 }
 
-const humanize = (k: string) => k.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+export const humanize = (k: string) => k.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 const HIDDEN = /token|secret|password|key$|url$|signature|credential/i;
 /** The plain facts the platform sent (objective, budget, schedule and so on), each as a label and a value. Nested data and anything that looks like a secret or a link is left out. */
 export function metadataRows(metadata: Record<string, unknown> | undefined | null, currency: string): { key: string; label: string; value: string }[] {
   if (!metadata) return [];
   const out: { key: string; label: string; value: string }[] = [];
+  const day = (v: string) => new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   for (const [k, v] of Object.entries(metadata)) {
     if (HIDDEN.test(k) || v === null || v === undefined || v === "") continue;
     let value: string | null = null;
     if (typeof v === "boolean") value = v ? "Yes" : "No";
     else if (typeof v === "number") value = /budget|amount|bid|cost|spend/i.test(k) ? money(v, currency) : v.toLocaleString("en-US", { maximumFractionDigits: 2 });
-    else if (typeof v === "string") value = /^[A-Z0-9_]+$/.test(v) ? humanize(v) : v.length > 200 ? `${v.slice(0, 197)}…` : v;
-    if (value !== null) out.push({ key: k, label: humanize(k), value });
+    else if (typeof v === "string") value = /^\d{4}-\d{2}-\d{2}(T|$)/.test(v) && !Number.isNaN(Date.parse(v)) ? day(v) : /^[A-Z0-9_]+$/.test(v) ? humanize(v) : v.length > 200 ? `${v.slice(0, 197)}…` : v;
+    if (value !== null) out.push({ key: k, label: k === "createdAtProvider" ? "Created" : humanize(k), value });
   }
   return out;
 }

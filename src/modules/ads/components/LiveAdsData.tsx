@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import "./ad-manager.css";
 import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, type Column, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAdsList, getAdsRegions, type AdsEntityItem, type AdsEntityList, type AdsRegion, type AdsRegions, type ProviderFilter } from "../ads-read.api";
@@ -84,6 +85,12 @@ export function LiveAdsList({ storeId, kind, currency, campaignId, groupId, onOp
   );
 }
 
+/** The rate, with the counts behind it as its title. Too few shipments for a rate: the counts themselves. */
+const deliveryCell = (r: AdsRegion) => {
+  const d = describeDelivery(r), id = `delivery-${r.regionKey ?? "unknown"}`;
+  if (d.kind === "needs-courier") return <span className="mx-connect-courier" data-value-state="connect-courier">{d.text}</span>;
+  return d.kind === "rates" ? <span data-testid={id}>{rateCell(r, "deliveryRate")} <small className="mx-note" style={{ display: "block" }}>{d.failed} failed, {count(d.finished)} finished</small></span> : <span className="mx-note" data-testid={id}>{d.text}</span>;
+};
 const rateCell = (r: AdsRegion, key: "deliveryRate" | "returnRate") => {
   const rate = r.delivery.state === "NEEDS_COURIER" ? null : r.delivery[key];
   return rate === null ? <span className="mx-unknown" data-value-state="unknown" title={r.delivery.state === "NEEDS_COURIER" ? r.delivery.message : "Too few finished shipments for a rate."}>Unknown</span> : percent(rate);
@@ -109,18 +116,16 @@ export function LiveAdsRegions({ storeId }: { storeId: string }) {
   const cur = data.currency;
   const rows: AdsRegion[] = [...data.regions, ...(data.unknownRegion.orders > 0 ? [data.unknownRegion] : [])];
   const columns: Column<AdsRegion>[] = [
-    { key: "r", header: "Region", render: (r) => (r.regionKey === null ? <span data-testid="region-unknown">{r.name}</span> : <span>{r.name}{r.nameAr ? <span className="mx-note" lang="ar" dir="rtl"> {r.nameAr}</span> : null}</span>) },
+    { key: "r", header: "Region", render: (r) => (r.regionKey === null ? <span data-testid="region-unknown">{r.name}</span> : <span>{r.name}{r.nameAr ? <>{" "}<span className="mx-note" lang="ar" dir="rtl">{r.nameAr}</span></> : null}</span>) },
     { key: "o", header: "Orders", align: "end", render: (r) => count(r.orders) },
     { key: "v", header: "Order value", align: "end", render: (r) => money(r.orderValue, cur) },
     { key: "s", header: "Ad spend", align: "end", render: () => <span className="mx-unknown" data-value-state="unknown" title={data.spend.reason}>Unknown</span> },
     // The sample page's two rate columns. Metrico reads returns from the courier, not refusals at the door, so the second one says what it is.
-    { key: "d", header: "Delivery rate", align: "end", render: (r) => rateCell(r, "deliveryRate") },
+    { key: "d", header: "Delivery rate", align: "end", render: deliveryCell },
     { key: "rt", header: "Return rate", align: "end", render: (r) => rateCell(r, "returnRate") },
-    { key: "sh", header: "Shipments", render: (r) => { const d = describeDelivery(r); return d.kind === "needs-courier" ? <span className="mx-connect-courier" data-value-state="connect-courier">{d.text}</span> : <span className="mx-note" data-testid={`delivery-${r.regionKey ?? "unknown"}`}>{d.text}</span>; } },
   ];
   return (
     <div className="mx-stack" data-testid="ads-regions-live">
-      <p className="mx-note" style={{ margin: 0 }}>Real data from Shopify orders. Revenue is {data.courier.connected ? "courier-confirmed where a shipment is linked" : "assumed at order creation until a courier is connected"}.</p>
       {rows.some((r) => r.orders > 0) ? (
         <Card title="Order value by region" money>
           <BarList ariaLabel="Order value by region" items={rows.filter((r) => r.orders > 0).slice(0, 10).map((r) => ({ key: r.regionKey ?? "unknown", label: r.name, value: r.orderValue, display: money(r.orderValue, cur), sub: `${count(r.orders)} orders`, color: "var(--mx-chart-1)" }))} />
@@ -129,8 +134,11 @@ export function LiveAdsRegions({ storeId }: { storeId: string }) {
       <Card title="By governorate" padded={false}>
         <DataTable caption="Orders by region" rows={rows} rowKey={(r) => r.regionKey ?? "unknown"} columns={columns} empty={<EmptyState title="No orders with a region in this period" />} />
       </Card>
+      <details className="mx-adm-about"><summary>About these numbers</summary><div className="mx-stack">
+      <p className="mx-note" style={{ margin: 0 }}>Order value is {data.courier.connected ? "courier-confirmed where a shipment is linked" : "assumed at order creation until a courier is connected"}.</p>
       <p className="mx-note" data-testid="regions-spend-note" style={{ margin: 0 }}>{data.spend.reason}</p>
       {data.notes.length ? <ul className="mx-plain">{data.notes.map((n) => <li key={n} className="mx-note">{n}</li>)}</ul> : null}
+      </div></details>
     </div>
   );
 }

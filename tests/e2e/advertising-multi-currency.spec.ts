@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { board, channel, overview, scope, spend } from "./helpers/ads-live-fixture";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
+import { openAdsMore } from "./helpers/ads-more";
 
 /* A USD store whose Google Ads account bills in EGP. Nothing is converted, and no figure ever carries the other account's currency. */
 const NOTE = "The filtered rows use more than one currency, so totals are not summed. Filter by account or currency.";
@@ -31,6 +32,8 @@ async function open(page: Page, tab = "", rows = [egp, usd]) {
   await goLive(page);
   return seen;
 }
+
+test.beforeEach(({ page }) => openAdsMore(page));
 
 test("each campaign is shown in its own account's currency, and mixed currencies are never added up", async ({ page }) => {
   await open(page);

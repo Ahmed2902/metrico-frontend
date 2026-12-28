@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { board, channel, DAYS, label, metric, overview, scope, spend, view } from "./helpers/ads-live-fixture";
 import { goLive } from "./helpers/live";
+import { openAdsMore } from "./helpers/ads-more";
 
 const entity = (id: string, name: string, provider: string, over: Record<string, unknown> = {}) => ({
   entity: { id, providerEntityId: `p-${id}`, kind: "CAMPAIGN", name, status: "ACTIVE", effectiveStatus: "ACTIVE", account: { id: "a1", provider }, campaign: { id: "c1", providerEntityId: "pc1", name: "Winter sale" }, metadata: {} },
@@ -37,6 +38,8 @@ async function openAds(page: Page, routes: Record<string, unknown> = {}, tab = "
   await goLive(page);
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
 }
+
+test.beforeEach(({ page }) => openAdsMore(page));
 
 test("overview: spend is Unknown when it is only partly known, and what platforms report stays apart from Shopify orders", async ({ page }) => {
   await openAds(page);
@@ -119,7 +122,7 @@ test("data quality shows freshness, currency, what the platform cannot give and 
   const table = page.getByRole("table", { name: "Data quality by platform" });
   await expect(table.getByTestId("freshness-META")).toContainText("Up to date");
   await expect(table.getByTestId("freshness-TIKTOK")).toContainText("Stale: no sync for 48 hours");
-  const tiktok = table.getByRole("row", { name: /TikTok/ });
+  const tiktok = page.getByRole("table", { name: "What each platform cannot report" }).getByRole("row", { name: /TikTok/ });
   await expect(tiktok).toContainText("Another currency: not converted, left out of spend");
   await expect(tiktok).toContainText("TikTok does not report frequency.");
   await expect(tiktok).toContainText("Two days of spend are missing.");
@@ -158,8 +161,8 @@ test("regions: orders and value per governorate, Unknown region row, ad spend Un
   const table = live.getByRole("table", { name: "Orders by region" });
   await expect(table.getByRole("row", { name: /Cairo/ })).toContainText("USD 4,000");
   await expect(table.getByRole("row", { name: /Cairo/ })).toContainText("Connect a courier to see this.");
-  // Ad spend, delivery rate and return rate: none is known without a region breakdown and a courier.
-  await expect(table.getByRole("row", { name: /Cairo/ }).getByText("Unknown")).toHaveCount(3);
+  // Ad spend and return rate: neither is known without a region breakdown and a courier. The delivery rate says which courier step is missing.
+  await expect(table.getByRole("row", { name: /Cairo/ }).getByText("Unknown")).toHaveCount(2);
   await expect(live.getByTestId("region-unknown")).toHaveText("Unknown region");
   await expect(live.getByTestId("regions-spend-note")).toContainText("never spread across regions by a guess");
 });
@@ -167,8 +170,8 @@ test("regions: orders and value per governorate, Unknown region row, ad spend Un
 test("regions with a courier show counts only for a low sample and rates only with enough shipments", async ({ page }) => {
   const courier = (low: boolean) => ({ state: "COURIER", shipments: low ? 8 : 30, finished: low ? 6 : 20, delivered: low ? 4 : 15, returned: low ? 1 : 3, failed: low ? 1 : 2, deliveryRate: low ? null : 0.75, returnRate: low ? null : 0.15, failedRate: low ? null : 0.1, lowSample: low });
   await openAds(page, { [`GET ${scope}/ads/regions`]: { json: regions({ courier: { connected: true, mode: "COURIER_CONNECTED" }, regions: [region("EG-C", "Cairo", 40, { delivery: courier(false) }), region("EG-ALX", "Alexandria", 10, { delivery: courier(true) })], unknownRegion: region(null, "Unknown region", 0) }) } }, "?tab=regions");
-  await expect(page.getByTestId("delivery-EG-C")).toContainText("75% delivered · 15% returned · 10% failed (20 finished)");
-  await expect(page.getByRole("row", { name: /Cairo/ }).getByRole("cell").nth(4)).toHaveText("75%");
+  await expect(page.getByTestId("delivery-EG-C")).toHaveText("75% 10% failed, 20 finished");
+  await expect(page.getByRole("row", { name: /Cairo/ }).getByRole("cell").nth(4)).toContainText("75%");
   await expect(page.getByRole("row", { name: /Cairo/ }).getByRole("cell").nth(5)).toHaveText("15%");
   await expect(page.getByTestId("delivery-EG-ALX")).toContainText("Too few finished shipments for a rate.");
   await expect(page.getByTestId("delivery-EG-ALX")).not.toContainText("%");

@@ -12,7 +12,7 @@ const KIND_LABEL = { CAMPAIGN: "Campaign", GROUP: "Ad group", AD: "Ad", CREATIVE
 
 /* Everything the platform reported about one campaign, ad group, ad or creative, so the merchant does not need Ads Manager: the figures with how they moved
    against the previous period, a daily chart, the platform's own facts about it and what Metrico can and cannot say. Numbers are the platform's, not Shopify's. */
-export function AdEntityPanel({ storeId, item, currency, chart }: { storeId: string; item: AdsEntityItem; currency: string; /** The scope the daily endpoint can filter on. A creative has none yet. */ chart: ChartScope | null }) {
+export function AdEntityPanel({ storeId, item, currency, chart, figures = true }: { storeId: string; item: AdsEntityItem; currency: string; /** The scope the daily endpoint can filter on. A creative has none yet. */ chart: ChartScope | null; /** Off where the figures already stand beside it. */ figures?: boolean }) {
   const e = item.entity;
   const cur = item.currency ?? currency;
   const rows = metricRows(item, cur);
@@ -20,20 +20,20 @@ export function AdEntityPanel({ storeId, item, currency, chart }: { storeId: str
   const status = e.effectiveStatus ?? e.status;
   return (
     <div className="mx-stack" data-testid="ad-entity-panel" data-kind={e.kind}>
-      <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }}>
+      {figures ? <div className="mx-stack" style={{ gap: "var(--mx-space-2)" }}>
         <p style={{ margin: 0 }}><ChannelChip channel={CHANNEL_KEY[item.channel.provider]}>{item.channel.displayLabel}</ChannelChip> <Badge tone="neutral">{KIND_LABEL[e.kind]}</Badge>{status ? <> <Badge tone="neutral">{status.toLowerCase()}</Badge></> : null}</p>
         {e.campaign || e.group ? <p className="mx-note" style={{ margin: 0 }}>{[e.campaign ? `Campaign: ${e.campaign.name}` : null, e.group ? `Ad group: ${e.group.name}` : null].filter(Boolean).join(" · ")}</p> : null}
         <p className="mx-note" style={{ margin: 0 }}>Account: {e.account.name}</p>
-      </div>
+      </div> : null}
       <BreakEvenCard view={breakEvenView(item.breakEven)} />
-      <section aria-label="Figures" data-testid="ad-entity-figures">
+      {figures ? <section aria-label="Figures" data-testid="ad-entity-figures">
         <div className="mx-grid">
           {rows.map((r) => (
             <KpiTile key={r.key} label={r.label} state={r.known ? { kind: "number", value: 0 } : { kind: "unknown" }} format={() => r.value} delta={r.change ? { text: r.change.text, direction: r.change.direction, neutral: r.change.good === null || r.key === "spend" } : undefined} />
           ))}
         </div>
         <p className="mx-note" style={{ margin: 0 }}>Reported by the ad platform. Purchases, value and ROAS are the platform&apos;s own counting, not Shopify orders or revenue.</p>
-      </section>
+      </section> : null}
       {chart ? <section aria-label="Day by day"><h3 className="mx-section-title">Day by day</h3><AdPerformanceChart storeId={storeId} scope={chart} title={`${KIND_LABEL[e.kind]} by day`} testid="ad-entity-chart" /></section>
         : <p className="mx-note" style={{ margin: 0 }} data-testid="ad-entity-no-chart">A day-by-day chart is not available for a creative yet: the daily data cannot be filtered by creative.</p>}
       {e.kind === "CAMPAIGN" ? (

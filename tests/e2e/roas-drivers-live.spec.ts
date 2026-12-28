@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
+import { openAdsMore } from "./helpers/ads-more";
 
 /* AHM-306 on real data: what moved a platform's ROAS, per channel, from providerReported.roasDrivers. */
 const scope = "/v1/stores/store_test_1";
@@ -27,6 +28,8 @@ async function open(page: Page, channels: unknown[]) {
   return page.getByTestId("roas-drivers-card");
 }
 
+test.beforeEach(({ page }) => openAdsMore(page));
+
 test("each driver's signed share adds up to 100 and the biggest is marked", async ({ page }) => {
   const card = await open(page, [channel("META", "Meta", ok)]);
   const meta = card.locator("[data-provider='META']");
@@ -39,6 +42,9 @@ test("each driver's signed share adds up to 100 and the biggest is marked", asyn
   await expect(meta.locator("li[data-driver='cpm']")).toContainText("a higher CPM counts against ROAS");
   await expect(meta.locator("li[data-driver='clickToPurchase'] .mx-driverbars-bar")).toHaveAttribute("data-sign", "up");
   await expect(meta.locator("li[data-driver='cpm'] .mx-driverbars-bar")).toHaveAttribute("data-sign", "down");
+  // ROAS went up, so what made up the rise is green and what held it back is red.
+  await expect(meta.locator("li[data-driver='clickToPurchase'] .mx-driverbars-bar")).toHaveAttribute("data-helped", "true");
+  await expect(meta.locator("li[data-driver='cpm'] .mx-driverbars-bar")).toHaveAttribute("data-helped", "false");
   await expect(card.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
 });
 

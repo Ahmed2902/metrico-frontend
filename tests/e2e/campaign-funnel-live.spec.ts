@@ -3,6 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 import { testStore } from "./helpers/mock-api";
 import { ads, channel } from "./helpers/home-live-fixture";
+import { openAdsMore } from "./helpers/ads-more";
 
 /* A campaign opens to where its shoppers drop off (ad, landing, cart, checkout, purchase) and whether its customers come back. */
 const scope = "/v1/stores/store_test_1";
@@ -31,6 +32,8 @@ async function open(page: Page, routes: Record<string, unknown>) {
   await page.getByTestId(`open-${CAMPAIGN}`).click();
   await expect(page.getByTestId("selected-campaign")).toBeVisible();
 }
+
+test.beforeEach(({ page }) => openAdsMore(page));
 
 test("a campaign shows its funnel with the first broken step highlighted; an unknown step says why and is never 0", async ({ page }) => {
   await open(page, { [`GET ${scope}/tracking/campaign-funnel`]: { json: funnel() }, [`GET ${scope}/customers/campaigns`]: { json: retention() } });
