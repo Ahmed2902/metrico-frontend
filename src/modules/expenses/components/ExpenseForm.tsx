@@ -7,7 +7,7 @@ import { CASH_FORECAST_FLAG, VAT_FLAG } from "@/modules/shell/route-map";
 import { Button } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { createExpense, previewExpense, type Preview, type Repeat } from "../expenses.api";
-import { MAX_TEXT, REPEATS, amountHint, asksLastDay, blankExpense, buildExpense, coversChoice, coversText, date, hintTexts, isDate, lastPaymentText, moneyText, repeatText, type ExpenseDraft } from "../expenses.model";
+import { MAX_TEXT, REPEATS, amountHint, asksLastDay, blankExpense, buildExpense, coversChoice, coversText, date, hasVatOnTop, hintTexts, isDate, lastPaymentText, moneyText, paymentAmount, repeatText, vatOnTopText, type ExpenseDraft } from "../expenses.model";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { NameSelect, useSave, type Ctx } from "./expense-kit";
 
@@ -21,7 +21,7 @@ function PreviewBox({ preview, error, ctx, text }: { preview: Preview | null; er
         <p><strong>{text}.</strong></p>
         {preview.payments.length === 0 ? <p>No payment falls on or after today. Check the dates.</p> : <>
           <p className="mx-note">{preview.payments.length === 1 ? "The payment" : "Next payments"}</p>
-          <ul>{preview.payments.map((p) => <li key={p.periodStart}><span>{date(p.date, ctx.today)}</span> <span className="mx-note">{coversText(p.covers, ctx.today)}</span> <strong>{moneyText(p.planned, ctx.currency)}</strong></li>)}</ul>
+          <ul>{preview.payments.map((p) => <li key={p.periodStart}><span>{date(p.date, ctx.today)}</span> <span className="mx-note">{coversText(p.covers, ctx.today)}</span> <strong>{moneyText(paymentAmount(p), ctx.currency)}</strong>{hasVatOnTop(p) ? <span className="mx-note"> {vatOnTopText(p, ctx.currency)}</span> : null}</li>)}</ul>
         </>}
         {preview.lastPayment ? <p>{lastPaymentText(preview.lastPayment, ctx.today)}</p> : null}
         {past && past.count > 0 ? <p className="mx-exp-warn">This also changes {past.count} {past.count === 1 ? "month" : "months"} that already ended{past.amount === null ? "" : `: ${exactAmount(past.amount, ctx.currency)} more cost in total`}.</p> : null}

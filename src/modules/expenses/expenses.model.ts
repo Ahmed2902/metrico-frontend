@@ -26,6 +26,14 @@ export function amountHint(e: Pick<Expense, "kind" | "vatPercent" | "vatOnTop"> 
   if (!canSay) return "If you get VAT back, enter the amount without VAT.";
   return e ? "If this has VAT in it, say so on the VAT page." : "If this has VAT in it, say so below.";
 }
+type Amounts = Pick<Payment, "planned" | "paid" | "paidAssumed" | "toPay">;
+/** The amount of a payment as typed: what was paid when someone said it, else the plan. */
+const typed = (p: Amounts): Money => (p.paid !== null && !p.paidAssumed ? p.paid : p.planned);
+/** What leaves the bank. */
+export const paymentAmount = (p: Amounts): Money => p.toPay ?? typed(p);
+/** VAT comes on top of what was typed. Such an amount is typed without it, and the server adds it. */
+export const hasVatOnTop = (p: Amounts) => p.toPay !== undefined && p.toPay.amount !== typed(p).amount;
+export const vatOnTopText = (p: Amounts, store: string) => (hasVatOnTop(p) ? `${moneyText(typed(p), store)} and the VAT on top` : null);
 /** A total that leaves something out is never shown as the total. */
 export const sumText = (s: Sum, currency: string) => (s.total !== null ? exactAmount(s.total, currency) : s.knownTotal > 0 ? `At least ${exactAmount(s.knownTotal, currency)}` : "Unknown");
 export const missingRate = (s: Sum) => (s.notConverted > 0 ? `${s.notConverted} ${s.notConverted === 1 ? "amount" : "amounts"} in another currency left out: no exchange rate yet.` : null);

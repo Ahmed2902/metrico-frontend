@@ -1,15 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { demoMode } from "./helpers/cash-fixture";
-import { expensesServer } from "./helpers/expenses-fixture";
+import { expensesServer, payments } from "./helpers/expenses-fixture";
 import { goLive } from "./helpers/live";
 import { testStore } from "./helpers/mock-api";
 
 /* Finance > Expenses: what has to be paid, what the month costs, and every expense in the merchant's groups. */
 const TAB = "/app/finance?tab=entries", at = "/v1/stores/store_test_1/costs";
 const role = (r: string) => ({ "GET /v1/stores": { json: { stores: [{ ...testStore, role: r }] } } });
-async function open(page: Page, routes: Record<string, unknown> = {}, path = TAB, live = true) {
-  const server = expensesServer(live ? {} : { label: { dataMode: demoMode } });
+async function open(page: Page, routes: Record<string, unknown> = {}, path = TAB, live = true, pays = payments()) {
+  const server = expensesServer(live ? { pays } : { label: { dataMode: demoMode } });
   await setupApproved(page, { ...server.routes, ...routes } as never);
   await page.goto("/app/tracking");
   if (live) await goLive(page);
@@ -70,6 +70,24 @@ test("marking a payment paid sends the day and the real amount, and Undo takes i
   await rent.getByRole("button", { name: /Undo paid/ }).click();
   await expect(rent.getByRole("button", { name: "Mark as paid" })).toBeVisible();
   expect(sent[1]!.body).toEqual({ paidDate: null });
+});
+
+test("a payment with VAT on top shows what leaves the bank, and the amount is typed without that VAT", async ({ page }) => {
+  const plan = { ...payments().find((p) => p.expenseId === "e-rent")!, expenseId: "e-rent", name: "Store app plan" };
+  const egp = (amount: number) => ({ amount, currency: "EGP", storeAmount: amount, reason: null });
+  const pays = [{ ...plan, planned: egp(1000), toPay: egp(1140) }, { ...payments().find((p) => p.expenseId === "e-pay")!, planned: egp(1000), paid: { ...egp(900), date: "2027-01-02" }, toPay: egp(1026) }];
+  const sent = await open(page, {}, TAB, true, pays as never);
+  const late = row(page, "e-rent/2026-12-01"), paid = row(page, "e-pay/2027-01-01");
+  await expect(late.locator(".mx-exp-amount strong")).toHaveText("EGP 1,140");
+  await expect(late.getByTestId("vat-on-top")).toHaveText("EGP 1,000 and the VAT on top");
+  await expect(paid.locator(".mx-exp-amount strong")).toHaveText("EGP 1,026");
+  await expect(paid).toContainText("planned EGP 1,000, without the VAT on top, paid on Jan 2");
+  await late.getByRole("button", { name: "Mark as paid" }).click();
+  const field = late.getByLabel("What you paid, without the VAT on top (EGP)");
+  await expect(field).toHaveValue("1000");
+  await noSideScroll(page);
+  await late.getByRole("button", { name: "Save as paid" }).click();
+  await expect.poll(() => sent.map((s) => s.body.amount)).toEqual([1000]);
 });
 
 test("one payment can have its own amount or be skipped, and go back to the plan", async ({ page }) => {

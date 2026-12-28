@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Badge, Button } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { markPaid, setPayment, type Payment } from "../expenses.api";
-import { AMOUNT_ERROR, STATUS, coversText, date, isDate, moneyText, readAmount, statusLabel } from "../expenses.model";
+import { AMOUNT_ERROR, STATUS, coversText, date, hasVatOnTop, isDate, moneyText, paymentAmount, readAmount, statusLabel, vatOnTopText } from "../expenses.model";
 import { useSave, type Ctx } from "./expense-kit";
 
 /** One payment: what it is, its state from the server, and what can be done with it. */
@@ -13,7 +13,7 @@ export function PaymentRow({ p, ctx, onOpen }: { p: Payment; ctx: Ctx; /** Opens
   const [amount, setAmount] = useState("");
   const [paidDate, setPaidDate] = useState("");
   const save = useSave();
-  const when = date(p.date, ctx.today), what = `${p.name}, ${when}`, byHand = p.paid !== null && !p.paidAssumed;
+  const when = date(p.date, ctx.today), what = `${p.name}, ${when}`, byHand = p.paid !== null && !p.paidAssumed, onTop = hasVatOnTop(p), without = onTop ? ", without the VAT on top" : "";
   const show = (which: "paid" | "change") => { save.setErrors([]); setAmount(String(p.planned.amount)); setPaidDate(p.date < ctx.today ? p.date : ctx.today); setOpen(open === which ? null : which); };
   const done = (text: string) => () => { setOpen(null); ctx.changed(text); };
   const pay = () => {
@@ -34,8 +34,9 @@ export function PaymentRow({ p, ctx, onOpen }: { p: Payment; ctx: Ctx; /** Opens
           {onOpen ? <button type="button" className="mx-link-button" onClick={onOpen}>{p.name}</button> : day}
         </span>
         {onOpen ? <>{day}<span>{state}</span></> : null}
-        <span className="mx-exp-amount"><strong>{moneyText(byHand ? p.paid! : p.planned, ctx.currency)}</strong>
-          {byHand ? <span className="mx-note">{p.paid!.amount !== p.planned.amount ? `planned ${moneyText(p.planned, ctx.currency)}, ` : ""}paid on {date(p.paid!.date, ctx.today)}</span> : p.changed && p.status !== "SKIPPED" ? <span className="mx-note">changed for this payment</span> : null}
+        <span className="mx-exp-amount"><strong>{moneyText(paymentAmount(p), ctx.currency)}</strong>
+          {onTop ? <span className="mx-note" data-testid="vat-on-top">{vatOnTopText(p, ctx.currency)}</span> : null}
+          {byHand ? <span className="mx-note">{p.paid!.amount !== p.planned.amount ? `planned ${moneyText(p.planned, ctx.currency)}${without}, ` : ""}paid on {date(p.paid!.date, ctx.today)}</span> : p.changed && p.status !== "SKIPPED" ? <span className="mx-note">changed for this payment</span> : null}
         </span>
         {onOpen ? null : state}
       </div>
@@ -52,14 +53,14 @@ export function PaymentRow({ p, ctx, onOpen }: { p: Payment; ctx: Ctx; /** Opens
         <form className="mx-exp-inline" aria-label={`Mark as paid: ${what}`} noValidate onSubmit={(e) => { e.preventDefault(); pay(); }}>
           <div className="mx-exp-two">
             <Field label="Paid on"><input type="date" max={ctx.today} value={paidDate} onChange={(e) => setPaidDate(e.target.value)} /></Field>
-            <Field label={`What you paid (${p.planned.currency})`} hint={p.kind === "CASH_ONLY" ? undefined : "Profit then uses this amount, in the same days as before."}><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+            <Field label={`What you paid${without} (${p.planned.currency})`} hint={p.kind === "CASH_ONLY" ? undefined : "Profit then uses this amount, in the same days as before."}><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
           </div>
           <FormErrors errors={save.errors} />
           <div className="mx-row"><Button variant="primary" type="submit" disabled={save.busy}>{save.busy ? "Saving…" : "Save as paid"}</Button><Button type="button" variant="ghost" onClick={() => setOpen(null)}>Cancel</Button></div>
         </form>
       ) : open === "change" ? (
         <form className="mx-exp-inline" aria-label={`Change this payment: ${what}`} noValidate onSubmit={(e) => { e.preventDefault(); change(); }}>
-          <Field label={`Amount of this payment only (${p.planned.currency})`} hint="Other payments stay as they are."><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+          <Field label={`Amount of this payment only${without} (${p.planned.currency})`} hint="Other payments stay as they are."><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
           <FormErrors errors={save.errors} />
           <div className="mx-row"><Button variant="primary" type="submit" disabled={save.busy}>{save.busy ? "Saving…" : "Save amount"}</Button><Button type="button" disabled={save.busy} onClick={() => void save.run(() => setPayment(ctx.storeId, p, { skipped: true }), done(`${what}: skipped.`))}>Skip this payment</Button><Button type="button" variant="ghost" onClick={() => setOpen(null)}>Cancel</Button></div>
         </form>
