@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
+import { testStore } from "./helpers/mock-api";
 
 for (const scenario of ["no-courier", "bosta"] as const) {
   test(`Costs shows the demo store's own costs, and nothing can be changed (${scenario})`, async ({ page }) => {
@@ -41,7 +42,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await tab.getByLabel("Shipping effective date").fill("2099-05-05");
     await tab.getByRole("button", { name: "Save shipping source" }).click();
     await expect(tab.getByRole("alert")).toContainText("year ahead");
-    const today = new Date().toISOString().slice(0, 10);
+    // Today where the store is: in UTC it is already tomorrow for part of the night.
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: testStore.ianaTimezone }).format(new Date());
     await tab.getByLabel("Shipping effective date").fill(today);
     await tab.getByRole("button", { name: "Save shipping source" }).click();
     await expect(tab.getByTestId("shipping-message")).toContainText("Merchant rule");
