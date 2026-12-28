@@ -22,12 +22,15 @@ const detail = (over: Record<string, unknown> = {}) => ({
   ], totals: { cogsBase: 200, cogsCustom: 0, cogsTotal: 200, cogsUnknownUnits: 1, cogsKnownUnits: 2, cogs: { status: "INCOMPLETE", total: null, knownSubtotal: 200, coverage: { known: 2, total: 3 } }, otherByCategory: { OTHER: 12 }, unknownItems: 0 } }),
   shipping: ok({ orderId: ORDER, source: "COURIER", isDefault: false, sourceLabel: "Courier fees (Bosta)", charged: 50, cost: null, profitLoss: null, status: "UNKNOWN", reason: "COURIER_FEE_MISSING", regionKey: "EG-C" }),
   paymentFees: ok({ orderId: ORDER, lines: [{ gatewayKey: "paymob", gatewayName: "Paymob", source: "ESTIMATED", amount: 25.5, currencyCode: "EGP", reason: null, basis: {}, fallbackFromActual: false }, { gatewayKey: "cod", gatewayName: "Cash on delivery", source: "UNKNOWN", amount: null, currencyCode: "EGP", reason: "NO_RULE", basis: {}, fallbackFromActual: false }], total: null, knownSubtotal: 25.5, status: "INCOMPLETE" }),
+  profit: ok({ currency: "EGP", returnLoss: 0, row: { orderId: ORDER, date: "2026-12-04", delivery: "PENDING", missing: ["PRODUCT_COST", "SHIPPING_COST", "PAYMENT_FEE"], returnNotChecked: false, amounts: { grossSales: 900, discounts: 60, refunds: 270, netSales: 570, productCosts: null, shippingCharged: 50, shippingCost: null, paymentFees: null, otherOrderCosts: 12, profit: null } } }),
   courier: ok({ orderId: ORDER, outcome: "IN_PROGRESS", customerReturn: "NONE", shipments: [{ id: "sh1", trackingNumber: "BST-1001", merchantReference: "1042", kind: "FORWARD", status: "OUT_FOR_DELIVERY", statusOccurredAt: "2026-12-04T10:00:00.000Z", linkedOrderId: ORDER, successorShipmentId: null }] }),
   customer: { customerOrderIndex: 3, daysToConversion: 4, customerJourneyReady: true, kind: "RETURNING", orderNumber: 3, reason: null },
   region: ok({ status: "MATCHED", method: "EXACT", countryCode: "EG", regionKey: "EG-C", rawProvince: "Cairo", rawProvinceCode: "C", rawCity: "Nasr City" }),
   flags: [{ code: "HAS_REFUNDS", severity: "INFO", message: "1 unit(s) refunded" }, { code: "FULFILLED_NO_SHIPMENT", severity: "WARNING", message: "Fulfilled in Shopify but no courier shipment is linked" }],
   ...over,
 });
+const amounts = { grossSales: 900, discounts: 60, refunds: 270, netSales: 570, productCosts: 300, shippingCharged: 50, shippingCost: 40, paymentFees: 25, otherOrderCosts: 12, profit: 243 };
+const profit = (row: Record<string, unknown> = {}, returnLoss: number | null = 0) => ok({ currency: "EGP", returnLoss, row: { orderId: ORDER, date: "2026-12-04", delivery: "DELIVERED", missing: [], returnNotChecked: false, amounts, ...row } });
 const attribution = { orderId: ORDER, source: "METRICO_FIRST_PARTY", state: "NOT_RECORDED", current: null, versions: [], providerReported: { included: false, note: "n" }, notes: [] };
 const shipment = (over: Record<string, unknown> = {}) => ({
   id: "sh1", provider: "BOSTA", providerShipmentId: "bosta-1", trackingNumber: "BST-1001", merchantReference: "1042", kind: "FORWARD", rawType: "SEND", status: "OUT_FOR_DELIVERY", rawState: 41, rawStatusLabel: "Picked up, heading to customer", statusOccurredAt: "2026-12-04T10:00:00.000Z",
@@ -60,7 +63,7 @@ test("the order panel shows the order, its money, discount codes, flags and the 
   await expect(page.getByTestId("order-customer")).toContainText("does not store who the customer is");
 });
 
-test("every line shows its cost and margin; an unknown cost is Unknown with the reason, never 0", async ({ page }) => {
+test("every line shows its cost, and no margin worked out in the browser; an unknown cost is Unknown with the reason, never 0", async ({ page }) => {
   await openOrder(page);
   const t = page.getByRole("list", { name: "Order items" });
   const shirt = t.getByRole("listitem").filter({ hasText: "Linen shirt" });
@@ -68,10 +71,10 @@ test("every line shows its cost and margin; an unknown cost is Unknown with the 
   await expect(shirt).toContainText("SPRING10: EGP 60");
   await expect(shirt).toContainText("EGP 540");
   await expect(shirt).toContainText("EGP 200");
-  await expect(shirt).toContainText("EGP 340");
   const tote = t.getByRole("listitem").filter({ hasText: "Canvas tote" });
   await expect(tote.locator(".mx-unknown").first()).toHaveAttribute("title", /No cost is set/);
-  await expect(tote.locator(".mx-unknown")).toHaveCount(2);
+  await expect(tote.locator(".mx-unknown")).toHaveCount(1);
+  await expect(page.locator('[data-chip="margin"]')).toHaveCount(0);
   const cogs = page.getByTestId("order-cogs");
   await expect(cogs).toContainText("At least EGP 200");
   await expect(cogs).toContainText("2 of 3 units have a cost");
@@ -106,7 +109,7 @@ test("a section that could not be read says why instead of showing a number", as
   await expect(page.getByTestId("unavailable-region")).toContainText("has not been captured");
   await expect(page.getByTestId("order-customer")).toContainText("The customer order sequence is not available");
   const shirt = page.getByRole("list", { name: "Order items" }).getByRole("listitem").filter({ hasText: "Linen shirt" });
-  await expect(shirt.locator(".mx-unknown")).toHaveCount(2);
+  await expect(shirt.locator(".mx-unknown")).toHaveCount(1);
 });
 
 test("the delivery section lists shipments and opens one in its own panel with every field", async ({ page }) => {
@@ -205,64 +208,83 @@ const knownMoney = () => ({
   ], totals: { cogsBase: 300, cogsCustom: 0, cogsTotal: 300, cogsUnknownUnits: 0, cogsKnownUnits: 3, cogs: { status: "KNOWN", total: 300, knownSubtotal: 300, coverage: { known: 3, total: 3 } }, otherByCategory: { OTHER: 12 }, unknownItems: 0 } }),
   shipping: ok({ orderId: ORDER, source: "MERCHANT_RULE", isDefault: false, sourceLabel: "Merchant rule", charged: 50, cost: 40, profitLoss: 10, status: "KNOWN", reason: null, regionKey: "EG-C" }),
   paymentFees: ok({ orderId: ORDER, lines: [], total: 25, knownSubtotal: 25, status: "KNOWN" }),
+  profit: profit(),
 });
 
-test("the panel adds up what the order came to: tiles, the steps from sales to contribution, and the contribution when every part is known", async ({ page }) => {
-  await openOrder(page, detail(knownMoney()));
-  const tiles = page.getByTestId("order-summary");
-  await expect(tiles.locator(".mx-kpi", { hasText: "Order total" })).toContainText("EGP 890");
-  await expect(tiles.locator(".mx-kpi", { hasText: "Cost of goods" })).toContainText("EGP 300");
-  // 840 items - 270 refunds + 50 shipping paid - 300 goods - 40 shipping - 25 fees - 12 other = 243.
-  await expect(tiles.locator(".mx-kpi", { hasText: "Contribution" })).toContainText("EGP 243");
-  const list = page.getByTestId("order-contribution");
-  await expect(list.locator('[data-part="items"]')).toContainText("EGP 840");
-  await expect(list.locator('[data-part="refunds"]')).toContainText("EGP 270");
-  await expect(list.locator('[data-part="shipping-charged"]')).toContainText("EGP 50");
-  await expect(list.locator('[data-part="cogs"]')).toContainText("EGP 300");
-  await expect(list.locator('[data-part="shipping-cost"]')).toContainText("EGP 40");
-  await expect(list.locator('[data-part="fees"]')).toContainText("EGP 25");
-  await expect(list.locator('[data-part="other"]')).toContainText("EGP 12");
-  await expect(page.getByTestId("order-contribution-value")).toHaveText("EGP 243");
+const tile = (page: Page, name: string) => page.getByTestId("order-summary").locator(".mx-kpi", { hasText: name });
+
+test("the profit of the order is the server's row of the profit statement, step by step", async ({ page }) => {
+  // A profit the parts do not add up to: the page must show what the server says.
+  await openOrder(page, detail({ ...knownMoney(), profit: profit({ amounts: { ...amounts, taxInPrices: 80, netSales: 490, profit: 163.5 } }) }));
+  await expect(tile(page, "Order total")).toContainText("EGP 890");
+  await expect(tile(page, "Product costs")).toContainText("EGP 300");
+  await expect(tile(page, "Profit of the order")).toContainText("EGP 163.50");
+  const list = page.getByTestId("order-profit");
+  for (const [part, text] of [["grossSales", "900.00"], ["discounts", "60.00"], ["refunds", "270.00"], ["taxInPrices", "80.00"], ["netSales", "490.00"], ["productCosts", "300.00"], ["shippingCharged", "50.00"], ["shippingCost", "40.00"], ["paymentFees", "25.00"], ["otherOrderCosts", "12.00"], ["profit", "163.50"]]) await expect(list.locator(`[data-part="${part}"]`)).toContainText(`EGP ${text}`);
+  await expect(page.getByTestId("order-profit-delivery")).toContainText("It counts on Dec 4");
+  await expect(page.getByTestId("order-return-loss")).toHaveCount(0);
 });
 
-test("when a part is not known the contribution is Unknown and names the parts, never a total with a part counted as 0", async ({ page }) => {
-  await openOrder(page, detail());
-  const list = page.getByTestId("order-contribution");
-  await expect(page.getByTestId("order-contribution-value")).toContainText("Unknown");
-  await expect(list.locator('[data-part="cogs"]')).toHaveAttribute("data-known", "false");
-  await expect(list).toContainText("Unknown, not 0:");
-  await expect(list).toContainText("cost of goods");
-  await expect(page.getByTestId("order-summary").locator(".mx-kpi", { hasText: "Contribution" })).toContainText("Unknown");
-  await expect(page.getByTestId("order-summary").locator(".mx-kpi", { hasText: "Contribution" })).toContainText("Needs:");
+test("a part that is not known makes the profit Unknown, names it and says where to add it", async ({ page }) => {
+  await openOrder(page);
+  const s = page.getByTestId("order-profit");
+  await expect(s.locator('[data-part="profit"]')).toContainText("Unknown");
+  await expect(s.locator('[data-part="productCosts"]')).toHaveAttribute("data-known", "false");
+  await expect(page.getByTestId("order-profit-missing")).toContainText("Unknown, not 0. Missing: product costs, shipping costs and payment fees.");
+  await expect(s.getByRole("link", { name: "Add product costs" })).toHaveAttribute("href", "/app/finance?tab=costs");
+  await expect(s.getByRole("link", { name: "Set your shipping cost" })).toHaveAttribute("href", "/app/settings?tab=shipping");
+  await expect(tile(page, "Profit if it arrives")).toContainText("Missing: product costs");
 });
 
-test("a whole-order discount lowers the item, its margin and the contribution; an unreadable one is Unknown, never the old number", async ({ page }) => {
-  const known = { ...detail().costs, data: { ...(detail().costs as { data: object }).data, lines: [{ lineId: L1, quantity: 2, cogs: { status: "KNOWN", unitCost: 100, total: 200, source: "SHOPIFY" }, items: [] }], totals: { cogsBase: 200, cogsCustom: 0, cogsTotal: 200, cogsUnknownUnits: 0, cogsKnownUnits: 2, cogs: { status: "KNOWN", total: 200, knownSubtotal: 200, coverage: { known: 2, total: 2 } }, otherByCategory: {}, unknownItems: 0 } } };
-  const withNet = (netTotal: string | null) => detail({ order: { ...detail().order, refunds: [], lineItems: [line(L1, "Linen shirt", { netTotal, netDiscount: netTotal === null ? null : "114.00" })] }, costs: known, shipping: ok({ orderId: ORDER, source: "COURIER", isDefault: false, sourceLabel: "Courier", charged: 50, cost: 40, profitLoss: 10, status: "KNOWN", reason: null, regionKey: null }), paymentFees: ok({ orderId: ORDER, lines: [], total: 10, knownSubtotal: 10, status: "KNOWN" }) });
+test("an order on its way says its profit is only what it brings if it arrives", async ({ page }) => {
+  await openOrder(page, detail({ ...knownMoney(), profit: profit({ delivery: "PENDING" }) }));
+  await expect(tile(page, "Profit if it arrives")).toContainText("EGP 243");
+  await expect(page.getByTestId("order-profit")).toContainText("Profit if it arrives");
+  await expect(page.getByTestId("order-profit-delivery")).toContainText("counts in no month yet");
+  await expect(page.getByTestId("order-panel")).not.toContainText("Profit of the order");
+});
+
+test("an order that was not delivered has no sale, only its costs, and its return loss is said apart", async ({ page }) => {
+  const zero = Object.fromEntries(Object.keys(amounts).map((k) => [k, 0]));
+  await openOrder(page, detail({ ...knownMoney(), profit: profit({ delivery: "NOT_DELIVERED", amounts: { ...zero, shippingCost: 62, paymentFees: 21, profit: -83 } }, 45) }));
+  await expect(tile(page, "Profit of the order")).toContainText("−EGP 83");
+  await expect(tile(page, "Product costs")).toContainText("Not sold, so not counted");
+  await expect(page.getByTestId("order-profit-delivery")).toContainText("there is no sale");
+  await expect(page.getByTestId("order-return-loss")).toContainText("The return cost you EGP 45 more");
+});
+
+test("a return nobody checked links to the returns of that month", async ({ page }) => {
+  await openOrder(page, detail({ ...knownMoney(), profit: profit({ returnNotChecked: true }, null) }));
+  await expect(page.getByTestId("order-return-loss")).toContainText("not known yet");
+  await expect(page.getByTestId("order-return-loss").getByRole("link")).toHaveAttribute("href", "/app/finance?tab=returns&month=2026-12");
+});
+
+test("an order that never counts says why instead of an Unknown profit", async ({ page }) => {
+  await openOrder(page, detail({ ...knownMoney(), profit: unavailable("NOT_COUNTED", "This order is cancelled, so it counts in no profit") }));
+  await expect(page.getByTestId("order-profit-not-counted")).toHaveText("This order is cancelled, so it counts in no profit.");
+  await expect(page.getByTestId("order-profit").locator(".mx-unknown")).toHaveCount(0);
+  await expect(page.getByTestId("order-summary").locator(".mx-kpi")).toHaveCount(2);
+});
+
+test("an item is shown after every discount; one that could not be read is Unknown, never the old number", async ({ page }) => {
+  const withNet = (netTotal: string | null) => detail({ ...knownMoney(), order: { ...detail().order, refunds: [], lineItems: [line(L1, "Linen shirt", { netTotal, netDiscount: netTotal === null ? null : "114.00" })] } });
   let answer = withNet("486.00");
   await openOrder(page, answer, { [`GET ${scope}/orders/${ORDER}/detail`]: () => ({ json: answer }) });
-  const item = page.locator(`[data-line="${L1}"]`), contribution = page.getByTestId("order-summary").locator(".mx-kpi", { hasText: "Contribution" });
+  const item = page.locator(`[data-line="${L1}"]`);
   await expect(item.locator(".mx-line-total")).toHaveText("EGP 486");
   // 2 x 300 - 114 = 486: the three add up.
   await expect(item).toContainText("Discount: EGP 114");
-  await expect(item.locator('[data-chip="margin"]')).toContainText("EGP 286");
-  // 486 + 50 shipping - 200 - 40 - 10.
-  await expect(contribution).toContainText("EGP 286");
   answer = withNet(null);
   await page.reload();
   await expect(item.locator(".mx-line-total")).toHaveText("Unknown");
-  await expect(item.locator('[data-chip="margin"]')).toContainText("Unknown");
-  await expect(contribution).toContainText("Needs: items after discounts");
   await expect(item).not.toContainText("540");
 });
 
-test("each item shows its cost and margin as chips, with a picture", async ({ page }) => {
+test("each item shows its cost as a chip, with a picture", async ({ page }) => {
   await openOrder(page, detail(knownMoney()));
   const first = page.locator('[data-line="line-1"]');
   await expect(first.locator('[data-chip="cost"]')).toContainText("EGP 200");
   await expect(first.locator('[data-chip="cost"]')).toContainText("from Shopify");
-  await expect(first.locator('[data-chip="margin"]')).toContainText("EGP 340");
-  await expect(first.locator('[data-chip="margin"]')).toHaveAttribute("data-tone", "positive");
   await expect(page.locator('[data-line="line-2"] [data-chip="cost"]')).toContainText("set in Metrico");
   await expect(first.locator(".mx-pimg")).toHaveCount(1);
 });
@@ -284,7 +306,7 @@ test("a viewer gets none of the money summary", async ({ page }) => {
   await openOrder(page, detail(knownMoney()), { "GET /v1/stores": { json: { stores: [{ ...testStore, role: "VIEWER" }] } } });
   await expect(page.getByTestId("order-panel")).toBeVisible();
   await expect(page.getByTestId("order-summary")).toHaveCount(0);
-  await expect(page.getByTestId("order-contribution")).toHaveCount(0);
+  await expect(page.getByTestId("order-profit")).toHaveCount(0);
   await expect(page.locator(".mx-line-chip")).toHaveCount(0);
 });
 

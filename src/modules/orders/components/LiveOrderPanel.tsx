@@ -1,14 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { RestrictedValue } from "@/shared/design-system/Restricted";
 import { Badge, Button, EmptyState, KpiTile, ProductImage, RestrictedState, LoadingState } from "@/shared/design-system";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { formatStoreDate } from "@/shared/lib/store-time";
-import { getOrderDetail, type OrderDetail, type OrderLine, type OrderShipment, type Section } from "../order-detail.api";
-import { contributionOf, shopifyOrderUrl, timelineOf } from "../order-summary.model";
-import { feeSourceText, feeSourceTone, channelText, flagText, OUTCOME_LABEL, allocationText, costFor, coverageText, discountCodeList, feeReason, label, lineDiscount, lineMargin, lineNet, money, num, qty, refundedUnits } from "../order-detail.model";
+import { dayText } from "@/modules/business-performance/ad-freshness.model";
+import { DELIVERY, missingView, missingWords } from "@/modules/profit-and-loss/profit-and-loss.model";
+import { getOrderDetail, type OrderDetail, type OrderLine, type OrderProfit, type OrderShipment, type Section } from "../order-detail.api";
+import { deliveryNote, profitLabel, profitSteps, profitText, shopifyOrderUrl, timelineOf } from "../order-summary.model";
+import { feeSourceText, feeSourceTone, channelText, flagText, OUTCOME_LABEL, allocationText, costFor, costReason, coverageText, discountCodeList, feeReason, label, lineDiscount, lineNet, money, num, qty, refundedUnits } from "../order-detail.model";
 
 const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
 const Row = ({ label: l, children }: { label: string; children: React.ReactNode }) => <div><dt>{l}</dt><dd>{children}</dd></div>;
@@ -19,7 +22,41 @@ function Unavailable({ s, name }: { s: Extract<Section<unknown>, { state: "UNAVA
   return <p className="mx-note" style={{ margin: 0 }} data-testid={`unavailable-${name}`} data-code={s.code}>{unknown(s.reason)} {s.reason}</p>;
 }
 
-/* Everything Metrico knows about one order: the Shopify order line by line with cost and margin, discounts, refunds, shipping and payment fees,
+const unitsText = (n: number) => `${qty(n)} ${n === 1 ? "unit" : "units"}`;
+const missingOf = (p: OrderProfit) => p.row.missing.map((code) => ({ code, count: null, fixPath: null }));
+const PENDING = { label: "On its way", tone: "info" } as const;
+/** The order's row of the profit statement, step by step. No amount is worked out here. */
+function OrderProfitSection({ s }: { s: Section<OrderProfit> }) {
+  const p = s.state === "AVAILABLE" ? s.data : null, text = p ? profitText(p) : null;
+  const missing = p ? missingOf(p) : [], state = p ? (p.row.delivery === "PENDING" ? PENDING : DELIVERY[p.row.delivery]) : null;
+  // The order is already open here, so a fix that only opens the orders is no help.
+  const fixes = missing.map(missingView).flatMap((m) => (m.fix && m.fix.href !== "/app/orders" ? [m.fix] : [])).filter((f, i, all) => all.findIndex((x) => x.href === f.href) === i);
+  return (
+    <section className="mx-order-section" aria-label="Profit of this order" data-testid="order-profit" data-delivery={p?.row.delivery}>
+      <h3 className="mx-section-title">Profit of this order</h3>
+      {s.state === "UNAVAILABLE" ? (s.code === "NOT_COUNTED" ? <p className="mx-note" style={{ margin: 0 }} data-testid="order-profit-not-counted">{s.reason}.</p> : <Unavailable s={s} name="profit" />) : null}
+      {p && text && state ? (
+        <>
+          <p className="mx-note" style={{ margin: 0 }} data-testid="order-profit-delivery"><Badge tone={state.tone}>{state.label}</Badge> {deliveryNote(p, dayText(p.row.date.slice(0, 10), ""))}</p>
+          <ul className="mx-contribution-list">
+            {profitSteps(p).map((step) => (
+              <li key={step.key} data-part={step.key} data-known={step.amount !== null} data-total={step.kind === "total" ? "true" : undefined}>
+                <span><span className="mx-sign" aria-hidden="true">{step.kind === "plus" ? "+" : step.kind === "minus" ? "−" : "="}</span>{step.kind === "minus" ? <span className="mx-visually-hidden">minus </span> : null}{step.label}</span>
+                <span>{step.amount === null ? unknown(null) : text(step.amount)}</span>
+              </li>
+            ))}
+          </ul>
+          {missing.length ? <p className="mx-note" style={{ margin: 0 }} data-testid="order-profit-missing">Unknown, not 0. {missingWords(missing)}.{fixes.map((f) => <span key={f.href}> <Link className="mx-card-link" href={f.href}>{f.label}</Link></span>)}</p> : null}
+          {p.row.returnNotChecked || p.returnLoss === null ? <p className="mx-note" style={{ margin: 0 }} data-testid="order-return-loss">What the return cost you is not known yet. <Link className="mx-card-link" href={`/app/finance?tab=returns&month=${p.row.date.slice(0, 7)}`}>Check this return</Link></p>
+            : p.returnLoss > 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="order-return-loss">The return cost you {text(p.returnLoss)} more. It is a line of its own in the profit statement.</p> : null}
+          <p className="mx-note" style={{ margin: 0 }}>Before return losses, ads and expenses.</p>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+/* Everything Metrico knows about one order: the Shopify order line by line with its cost, what the profit statement counts for it, discounts, refunds, shipping and payment fees,
    the courier and its shipments, the customer, the region, and why it was attributed. Any section that could not be read says why: it is never 0. */
 export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: { storeId: string; orderId: string; timeZone: string; onOpenShipment: (id: string) => void }) {
   const [d, setD] = useState<OrderDetail | null>(null);
@@ -40,7 +77,8 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
   const o = d.order, cur = o.currencyCode;
   const costs = d.costs.state === "AVAILABLE" ? d.costs.data : null;
   const codes = discountCodeList(o.discountCodes);
-  const summary = contributionOf(d);
+  const profit = d.profit.state === "AVAILABLE" ? d.profit.data : null;
+  const goods = profit ? (profit.row.amounts.productCosts ?? null) : (costs?.totals.cogs.total ?? null);
   const timeline = timelineOf(d);
   const shopifyUrl = shopifyOrderUrl(store?.myshopifyDomain, o.shopifyOrderId);
   const outcome = d.courier.state === "AVAILABLE" ? d.courier.data.outcome : null;
@@ -81,9 +119,9 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
       {money$ ? (
         <section aria-label="Summary" data-testid="order-summary">
           <div className="mx-grid">
-            <KpiTile label="Order total" state={num(o.currentTotalAmount) === null ? { kind: "unknown" } : { kind: "number", value: num(o.currentTotalAmount)! }} format={(n) => money(n, cur)} hint={o.currentSubtotalLineItemsQuantity !== null ? `${qty(o.currentSubtotalLineItemsQuantity)} units` : undefined} />
-            <KpiTile label="Cost of goods" state={summary.parts.find((p) => p.key === "cogs")!.amount === null ? { kind: "unknown" } : { kind: "number", value: summary.parts.find((p) => p.key === "cogs")!.amount! }} format={(n) => money(n, cur)} hint={costs ? coverageText(costs.totals.cogs) : undefined} />
-            <KpiTile label="Contribution" state={summary.contribution === null ? { kind: "unknown" } : { kind: "number", value: summary.contribution }} format={(n) => money(n, cur)} hint={summary.contribution === null ? `Needs: ${summary.missing.join(", ").toLowerCase()}` : "Before ad spend"} />
+            <KpiTile label="Order total" state={num(o.currentTotalAmount) === null ? { kind: "unknown" } : { kind: "number", value: num(o.currentTotalAmount)! }} format={(n) => money(n, cur)} hint={o.currentSubtotalLineItemsQuantity !== null ? unitsText(o.currentSubtotalLineItemsQuantity) : undefined} />
+            <KpiTile label="Product costs" state={goods === null ? { kind: "unknown" } : { kind: "number", value: goods }} format={profit ? profitText(profit) : (n) => money(n, cur)} hint={profit?.row.delivery === "NOT_DELIVERED" ? "Not sold, so not counted" : costs ? coverageText(costs.totals.cogs) : undefined} />
+            {profit ? <KpiTile label={profitLabel(profit)} state={profit.row.amounts.profit == null ? { kind: "unknown" } : { kind: "number", value: profit.row.amounts.profit }} format={profitText(profit)} hint={missingWords(missingOf(profit)) ?? "Before ads and expenses"} /> : null}
           </div>
         </section>
       ) : null}
@@ -104,7 +142,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
         {!money$ ? <RestrictedState title="Order money" what="Items, discounts, shipping charged, tax and the order total." /> : (
           <>
         <dl className="mx-kv-grid">
-          <Row label="Items">{money(o.currentSubtotalAmount, cur)}{o.currentSubtotalLineItemsQuantity !== null ? <span className="mx-note"> · {qty(o.currentSubtotalLineItemsQuantity)} units</span> : null}</Row>
+          <Row label="Items">{money(o.currentSubtotalAmount, cur)}{o.currentSubtotalLineItemsQuantity !== null ? <span className="mx-note"> · {unitsText(o.currentSubtotalLineItemsQuantity)}</span> : null}</Row>
           <Row label="Discounts">{money(o.currentTotalDiscountsAmount, cur)}</Row>
           <Row label="Shipping charged">{money(o.currentShippingAmount, cur)}</Row>
           <Row label="Tax">{money(o.currentTotalTaxAmount, cur)}</Row>
@@ -117,7 +155,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
       </section>
 
       <section className="mx-order-section" aria-label="Items" data-testid="order-lines">
-        <h3 className="mx-section-title">Items, cost and margin</h3>
+        <h3 className="mx-section-title">Items and cost</h3>
         {d.costs.state === "UNAVAILABLE" ? <Unavailable s={d.costs} name="costs" /> : null}
         {o.lineItems.length === 0 ? <EmptyState title="No items" /> : (
           <ul className="mx-order-lines" aria-label="Order items">
@@ -127,7 +165,6 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
               const a = all.length === 1 && all[0] === money(lineDiscount(l), cur) ? [] : all;
               const lc = costFor(costs, l);
               const cost = lc?.cogs.status === "KNOWN" && lc.cogs.total !== null ? lc.cogs.total : null;
-              const m = lineMargin(l, lc);
               return (
                 <li key={l.id} data-line={l.id} className="mx-order-line-rich">
                   <span className="mx-line-media"><ProductImage productId={l.product?.id ?? null} title={l.title} size="md" /></span>
@@ -139,9 +176,8 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
                     {money$ && l.netTax !== undefined ? <span data-testid="line-vat">VAT in the price, not counted as sales: {l.netTax === null ? unknown("The VAT of this order is not read from Shopify yet.") : money(l.netTax, cur)}</span> : null}
                   </div>
                   {money$ ? (
-                    <ul className="mx-line-chips" aria-label="Cost and margin">
-                      <li className="mx-line-chip" data-chip="cost"><span>Cost</span><strong>{cost === null ? unknown(lc ? m.reason : "No cost was returned for this line.") : money(cost, cur)}</strong>{lc?.cogs.source ? <span>{lc.cogs.source === "MANUAL" ? "set in Metrico" : "from Shopify"}</span> : null}</li>
-                      <li className="mx-line-chip" data-chip="margin" data-tone={m.amount === null ? undefined : m.amount < 0 ? "negative" : "positive"}><span>Margin</span><strong>{m.amount === null ? unknown(m.reason) : money(m.amount, cur)}</strong></li>
+                    <ul className="mx-line-chips" aria-label="Cost">
+                      <li className="mx-line-chip" data-chip="cost"><span>Cost</span><strong>{cost === null ? unknown(lc ? costReason(lc.cogs.reason) : "No cost was returned for this line.") : money(cost, cur)}</strong>{lc?.cogs.source ? <span>{lc.cogs.source === "MANUAL" ? "set in Metrico" : "from Shopify"}</span> : null}</li>
                     </ul>
                   ) : null}
                 </li>
@@ -161,21 +197,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
         {costs && money$ && costs.orderItems.length ? <ul className="mx-plain" aria-label="Other costs on this order">{costs.orderItems.map((i) => <li key={i.itemKey ?? i.name} className="mx-note">{i.name} ({label(i.category)}): {i.amount === null ? "Unknown" : money(i.amount, costs.currency)}</li>)}</ul> : null}
       </section>
 
-      {money$ ? (
-        <section className="mx-order-section" aria-label="From sales to contribution" data-testid="order-contribution">
-          <h3 className="mx-section-title">From sales to contribution</h3>
-          <ul className="mx-contribution-list">
-            {summary.parts.map((p) => (
-              <li key={p.key} data-part={p.key} data-known={p.amount !== null}>
-                <span><span className="mx-sign" aria-hidden="true">{p.kind === "plus" ? "+" : "−"}</span>{p.label}</span>
-                <span>{p.amount === null ? unknown(p.why ?? null) : money(p.amount, cur)}</span>
-              </li>
-            ))}
-            <li data-total="true" data-part="contribution"><span>Contribution</span><span data-testid="order-contribution-value">{summary.contribution === null ? unknown(null) : money(summary.contribution, cur)}</span></li>
-          </ul>
-          <p className="mx-note" style={{ margin: 0 }}>{summary.contribution === null ? `Unknown, not 0: ${summary.missing.join(", ").toLowerCase()} ${summary.missing.length === 1 ? "is" : "are"} not known yet. Before ad spend.` : "Before ad spend."}</p>
-        </section>
-      ) : null}
+      {money$ ? <OrderProfitSection s={d.profit} /> : null}
 
       <section className="mx-order-section" aria-label="Refunds" data-testid="order-refunds">
         <h3 className="mx-section-title">Refunds and returns</h3>

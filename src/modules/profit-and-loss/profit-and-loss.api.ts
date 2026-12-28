@@ -6,7 +6,7 @@ Contract v1.0. */
 export type Pending = { orders: number; netRevenue: number; unknownOrders: number };
 export type LineState = "KNOWN" | "PARTIAL" | "UNKNOWN";
 export type Missing = { code: string; count: number | null; fixPath: string | null };
-export type LineNote = { code: string; amount?: number | null; date?: string | null; count?: number | null };
+export type LineNote = { code: string; amount?: number | null; date?: string | null; count?: number | null; /** The amount is only the known part. */ atLeast?: boolean };
 export type PnlLine = {
   key: string; label: string; section: string; kind: "LINE" | "TOTAL" | "INFO"; /** Costs are sent as positive amounts; this says which way they count. 0: a total, or outside the profit. */ sign: 1 | -1 | 0; id: string | null;
   /** Null when not fully known. */ amount: number | null; knownAmount: number; state: LineState;

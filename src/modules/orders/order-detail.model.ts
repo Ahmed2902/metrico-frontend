@@ -1,7 +1,7 @@
 import { guardMoney } from "@/shared/lib/money-access";
 import type { CostLine, OrderCosts, OrderLine, OrderOutcome, OrderRefund } from "./order-detail.api";
 
-/* Words and arithmetic for the order panel. Pure functions. A missing number is Unknown, never 0. */
+/* Words for the order panel. Pure functions. A missing number is Unknown, never 0. */
 
 /** The Shopify order sends money as decimal strings. */
 export const num = (v: string | number | null | undefined): number | null => {
@@ -24,14 +24,6 @@ export const costFor = (costs: OrderCosts | null, line: Pick<OrderLine, "id">): 
 export const lineNet = (line: Pick<OrderLine, "discountedTotal" | "netTotal">): number | null => num(line.netTotal === undefined ? line.discountedTotal : line.netTotal);
 /** Every discount on the line, so that price, discount and lineNet add up. */
 export const lineDiscount = (line: Pick<OrderLine, "totalDiscount" | "netDiscount">): number | null => num(line.netDiscount === undefined ? line.totalDiscount : line.netDiscount);
-/** Line margin: what the line sold for after discounts, minus its COGS. Unknown unless both are known. */
-export function lineMargin(line: Pick<OrderLine, "discountedTotal" | "netTotal">, cost: CostLine | null): { amount: number | null; reason: string | null } {
-  const revenue = lineNet(line);
-  if (!cost) return { amount: null, reason: "No cost was returned for this line." };
-  if (cost.cogs.status !== "KNOWN" || cost.cogs.total === null) return { amount: null, reason: costReason(cost.cogs.reason) };
-  if (revenue === null) return { amount: null, reason: "What this line sold for after discounts could not be read." };
-  return { amount: Math.round((revenue - cost.cogs.total) * 100) / 100, reason: null };
-}
 const COST_REASON: Record<string, string> = { NO_COST: "No cost is set for this variant in Shopify or Metrico.", CURRENCY_MISMATCH: "The cost is in another currency than the order.", NO_REVENUE: "The cost depends on revenue Shopify did not give.", NO_VARIANT: "The line is not linked to a product variant." };
 export const costReason = (r: string | null | undefined) => (r ? (COST_REASON[r] ?? label(r)) : "The cost is not known.");
 

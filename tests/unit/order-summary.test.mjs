@@ -10,6 +10,8 @@ const compile = (p) => {
   const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   new Function('require', 'module', 'exports', code)((id) => {
     if (id === './order-detail.model') return compile('src/modules/orders/order-detail.model.ts');
+    if (id === '@/modules/profit-and-loss/profit-and-loss.model') return compile('src/modules/profit-and-loss/profit-and-loss.model.ts');
+    if (id === '@/modules/expenses/expenses.model' || id === '@/modules/business-performance/ad-freshness.model') return {};
     if (id === '@/shared/lib/money-access') return { guardMoney: (f) => f };
     throw new Error('unexpected import ' + id);
   }, m, m.exports);
@@ -24,27 +26,36 @@ const base = (over = {}) => ({
   shipping: ok({ cost: 40, reason: null }), paymentFees: ok({ total: 25 }), courier: ok({ shipments: [] }), ...over,
 });
 
-test('contribution adds the known parts: sales and shipping paid in, goods, shipping, fees and other costs out', () => {
-  const c = m.contributionOf(base());
-  assert.equal(c.contribution, 840 + 50 - 300 - 40 - 25 - 12);
-  assert.deepEqual(c.missing, []);
-  const withRefund = m.contributionOf(base({ order: { ...base().order, refunds: [{ lineItems: [{ subtotal: '270' }] }] } }));
-  assert.equal(withRefund.contribution, 513 - 270);
+const profit = (over = {}, amounts = {}) => ({ currency: 'EGP', returnLoss: 0, row: { orderId: 'o1', date: '2026-12-04', delivery: 'DELIVERED', missing: [], returnNotChecked: false, amounts: { grossSales: 900, discounts: 60, refunds: 270, netSales: 570, productCosts: 300, shippingCharged: 50, shippingCost: 40, paymentFees: 25, otherOrderCosts: 12, profit: 999, ...amounts }, ...over } });
+
+test('the steps are the server\'s amounts in the order of the statement, and nothing is added up here', () => {
+  const steps = m.profitSteps(profit());
+  assert.deepEqual(steps.map((s) => s.key), ['grossSales', 'discounts', 'refunds', 'netSales', 'productCosts', 'shippingCharged', 'shippingCost', 'paymentFees', 'otherOrderCosts', 'profit']);
+  // 243 is what they come to: the page shows what the server says.
+  assert.equal(steps.at(-1).amount, 999);
+  assert.deepEqual(steps.filter((s) => s.kind === 'total').map((s) => s.label), ['Net sales', 'Profit of the order']);
+  assert.deepEqual(steps.filter((s) => s.kind === 'plus').map((s) => s.key), ['grossSales', 'shippingCharged']);
 });
 
-test('no refunds is a known 0; a refund line with no amount makes the contribution Unknown', () => {
-  assert.equal(m.contributionOf(base()).parts.find((p) => p.key === 'refunds').amount, 0);
-  const c = m.contributionOf(base({ order: { ...base().order, refunds: [{ lineItems: [{ subtotal: null }] }] } }));
-  assert.equal(c.contribution, null);
-  assert.deepEqual(c.missing, ['Refunds']);
+test('VAT is a step only when the server sends it, and an Unknown amount stays Unknown', () => {
+  assert.equal(m.profitSteps(profit({}, { taxInPrices: 0 }))[3].key, 'taxInPrices');
+  const steps = m.profitSteps(profit({ missing: ['PRODUCT_COST'] }, { productCosts: null, profit: null }));
+  assert.deepEqual(steps.filter((s) => s.amount === null).map((s) => s.key), ['productCosts', 'profit']);
 });
 
-test('a part that could not be read is named, and nothing is added without it', () => {
-  const c = m.contributionOf(base({ costs: down('Costs could not be read'), shipping: ok({ cost: null, reason: 'COURIER_FEE_MISSING' }), paymentFees: ok({ total: null }) }));
-  assert.equal(c.contribution, null);
-  assert.deepEqual(c.missing, ['Cost of goods', 'Shipping cost', 'Payment fees', 'Other costs']);
-  assert.equal(c.parts.find((p) => p.key === 'shipping-cost').why, 'Courier fee missing');
-  assert.equal(m.contributionOf(base({ costs: ok({ totals: { cogs: { status: 'INCOMPLETE', total: null }, otherByCategory: {} } }) })).parts.find((p) => p.key === 'cogs').amount, null);
+test('what the delivery means is said, and an order on its way is never called a profit already made', () => {
+  assert.equal(m.profitLabel(profit({ delivery: 'PENDING' })), 'Profit if it arrives');
+  assert.equal(m.profitSteps(profit({ delivery: 'PENDING' })).at(-1).label, 'Profit if it arrives');
+  assert.match(m.deliveryNote(profit({ delivery: 'PENDING' }), 'Dec 4'), /counts in no month yet/);
+  assert.match(m.deliveryNote(profit({ delivery: 'NOT_DELIVERED' }), 'Dec 4'), /there is no sale\. Only what it cost counts, on Dec 4\./);
+  assert.match(m.deliveryNote(profit({ delivery: 'ASSUMED' }), 'Dec 4'), /the sale is assumed/);
+  assert.match(m.deliveryNote(profit(), 'Dec 4'), /^The courier delivered this order\./);
+});
+
+test('all amounts of an order have the same decimals, and a loss has its sign in front', () => {
+  assert.equal(m.profitText(profit())(1200), 'EGP 1,200');
+  assert.equal(m.profitText(profit({}, { paymentFees: 25.5 }))(1200), 'EGP 1,200.00');
+  assert.equal(m.profitText(profit())(-83), '−EGP 83');
 });
 
 test('timeline: oldest first, from Shopify and the courier, and a step with no date is left out', () => {
@@ -65,12 +76,4 @@ test('the Shopify admin link needs a store handle and an order id, from a gid or
   assert.equal(m.shopifyOrderUrl('', 'gid://shopify/Order/1'), null);
   assert.equal(m.shopifyOrderUrl('shop.myshopify.com', null), null);
   assert.equal(m.shopifyOrderUrl('bad handle!.myshopify.com', '1'), null);
-});
-
-test('items count at their value after every discount, and one that could not be read makes the contribution Unknown', () => {
-  const lines = (...lineItems) => m.contributionOf(base({ order: { ...base().order, lineItems } })).parts.find((p) => p.key === 'items').amount;
-  assert.equal(lines({ discountedTotal: '540', netTotal: '486' }, { discountedTotal: '300', netTotal: 270 }), 756);
-  assert.equal(lines({ discountedTotal: '540', netTotal: '486' }, { discountedTotal: '300', netTotal: null }), null);
-  // An older server does not send it: today's number stays.
-  assert.equal(lines({ discountedTotal: '540' }), 540);
 });

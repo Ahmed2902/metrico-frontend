@@ -1,4 +1,5 @@
 import { api } from "@/shared/lib/api";
+import type { MonthOrder, OrderDelivery } from "@/modules/profit-and-loss/profit-and-loss.api";
 
 /* The order side panel (backend AHM-213): GET /v1/stores/:storeId/orders/:orderId/detail returns the Shopify order plus every other section, each
    either { state: "AVAILABLE", data } or { state: "UNAVAILABLE", code, reason }. A missing number is never 0: it is Unknown with its reason.
@@ -42,7 +43,10 @@ export type OrderRegion = { status: string; method: string | null; countryCode: 
 export type OrderCustomer = { customerOrderIndex: number | null; daysToConversion: number | null; customerJourneyReady: boolean | null; kind: "NEW" | "RETURNING" | "UNKNOWN"; orderNumber: number | null; reason: string | null };
 export type OrderFlag = { code: string; severity: "INFO" | "WARNING"; message: string };
 
-export type OrderDetail = { order: ShopifyOrder; costs: Section<OrderCosts>; shipping: Section<OrderShipping>; paymentFees: Section<OrderPaymentFees>; courier: Section<OrderCourier>; customer: OrderCustomer; region: Section<OrderRegion>; flags: OrderFlag[] };
+/** The order's own row of the profit statement, so the two always agree. PENDING: with the courier, so it counts nowhere yet and the amounts are what it brings if it arrives. */
+export type OrderProfit = { currency: string; /** What the return cost: goods that cannot be sold again, the trip back. Not in the profit of the order. Null: not known yet. */ returnLoss: number | null; row: Omit<MonthOrder, "name" | "delivery"> & { delivery: OrderDelivery | "PENDING" } };
+
+export type OrderDetail = { order: ShopifyOrder; costs: Section<OrderCosts>; shipping: Section<OrderShipping>; paymentFees: Section<OrderPaymentFees>; profit: Section<OrderProfit>; courier: Section<OrderCourier>; customer: OrderCustomer; region: Section<OrderRegion>; flags: OrderFlag[] };
 
 export type ShipmentEvent = { id: string; occurredAt: string; status: string; rawType: string | null; rawState: number | string | null; source: string | null; evidence: unknown; recordedAt?: string };
 export type ShipmentLinkEvent = { id: string; orderId: string | null; action: "LINKED" | "UNLINKED"; method: "AUTO_EXACT" | "MANUAL"; actorUserId: string | null; reason: string | null; createdAt: string };
@@ -59,7 +63,8 @@ export type ShipmentDetail = {
 
 /** For a role that may not see money the server sends null in place of the cost, shipping and fee sections. Each becomes a section that is not available, with the reason. */
 const HIDDEN = { state: "UNAVAILABLE", code: "MONEY_RESTRICTED", reason: "Not available for your role" } as const;
-export const orderShape = (d: OrderDetail): OrderDetail => ({ ...d, costs: d.costs ?? HIDDEN, shipping: d.shipping ?? HIDDEN, paymentFees: d.paymentFees ?? HIDDEN });
+const NOT_SENT = { state: "UNAVAILABLE", code: "NOT_SENT", reason: "The profit of this order could not be read" } as const;
+export const orderShape = (d: OrderDetail): OrderDetail => ({ ...d, costs: d.costs ?? HIDDEN, shipping: d.shipping ?? HIDDEN, paymentFees: d.paymentFees ?? HIDDEN, profit: d.profit === undefined ? NOT_SENT : (d.profit ?? HIDDEN) });
 
 export const getOrderDetail = (storeId: string, orderId: string) => api<OrderDetail>(`/v1/stores/${storeId}/orders/${encodeURIComponent(orderId)}/detail`).then(orderShape);
 export const getShipmentDetail = (storeId: string, shipmentId: string) => api<ShipmentDetail>(`/v1/stores/${storeId}/shipments/${encodeURIComponent(shipmentId)}`);

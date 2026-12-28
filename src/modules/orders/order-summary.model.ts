@@ -1,37 +1,26 @@
-import type { OrderDetail } from "./order-detail.api";
-import { label, lineNet, num } from "./order-detail.model";
+import { amount, decimalsOf, ORDER_AMOUNT_LABEL } from "@/modules/profit-and-loss/profit-and-loss.model";
+import type { OrderDetail, OrderProfit } from "./order-detail.api";
+import { label } from "./order-detail.model";
 
-/* What an order came to, from the parts the panel already has. Pure functions. Contribution needs every part: a part that could not be read is
-   named and the contribution is Unknown, never a total with a part counted as 0. */
+/* What an order came to, and what happened to it. Pure functions. Every amount is the server's: nothing is added up here. */
 
-export type Part = { key: string; label: string; kind: "plus" | "minus"; amount: number | null; why?: string };
-export type Contribution = { parts: Part[]; contribution: number | null; missing: string[]; currency: string };
-
-const sum = (values: (number | null)[]): number | null => (values.some((v) => v === null) ? null : Math.round(values.reduce<number>((n, v) => n + (v ?? 0), 0) * 100) / 100);
-
-export function contributionOf(d: OrderDetail): Contribution {
-  const o = d.order;
-  const items = sum(o.lineItems.map(lineNet));
-  const refunds = o.refunds === null ? null : sum(o.refunds.flatMap((r) => r.lineItems.map((l) => num(l.subtotal))));
-  const shippingCharged = num(o.currentShippingAmount);
-  const costs = d.costs.state === "AVAILABLE" ? d.costs.data : null;
-  const cogs = costs ? (costs.totals.cogs.status === "KNOWN" ? costs.totals.cogs.total : null) : null;
-  const other = costs ? sum(Object.values(costs.totals.otherByCategory)) : null;
-  const shippingCost = d.shipping.state === "AVAILABLE" ? d.shipping.data.cost : null;
-  const fees = d.paymentFees.state === "AVAILABLE" ? d.paymentFees.data.total : null;
-  const why = (s: { state: string; reason?: string }, fallback: string) => (s.state === "UNAVAILABLE" ? (s.reason ?? fallback) : fallback);
-  const parts: Part[] = [
-    { key: "items", label: "Items after discounts", kind: "plus", amount: items, why: "What a line sold for after discounts could not be read" },
-    { key: "refunds", label: "Refunds", kind: "minus", amount: refunds, why: "Shopify gave no amount for a refund line" },
-    { key: "shipping-charged", label: "Shipping paid by the customer", kind: "plus", amount: shippingCharged, why: "Shopify gave no shipping amount" },
-    { key: "cogs", label: "Cost of goods", kind: "minus", amount: cogs, why: costs ? "Some units have no cost" : why(d.costs, "Costs could not be read") },
-    { key: "shipping-cost", label: "Shipping cost", kind: "minus", amount: shippingCost, why: d.shipping.state === "AVAILABLE" ? (d.shipping.data.reason ? label(d.shipping.data.reason) : "Not known yet") : why(d.shipping, "Shipping cost could not be read") },
-    { key: "fees", label: "Payment fees", kind: "minus", amount: fees, why: d.paymentFees.state === "AVAILABLE" ? "Some fees are Unknown" : why(d.paymentFees, "Fees could not be read") },
-    { key: "other", label: "Other costs", kind: "minus", amount: other, why: why(d.costs, "Costs could not be read") },
-  ];
-  const missing = parts.filter((p) => p.amount === null).map((p) => p.label);
-  const contribution = missing.length ? null : Math.round(parts.reduce((n, p) => n + (p.kind === "plus" ? 1 : -1) * (p.amount ?? 0), 0) * 100) / 100;
-  return { parts, contribution, missing, currency: o.currencyCode };
+/** The steps of the profit statement in its own order, with the way each one counts. "total" is a sum the server made. */
+const STEPS = [["grossSales", "plus"], ["discounts", "minus"], ["refunds", "minus"], ["taxInPrices", "minus"], ["netSales", "total"], ["productCosts", "minus"], ["shippingCharged", "plus"], ["shippingCost", "minus"], ["paymentFees", "minus"], ["otherOrderCosts", "minus"], ["profit", "total"]] as const;
+export type ProfitStep = { key: (typeof STEPS)[number][0]; kind: "plus" | "minus" | "total"; label: string; amount: number | null };
+/** Only the steps the server sent: VAT is one of them only for a store that counts sales without it. */
+export const profitSteps = (p: OrderProfit): ProfitStep[] =>
+  STEPS.flatMap(([key, kind]) => { const value = p.row.amounts[key]; return value === undefined ? [] : [{ key, kind, label: key === "profit" ? profitLabel(p) : ORDER_AMOUNT_LABEL[key], amount: value }]; });
+export const profitLabel = (p: OrderProfit) => (p.row.delivery === "PENDING" ? "Profit if it arrives" : ORDER_AMOUNT_LABEL.profit);
+/** All amounts of the order with the same decimals, so the steps visibly add up. */
+export const profitText = (p: OrderProfit) => { const decimals = decimalsOf([...Object.values(p.row.amounts), p.returnLoss]); return (n: number) => `${n < 0 ? "−" : ""}${p.currency} ${amount(Math.abs(n), decimals)}`; };
+/** What the delivery means for these amounts. `day` is the day the order counts on, as text. */
+export function deliveryNote(p: OrderProfit, day: string): string {
+  switch (p.row.delivery) {
+    case "PENDING": return "The courier still has this order, so it counts in no month yet. These amounts are what it brings if it arrives.";
+    case "NOT_DELIVERED": return `This order was not delivered, so there is no sale. Only what it cost counts, on ${day}.`;
+    case "DELIVERED": return `The courier delivered this order. It counts on ${day}.`;
+    default: return `No courier confirmed this delivery, so the sale is assumed. It counts on ${day}.`;
+  }
 }
 
 export type TimelineEvent = { at: string; label: string; source: "Shopify" | "Courier"; detail?: string };

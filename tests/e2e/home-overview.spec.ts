@@ -18,6 +18,16 @@ const open = async (page: Page, scenario: Mode, query = "days=30", answers: Reco
 };
 const card = (page: Page, label: string) => page.locator('[data-testid="home-kpis"], [data-testid="home-kpis-more"]').locator(".mx-metric", { has: page.locator(".mx-metric-label", { hasText: new RegExp(`^${label}$`) }) });
 
+const overviewDemo = courierDemo["/business-performance/overview"];
+
+test("money at risk from returns is Unknown with the reason when a parcel has no amount, never the known part", async ({ page }) => {
+  const { rtoExposure } = overviewDemo.kpiSeries;
+  await open(page, "bosta", "days=30", { "GET /v1/stores/store_test_1/business-performance/overview": { json: { ...overviewDemo, kpiSeries: { ...overviewDemo.kpiSeries, rtoExposure: { ...rtoExposure, state: "PARTIAL", total: null } } } } });
+  await page.getByRole("tab", { name: /^Money at risk from returns/ }).click();
+  await expect(page.getByTestId("hero-panel")).toContainText("so the total is not known");
+  await expect(page.getByTestId("hero-panel")).not.toContainText(/EGP \d/);
+});
+
 for (const scenario of ["no-courier", "bosta"] as const) {
   test(`the hero strip has five numbers and the chosen one shows its chart and how it is worked out (${scenario})`, async ({ page }) => {
     await open(page, scenario);
@@ -67,8 +77,7 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await page.getByRole("tab", { name: /^Money at risk from returns/ }).click();
     if (scenario === "bosta") {
       await expect(page.getByTestId("hero-panel")).toHaveAttribute("data-metric", "rto");
-      // A parcel in the demo store has no amount yet, so the total is Unknown with the reason, never a part of it.
-      await expect(page.getByTestId("hero-panel")).toContainText("so the total is not known");
+      await expect(page.getByTestId("hero-panel")).toContainText(`EGP ${Math.round(overviewDemo.kpiSeries.rtoExposure.total).toLocaleString("en-US")}`);
     }
     else await expect(page.getByTestId("home-hero").getByRole("tabpanel").getByRole("link", { name: "Connect a courier to see this" })).toBeVisible();
   });

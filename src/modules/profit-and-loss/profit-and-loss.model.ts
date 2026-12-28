@@ -84,6 +84,7 @@ export function noteTexts(l: Pick<PnlLine, "notes">, currency: string, near: str
     if (n.code === "RETURNS_NOT_CONFIRMED") return [n.amount == null ? "Some return costs are not confirmed yet, so they are not counted." : `${currency} ${amount(n.amount, decimalsOf([n.amount]))} of return costs is not confirmed yet, so it is not counted.`];
     if (n.code === "ADS_KNOWN_UP_TO" && n.date) return [`Ad spend known up to ${dayText(n.date, near)}.`];
     if (n.code === "RETURNS_BY_SETTING" && n.count) return [`${n.count.toLocaleString("en-US")} returned ${n.count === 1 ? "order counts" : "orders count"} as back in stock because of your setting, not because anyone checked.`];
+    if (n.code === "VAT_IN_SALES") return [`${n.amount == null ? "VAT" : `VAT of ${n.atLeast ? "at least " : ""}${currency} ${amount(n.amount, decimalsOf([n.amount]))}`} is still inside sales and profit${n.count ? `, on ${n.count.toLocaleString("en-US")} ${n.count === 1 ? "order" : "orders"}` : ""}, because your prices include it.`];
     if (n.code === "ADS_DISCONNECTED" && n.date) return [`This channel was disconnected. Spend after ${dayText(n.date, near)} is not counted.`];
     return [];
   });
