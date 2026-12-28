@@ -36,3 +36,10 @@ test('an Unknown total stays Unknown, never a smaller sum; an older server has n
   assert.equal(costBoardFromMetrics({ cogs: metric(1) }), undefined);
   assert.equal(costBoardFromMetrics(undefined), undefined);
 });
+
+test('VAT on ad bills is a part after ads, and is left out when it is 0', () => {
+  const parts = (adVat) => costBoardFromMetrics({ totalCosts: metric(350), adSpend: metric(300), adVat, shippingCost: metric(8) }).parts.map((p) => p.key);
+  assert.deepEqual(parts(metric(42)), ['adSpend', 'adVat', 'shippingCost']);
+  assert.deepEqual(parts(metric(null)), ['adSpend', 'adVat', 'shippingCost']);
+  assert.deepEqual(parts(metric(0)), ['adSpend', 'shippingCost']);
+});

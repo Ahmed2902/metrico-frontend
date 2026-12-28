@@ -51,7 +51,7 @@ export function MonthPaceCard({ storeId }: { storeId: string }) {
             <div className="mx-stack">
               <p className="mx-note" style={{ margin: 0 }}>Day {data.daysElapsed} of {data.daysInMonth}{data.weekdayAdjusted ? ", adjusted for the days of the week" : ""}. This is a projection, not a result.</p>
               <ul className="mx-plain mx-pace-grid" aria-label="Projected figures for the month">
-                {row("Sales", data.sales, "sales")}{row("Ad spend", data.adSpend, "adSpend")}{row("Profit after ads", data.contributionAfterAds, "contributionAfterAds")}{row("Net profit", data.netProfit, "netProfit")}
+                {row("Sales", data.sales, "sales")}{row("Ad spend", data.adSpend, "adSpend")}{data.adVat && data.adVat.actual !== 0 ? <li data-pace="adVat" className="mx-pace-tile"><span className="mx-pace-label">VAT on ad bills</span><strong className="mx-pace-value">{data.adVat.actual === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(data.adVat.actual)} <span className="mx-note">so far</span></strong><span className="mx-note">A cost, because you do not get VAT back</span></li> : null}{row("Profit after ads", data.contributionAfterAds, "contributionAfterAds")}{row("Net profit", data.netProfit, "netProfit")}
               </ul>
               {data.adSpendKnownThrough ? <p className="mx-note" style={{ margin: 0 }} data-testid="pace-ad-spend">Ad spend known up to {dayText(data.adSpendKnownThrough, data.month)}. The days after it are counted at each channel&apos;s usual daily spend.</p> : null}
               {data.target ? (

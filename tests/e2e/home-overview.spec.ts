@@ -46,7 +46,9 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(split.getByRole("heading", { name: "Where each EGP 100 of sales goes" })).toBeVisible();
     await expect(split).toContainText(/EGP \d+(\.\d)? kept/);
     const rows = split.getByTestId("hero-breakdown").locator("li");
-    await expect(rows).toHaveCount(11);
+    // The demo store without a courier does not get VAT back, so the VAT on its ad bills is a line of its own.
+    await expect(rows).toHaveCount(scenario === "no-courier" ? 12 : 11);
+    await expect(rows.filter({ hasText: "VAT on ad bills" })).toHaveCount(scenario === "no-courier" ? 1 : 0);
     await expect(rows).toContainText(["Net sales", "Shipping charged", "Cost of goods", "Shipping", "Payment fees", "Return losses", "Other costs", "Ad spend", "Fixed costs", "One-off expenses", "Net profit"]);
     const parts = await rows.evaluateAll((els) => els.map((el) => ({ sign: el.getAttribute("data-sign"), value: Number(el.getAttribute("data-value")) })));
     const sum = parts.slice(0, -1).reduce((s, p) => s + (p.sign === "+" ? p.value : -p.value), 0);

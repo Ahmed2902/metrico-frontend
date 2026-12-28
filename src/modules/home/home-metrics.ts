@@ -4,14 +4,14 @@ import type { HomeMetrics } from "@/modules/demo-data/types";
 /* Home reads its numbers from the shared metric shape. Real data merges the Money `metrics` with the Home overview `metrics`; nothing is calculated here.
    A key the server does not send is simply absent (a courier number without a courier, or an older server). */
 
-const KEYS = ["netRevenue", "grossSales", "discounts", "refunds", "taxInPrices", "shippingCharged", "returnLoss", "otherCosts", "fixedCosts", "oneOffExpenses", "cogs", "shippingCost", "paymentFees", "adSpend", "contributionAfterAds", "netProfit", "profitPerOrder", "roasOnDelivered", "orders", "aov", "blendedRoas", "codCollected", "deliveredShare", "courierFees"] as const;
+const KEYS = ["netRevenue", "grossSales", "discounts", "refunds", "taxInPrices", "shippingCharged", "returnLoss", "otherCosts", "fixedCosts", "oneOffExpenses", "cogs", "shippingCost", "paymentFees", "adSpend", "adVat", "contributionAfterAds", "netProfit", "profitPerOrder", "roasOnDelivered", "orders", "aov", "blendedRoas", "codCollected", "deliveredShare", "courierFees"] as const;
 
 /** Money `metrics` first, then the overview's for the keys Money does not have (orders, AOV, blended ROAS). The overview names net revenue `revenue`. */
 export function homeMetricsFromApi(money: Record<string, Metric> | undefined, overview: Record<string, Metric> | undefined): HomeMetrics | undefined {
   if (!money && !overview) return undefined;
   const merged: Record<string, Metric | undefined> = { ...overview, ...(overview?.revenue ? { netRevenue: overview.revenue } : {}), ...money };
   const out: HomeMetrics = {};
-  for (const key of KEYS) if (merged[key]) out[key] = merged[key];
+  for (const key of KEYS) if (merged[key] && !(key === "adVat" && merged[key]!.value === 0)) out[key] = merged[key];
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -26,9 +26,9 @@ export type BreakdownRow = { key: string; label: string; /** "+" adds to the tot
 /** The parts of a hero number, in order, each straight from its own metric. Nothing here is worked out: the total row is the API's own number for the same period. */
 export function heroBreakdown(hero: "netProfit" | "profit" | "roas" | "profitPerOrder", m: import("@/modules/demo-data/types").HomeMetrics): BreakdownRow[] {
   const row = (key: keyof import("@/modules/demo-data/types").HomeMetrics, label: string, sign: BreakdownRow["sign"]): BreakdownRow[] => (m[key] ? [{ key, label, sign, metric: m[key] as Metric }] : []);
-  // Net profit, from the server's own keys. They add up to net profit (backend test): net sales + shipping charged − cost of goods − shipping − payment fees − return losses − other costs − ad spend − fixed costs − one-off expenses.
-  if (hero === "netProfit") return [...row("netRevenue", "Net sales", "+"), ...row("shippingCharged", "Shipping charged", "+"), ...row("cogs", "Cost of goods", "−"), ...row("shippingCost", "Shipping", "−"), ...row("paymentFees", "Payment fees", "−"), ...row("returnLoss", "Return losses", "−"), ...row("otherCosts", "Other costs", "−"), ...row("adSpend", "Ad spend", "−"), ...row("fixedCosts", "Fixed costs", "−"), ...row("oneOffExpenses", "One-off expenses", "−"), ...row("netProfit", "Net profit", "=")];
-  if (hero === "profit") return [...row("netRevenue", "Net sales", "+"), ...row("cogs", "Cost of goods", "−"), ...row("adSpend", "Ad spend", "−"), ...row("shippingCost", "Shipping", "−"), ...row("paymentFees", "Payment fees", "−"), ...row("returnLoss", "Return losses", "−"), ...row("contributionAfterAds", "Profit after ads", "=")];
+  // Net profit, from the server's own keys. They add up to net profit (backend test): net sales + shipping charged − cost of goods − shipping − payment fees − return losses − other costs − ad spend − VAT on ad bills − fixed costs − one-off expenses.
+  if (hero === "netProfit") return [...row("netRevenue", "Net sales", "+"), ...row("shippingCharged", "Shipping charged", "+"), ...row("cogs", "Cost of goods", "−"), ...row("shippingCost", "Shipping", "−"), ...row("paymentFees", "Payment fees", "−"), ...row("returnLoss", "Return losses", "−"), ...row("otherCosts", "Other costs", "−"), ...row("adSpend", "Ad spend", "−"), ...row("adVat", "VAT on ad bills", "−"), ...row("fixedCosts", "Fixed costs", "−"), ...row("oneOffExpenses", "One-off expenses", "−"), ...row("netProfit", "Net profit", "=")];
+  if (hero === "profit") return [...row("netRevenue", "Net sales", "+"), ...row("cogs", "Cost of goods", "−"), ...row("adSpend", "Ad spend", "−"), ...row("adVat", "VAT on ad bills", "−"), ...row("shippingCost", "Shipping", "−"), ...row("paymentFees", "Payment fees", "−"), ...row("returnLoss", "Return losses", "−"), ...row("contributionAfterAds", "Profit after ads", "=")];
   // A ratio is not a sum: its inputs are listed without signs.
   if (hero === "roas") return [...row("netRevenue", "Net sales", ""), ...row("adSpend", "Ad spend", "")];
   return [...row("netProfit", "Net profit", ""), ...row("orders", "Orders", "")];

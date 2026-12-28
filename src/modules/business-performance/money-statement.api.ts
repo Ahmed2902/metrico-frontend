@@ -26,6 +26,7 @@ export type MoneyStatement = {
   shippingProfitLoss: MoneyLine;
   contributionBeforeAds: MoneyLine;
   adSpend: MoneyLine & { byChannel: Record<AdProviderKey, MoneyLine & { connection?: ChannelConnection }> };
+  /** VAT on ad bills, on top of the spend. Only for a store that does not get VAT back and said the rate. */ adVat?: MoneyLine;
   contributionAfterAds: MoneyLine;
   fixedCosts: MoneyLine;
   oneOffExpenses: MoneyLine;

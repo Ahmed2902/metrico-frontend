@@ -113,6 +113,13 @@ test('Home metrics: net profit is broken down in order with its signs, and a cos
   assert.deepEqual(heroBreakdown('roas', m).map((r) => r.sign), ['', '']);
 });
 
+test('Home metrics: VAT on ad bills stands after ad spend, and a known 0 is left out', () => {
+  const metric = (value) => ({ ...unavailableMetric(), value, state: 'MEASURED' });
+  const of = (adVat) => heroBreakdown('netProfit', homeMetricsFromApi({ netRevenue: metric(1000), adSpend: metric(100), adVat: metric(adVat), netProfit: metric(886) }, undefined)).map((r) => r.label);
+  assert.deepEqual(of(14), ['Net sales', 'Ad spend', 'VAT on ad bills', 'Net profit']);
+  assert.deepEqual(of(0), ['Net sales', 'Ad spend', 'Net profit']);
+});
+
 test('Home metrics: gross to net carries signs only when the lines add up', () => {
   const metric = (value) => ({ ...unavailableMetric(), value, state: 'MEASURED' });
   const m = { grossSales: metric(1200), discounts: metric(100), refunds: metric(50), taxInPrices: metric(50), netRevenue: metric(1000) };

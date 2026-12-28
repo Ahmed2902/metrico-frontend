@@ -230,3 +230,4 @@ html body .stride-workspace .mx-ad-detail > .status-badge { justify-self: start;
 @media (min-width: 861px) { html body .stride-workspace .mx-ad-detail .ad-detail-layout { grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr); align-items: start; } }
 @media (max-width: 860px) { html body .stride-workspace .mx-ad-detail .ad-detail-layout { grid-template-columns: minmax(0, 1fr); } html body .stride-workspace .mx-ad-detail .report-facts { display: grid; grid-template-columns: minmax(0, 1fr); } }
 html body .stride-workspace .mx-ad-detail .report-facts dd { overflow-wrap: normal; white-space: nowrap; }
+html body .mx-demo-wait { margin: 0 0 var(--mx-space-3); padding: 12px 16px; border-radius: 12px; background: var(--mx-warning-bg); color: var(--mx-warning); font: 500 var(--mx-text-sm)/1.5 var(--mx-font); }

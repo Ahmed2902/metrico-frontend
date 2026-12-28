@@ -8,11 +8,11 @@ const scope = "/v1/stores/store_test_1";
 const costs = `${scope}/costs`;
 const BATCH = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
-type Row = { variantId: string; productId: string; productTitle: string; variantTitle: string | null; sku: string | null; price: number | null; unitCost: number | null; hasCost: boolean; source: "SHOPIFY" | "MANUAL" | null; setAsPercentOfPrice: number | null };
+type Row = { variantId: string; productId: string; productTitle: string; variantTitle: string | null; sku: string | null; price: number | null; unitCost: number | null; costInProfit?: number | null; hasCost: boolean; source: "SHOPIFY" | "MANUAL" | null; setAsPercentOfPrice: number | null };
 const row = (i: number, over: Partial<Row> = {}): Row => ({ variantId: `v${i}`, productId: `p${i}`, productTitle: `Product ${i}`, variantTitle: i % 2 ? "Default Title" : "Large", sku: `SKU-${i}`, price: 100 + i, unitCost: 40, hasCost: true, source: "SHOPIFY", setAsPercentOfPrice: null, ...over });
 
-function api(opts: { role?: string; failBulk?: boolean } = {}) {
-  const rows: Row[] = [row(1), row(2, { unitCost: null, hasCost: false, source: null }), row(3, { unitCost: null, hasCost: false, source: null }), row(4, { price: null, unitCost: null, hasCost: false, source: null }), row(5)];
+function api(opts: { role?: string; failBulk?: boolean; rows?: Row[] } = {}) {
+  const rows: Row[] = opts.rows ?? [row(1), row(2, { unitCost: null, hasCost: false, source: null }), row(3, { unitCost: null, hasCost: false, source: null }), row(4, { price: null, unitCost: null, hasCost: false, source: null }), row(5)];
   const calls: { method: string; path: string; search: string; body: unknown }[] = [];
   const rec = (r: Request) => { const u = new URL(r.url()); calls.push({ method: r.method(), path: u.pathname, search: u.search, body: r.postData() ? r.postDataJSON() : undefined }); };
   const routes: Record<string, (r: Request) => { status?: number; json: unknown }> = {
@@ -50,6 +50,14 @@ async function open(page: Page, a = api()) {
   await expect(page.getByTestId("variant-costs")).toBeVisible();
   return a;
 }
+
+test("a cost that counts as another figure in profit says so; one that does not, says nothing", async ({ page }) => {
+  await open(page, api({ rows: [row(1, { unitCost: 114, costInProfit: 100 }), row(2, { unitCost: 40, costInProfit: 40 }), row(3, { unitCost: null, costInProfit: null, hasCost: false })] }));
+  const lines = page.getByTestId("cost-in-profit");
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toHaveText("USD 100 in profit, by your VAT answers");
+  await expect(page.getByRole("row", { name: /Product 1/ })).toContainText("USD 114");
+});
 
 test("coverage bar, Show missing, and a missing cost reads Not set, never 0", async ({ page }) => {
   await open(page);

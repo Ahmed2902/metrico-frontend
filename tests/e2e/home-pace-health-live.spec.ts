@@ -42,6 +42,17 @@ test("month pace says projected, shows Unknown for a figure it cannot project, a
   await expect(card.getByTestId("pace-target")).toContainText("Behind your target of USD 40,000, USD 5,000 short");
 });
 
+test("VAT on ad bills stands beside ad spend when it is a cost, and is left out when it is 0 or does not apply", async ({ page }) => {
+  await open(page, pace({ adVat: { actual: 420 } }), health());
+  await expect(page.getByTestId("month-pace").locator("li[data-pace='adVat']")).toContainText("USD 420 so far");
+  for (const over of [{ adVat: { actual: 0 } }, {}]) {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await open(page, pace(over), health());
+    await expect(page.getByTestId("month-pace").locator("li[data-pace='adSpend']")).toBeVisible();
+    await expect(page.getByTestId("month-pace").locator("li[data-pace='adVat']")).toHaveCount(0);
+  }
+});
+
 test("with no target only the projection shows; too early says why", async ({ page }) => {
   await open(page, pace({ target: null }), health());
   await expect(page.getByTestId("pace-no-target")).toContainText("only the projection is shown");

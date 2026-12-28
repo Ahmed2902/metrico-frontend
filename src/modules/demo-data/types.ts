@@ -47,7 +47,7 @@ export type Finding = {
 };
 
 /** The Home numbers in the shared metric shape. Keys the screen does not get (no courier, an older server) are simply absent. */
-export type HomeMetrics = Partial<Record<"netRevenue" | "grossSales" | "discounts" | "refunds" | "taxInPrices" | "shippingCharged" | "returnLoss" | "otherCosts" | "fixedCosts" | "oneOffExpenses" | "cogs" | "shippingCost" | "paymentFees" | "adSpend" | "contributionAfterAds" | "netProfit" | "profitPerOrder" | "roasOnDelivered" | "orders" | "aov" | "blendedRoas" | "codCollected" | "rtoExposure" | "deliveredShare" | "courierFees", import("@/shared/design-system/kit").Metric>>;
+export type HomeMetrics = Partial<Record<"netRevenue" | "grossSales" | "discounts" | "refunds" | "taxInPrices" | "shippingCharged" | "returnLoss" | "otherCosts" | "fixedCosts" | "oneOffExpenses" | "cogs" | "shippingCost" | "paymentFees" | "adSpend" | "adVat" | "contributionAfterAds" | "netProfit" | "profitPerOrder" | "roasOnDelivered" | "orders" | "aov" | "blendedRoas" | "codCollected" | "rtoExposure" | "deliveredShare" | "courierFees", import("@/shared/design-system/kit").Metric>>;
 /** Sales by channel for the Home donut: orders per source from the first-party attribution, with the orders that have no touch kept apart as Not attributed. */
 export type HomeChannels = { items: { key: string; label: string; orders: number; share: number | null }[]; notAttributed: number };
 /** Why net profit moved, with the dates it was compared with. */
@@ -188,7 +188,7 @@ export type MoneyRow = {
   gross: number; discounts: number; refunds: number; net: number;
   /** Only for a store that counts sales without VAT. */
   vat?: number;
-  cogs: number; adSpend: number; shipping: number; paymentFees: number; fixed: number; other: number;
+  cogs: number; adSpend: number; /** Only for a store whose VAT on ad bills is a cost. */ adVat?: number; shipping: number; paymentFees: number; fixed: number; other: number; oneOff: number;
   profit: number;
   /** Every cost of the period, read the same way as the Total costs card. Null when any of them is not fully known. */
   costs?: number | null;
