@@ -43,7 +43,7 @@ export function RoasDriversView({ result, currency }: { result: RoasDrivers; cur
           <li key={d.key} data-driver={d.key} data-share={d.sharePercent} data-biggest={d.key === result.biggest || undefined}>
             <span className="mx-driverbars-top"><span>{LABEL[d.key]}</span><strong>{share(d.sharePercent)}</strong></span>
             <span className="mx-driverbars-track" aria-hidden="true">
-              <span className="mx-driverbars-bar" data-sign={d.sharePercent >= 0 ? "up" : "down"} style={{ inlineSize: `${Math.max(2, (Math.abs(d.sharePercent) / top) * 50)}%` }} />
+              <span className="mx-driverbars-bar" data-sign={d.sharePercent >= 0 ? "up" : "down"} data-helped={(d.sharePercent >= 0) === (result.roasChange >= 0)} style={{ inlineSize: `${Math.max(2, (Math.abs(d.sharePercent) / top) * 50)}%` }} />
             </span>
             <span className="mx-note">{valueText(d, d.previous, currency)} → {valueText(d, d.current, currency)}{d.key === "cpm" ? " (a higher CPM counts against ROAS)" : ""}</span>
           </li>

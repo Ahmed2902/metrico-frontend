@@ -4,6 +4,7 @@ import { channel, overview, scope, spend } from "./helpers/ads-live-fixture";
 import { financeBody } from "./helpers/finance-live-fixture";
 import { ads, channel as homeChannel, creative, creatives, delivery, feed, finding } from "./helpers/home-live-fixture";
 import { goLive } from "./helpers/live";
+import { openAdsMore } from "./helpers/ads-more";
 
 /* Up to which day ad spend is known (backend docs/MONEY_IN_OUT.md): beside net profit, on the chart, on the month's pace and on Ads. */
 const note = (code: string, provider: string, date: string, message: string, severity = "WARNING") => ({ code, provider, date, message, severity });
@@ -19,6 +20,8 @@ async function money(page: Page, quality: Quality, adChannels: unknown[] | null 
 }
 const profit = (page: Page) => page.getByTestId("money-kpis").locator(".mx-metric").filter({ hasText: /^Net profit/ });
 const noSideScroll = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+test.beforeEach(({ page }) => openAdsMore(page));
 
 test("late ad days: net profit says up to which day, and the chart and table mark the period", async ({ page }) => {
   await money(page, LATE);
@@ -86,5 +89,6 @@ test("Ads keeps a removed channel that spent in the period, with its note, so th
   await goLive(page);
   const table = page.getByRole("table", { name: "Data quality by platform" });
   await expect(table.locator("tbody tr")).toHaveCount(2);
-  await expect(table).toContainText("up to Nov 20. Spend after that is not counted.");
+  await expect(table.getByTestId("freshness-TIKTOK")).toContainText("no longer connected");
+  await expect(page.getByRole("table", { name: "What each platform cannot report" })).toContainText("up to Nov 20. Spend after that is not counted.");
 });

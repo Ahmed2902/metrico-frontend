@@ -19,9 +19,8 @@ const cell = (m: Metric, f: (n: number) => string) => (isUnknown(m) ? <span clas
 
 /* Ads, top: ad spend and the platform's ROAS in one chart with the platform switch, beside spend by channel; driver tiles; the campaigns table; then what moved ROAS, the by-platform table and the drill-downs.
    The whole screen reads one view per platform tab. Platform-reported numbers stay apart from Shopify numbers. */
-export function AdsPerformance({ board, moved, channels, manager, fatigueLabel = "Ads above the fatigue line" }: {
+export function AdsPerformance({ board, channels, manager, fatigueLabel = "Ads above the fatigue line" }: {
   /** Real data has a view only for the platforms that are connected, and a tab only for those. */ board: Partial<AdsBoard> & Pick<AdsBoard, "all">;
-  /** Real data: what moved ROAS for the chosen platform, beside the ROAS. */ moved?: (platform: AdsPlatformKey) => ReactNode;
   /** Spend by channel, drawn beside the chart. */ channels?: ReactNode;
   /** The campaigns and ads table, drawn under the driver tiles. */ manager?: ReactNode;
   fatigueLabel?: string;
@@ -29,7 +28,6 @@ export function AdsPerformance({ board, moved, channels, manager, fatigueLabel =
   const platforms = PLATFORMS.filter((p) => board[p.id]);
   const [platform, setPlatform] = useUrlChoice("platform", platforms.map((p) => p.id), "all");
   const v = board[platform as AdsPlatformKey] ?? board.all;
-  const beside = moved?.(platform as AdsPlatformKey) ?? null;
   const roasNow = isUnknown(v.roas) ? "Unknown" : x2(v.roas.value as number);
   return (
     <div className="mx-stack" data-testid="ads-performance">
@@ -77,7 +75,7 @@ export function AdsPerformance({ board, moved, channels, manager, fatigueLabel =
             {v.drivers.map((d) => <li key={d.key}>{d.label}: {isUnknown(d.contribution) ? "Unknown" : `${d.contribution.value}`}</li>)}
           </ul>
         </Card>
-      ) : beside}
+      ) : null}
 
       <Card title="By platform" padded={false} money>
         <DataTable

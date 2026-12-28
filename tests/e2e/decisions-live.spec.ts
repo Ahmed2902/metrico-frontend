@@ -3,6 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 import { testStore } from "./helpers/mock-api";
 import { ads, channel, creative, creatives, delivery, feed, finding, money } from "./helpers/home-live-fixture";
+import { openAdsMore } from "./helpers/ads-more";
 
 /* Decisions on real data: the Advisor and Home show what to do, how much money is at stake (or that it cannot be priced) and what it rests on;
    the ad lists show Metrico's own ROAS beside the platform's and whether it clears break-even. */
@@ -40,6 +41,8 @@ const advisorRoutes = (items: Record<string, unknown>[]) => ({
   [`GET ${scope}/findings`]: { json: feed(items) },
   ...Object.fromEntries(items.map((f) => [`GET ${scope}/findings/${f.id as string}`, { json: detail(f) }])),
 });
+
+test.beforeEach(({ page }) => openAdsMore(page));
 
 test("Advisor rows say what to do; an amount nobody can price reads 'Can't price this yet', never 0", async ({ page }) => {
   await open(page, "/app/advisor", advisorRoutes([f1, f2, f3]));

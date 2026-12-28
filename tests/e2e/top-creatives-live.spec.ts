@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { board, overview, scope } from "./helpers/ads-live-fixture";
 import { goLive } from "./helpers/live";
+import { openAdsMore } from "./helpers/ads-more";
 
 const fatigueOf = (state: string, reason: string | null = null, changes: Record<string, number | null> = {}) => ({ state, reason, changes: { frequency: null, ctr: null, cpa: null, roas: null, ...changes }, magnitude: 0.3 });
 const item = (rank: number, over: Record<string, unknown> = {}) => ({
@@ -37,6 +38,8 @@ async function openCreatives(page: Page, answer: (url: URL) => { status?: number
   await goLive(page);
   await expect(page.getByTestId("top-creatives-live")).toBeVisible();
 }
+
+test.beforeEach(({ page }) => openAdsMore(page));
 
 test("top creatives show the basis on every ad, a fatigue tag only for symptoms, and placeholders for missing pictures", async ({ page }) => {
   const urls: string[] = [];
@@ -87,6 +90,9 @@ test("the detail shows Unknown frequency, the fatigue reason, the copy, and what
 test("week and channel go to the server", async ({ page }) => {
   const urls: string[] = [];
   await openCreatives(page, () => ({ json: response() }), urls);
+  // The overview shows the four best of last week. The choice of week and channel is with the full list, under Creatives.
+  await expect(page.getByLabel("Creatives week")).toHaveCount(0);
+  await page.getByRole("button", { name: "See all creatives" }).click();
   await page.getByLabel("Creatives week").selectOption("1");
   await expect.poll(() => urls.some((u) => u.includes("weeksAgo=1"))).toBe(true);
   await page.getByLabel("Creatives channel").selectOption("TIKTOK");
@@ -122,10 +128,13 @@ test("a failed load shows the server's message with a retry, never demo creative
   await expect(page.getByTestId("creatives-list")).toBeVisible();
 });
 
-test("the demo Ads creatives are unchanged without the live switch", async ({ page }) => {
+test("the demo's creatives are the demo store's, and the store's own are never asked for", async ({ page }) => {
+  const live: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("/creatives/top") && r.headers()["x-metrico-data-mode"] !== "demo") live.push(r.url()); });
   await setupApproved(page, {});
   await page.goto("/app/ads?tab=creatives");
   await expect(page.getByTestId("ads-screen")).toBeVisible();
   await expect(page.getByTestId("preview-data-badge").first()).toBeVisible();
-  await expect(page.getByTestId("top-creatives-live")).toHaveCount(0);
+  await expect(page.getByTestId("creatives-list")).toBeVisible();
+  expect(live).toEqual([]);
 });

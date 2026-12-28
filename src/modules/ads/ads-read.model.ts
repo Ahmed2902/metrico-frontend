@@ -29,12 +29,12 @@ export const FX_LABEL = {
 export const spendSegments = (channels: AdsChannel[]) => channels.filter((c) => c.spend.state === "KNOWN" && c.spend.amount !== null && c.spend.amount > 0);
 
 /** What a region's delivery cell says. Rates only with enough finished shipments; below that, counts only. */
-export function describeDelivery(region: Pick<AdsRegion, "delivery">): { kind: "needs-courier" | "rates" | "counts"; text: string } {
+export function describeDelivery(region: Pick<AdsRegion, "delivery">): { kind: "needs-courier" | "counts"; text: string } | { kind: "rates"; text: string; failed: string; finished: number } {
   const d = region.delivery;
   if (d.state === "NEEDS_COURIER") return { kind: "needs-courier", text: d.message };
   const counts = `${d.delivered} delivered · ${d.returned} returned · ${d.failed} failed (${d.finished} finished of ${d.shipments} shipments)`;
   if (d.lowSample || d.deliveryRate === null) return { kind: "counts", text: `${counts}. Too few finished shipments for a rate.` };
-  return { kind: "rates", text: `${percent(d.deliveryRate)} delivered · ${d.returnRate === null ? "Unknown" : percent(d.returnRate)} returned · ${d.failedRate === null ? "Unknown" : percent(d.failedRate)} failed (${d.finished} finished)` };
+  return { kind: "rates", text: `${percent(d.deliveryRate)} delivered · ${d.returnRate === null ? "Unknown" : percent(d.returnRate)} returned · ${d.failedRate === null ? "Unknown" : percent(d.failedRate)} failed (${d.finished} finished)`, failed: d.failedRate === null ? "Unknown" : percent(d.failedRate), finished: d.finished };
 }
 
 /** What kind of group an entity is, in a merchant's words. Asset groups (Performance Max) have no ads of their own. */

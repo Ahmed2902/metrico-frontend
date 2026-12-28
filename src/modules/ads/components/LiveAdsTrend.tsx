@@ -1,5 +1,6 @@
 "use client";
 
+import { humanize } from "../ads-detail.model";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChannelChip, DataTable, EmptyState, type Column, LoadingState } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -106,7 +107,7 @@ export function LiveAdsTrend({ storeId, timeZone, currency }: { storeId: string;
             <p className="mx-note" style={{ margin: 0 }}>{ch.daysWithData} of {ch.days.length} days have data.{ch.daysInOtherCurrency > 0 ? ` ${ch.daysInOtherCurrency} days are in another currency and are left out, not converted.` : ""}</p>
             <AdPerformanceChart storeId={storeId} scope={{ provider: ch.provider }} title={`${ch.displayLabel} by day`} testid={`chart-${ch.provider}`} />
             <DayBars ch={ch} metric={metric} timeZone={timeZone} currency={cur} />
-            {ch.gaps.length ? <ul className="mx-plain" aria-label={`Not available from ${ch.displayLabel}`}>{ch.gaps.map((g) => <li key={g.metric} className="mx-note"><strong>{g.metric}:</strong> {g.reason}</li>)}</ul> : null}
+            {ch.gaps.length ? <ul className="mx-plain" aria-label={`Not available from ${ch.displayLabel}`}>{ch.gaps.map((g) => <li key={g.metric} className="mx-note"><strong>{humanize(g.metric)}:</strong> {g.reason}</li>)}</ul> : null}
             <details>
               <summary>Every day</summary>
               <DataTable caption={`${ch.displayLabel} by day`} rows={ch.days} rowKey={(d) => d.date} columns={dayCols} />

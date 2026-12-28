@@ -3,6 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 import { testStore } from "./helpers/mock-api";
 import { ads, channel, creative, creatives, delivery, feed, finding, money } from "./helpers/home-live-fixture";
+import { openAdsMore } from "./helpers/ads-more";
 
 /* AHM-291 Brain coverage on Home and AHM-305 competitor fields + Meta Ad Library link. */
 const scope = "/v1/stores/store_test_1";
@@ -31,6 +32,8 @@ async function open(page: Page, path: string, extra: Record<string, unknown> = {
   await page.goto(path);
   await goLive(page);
 }
+
+test.beforeEach(({ page }) => openAdsMore(page));
 
 test("Home shows the coverage summary and links each question to its Brain section", async ({ page }) => {
   await open(page, "/app");
