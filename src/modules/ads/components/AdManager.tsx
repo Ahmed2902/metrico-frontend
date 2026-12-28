@@ -108,7 +108,6 @@ export function AdManagerView({ currency, state, onChange, rows, total, counts, 
             <Chip active={spending === "none"} onClick={() => onChange({ spending: "none", page: 0 })} n={counts.spend.none}>No spend</Chip>
           </span>
         </div>
-        {note}
         <AdDetailDrawer row={openAd} currency={currency} onClose={() => setOpenAd(null)} extra={extra} />
         {error ? <EmptyState title={`Could not load the ${label}`} description={error} action={onRetry ? <Button onClick={onRetry}>Try again</Button> : undefined} />
           : loading && rows.length === 0 ? <p className="mx-note" role="status">Loading…</p>
@@ -128,6 +127,7 @@ export function AdManagerView({ currency, state, onChange, rows, total, counts, 
             </div>
           </>
         )}
+        {note ? <details className="mx-adm-about"><summary>About these numbers</summary>{note}</details> : null}
       </div>
     </Card>
   );

@@ -1,5 +1,6 @@
 import { onlyAsks } from "./demo-guard";
 import { demoScenario, isDemoSource, requestDataMode } from "@/modules/demo/demo-mode";
+import { watchDemoRead } from "@/modules/demo/demo-wait";
 import { stripBetaLabels } from "./provider-label";
 import { getAccessToken } from "@/modules/auth/auth.store";
 import {
@@ -115,7 +116,7 @@ export function api<T>(path: string, init: RequestInit = {}, options: ApiOptions
   const existing = inFlightGets.get(key) as Promise<T> | undefined;
   if (existing) return existing;
 
-  const pending = request().finally(() => {
+  const pending = (mode === "demo" ? watchDemoRead(request()) : request()).finally(() => {
     if (inFlightGets.get(key) === pending) inFlightGets.delete(key);
   });
   inFlightGets.set(key, pending);

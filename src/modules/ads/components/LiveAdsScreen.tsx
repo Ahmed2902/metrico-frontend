@@ -17,6 +17,8 @@ import { LiveAdsOverview } from "./LiveAdsOverview";
 import { LiveAdsTrend } from "./LiveAdsTrend";
 import { LiveCreativeAnalysis } from "./LiveCreativeAnalysis";
 import { ProOnly } from "@/modules/billing/components/ProOnly";
+import { CollapsibleSection } from "@/shared/design-system/kit";
+import { LiveTopCreatives } from "./LiveTopCreatives";
 import { LiveCreativeReads } from "./LiveCreativeReads";
 
 const TABS = ["overview", "creatives", "regions"] as const;
@@ -42,8 +44,8 @@ export function LiveAdsScreen({ storeId, currency }: { storeId: string; currency
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: "overview", label: "Overview", content: <div className="mx-stack"><LiveAdsOverview storeId={storeId} timeZone={timeZone} manager={<LiveAdManager key={storeId} storeId={storeId} currency={currency} />} /><LiveAdsTrend storeId={storeId} timeZone={timeZone} currency={currency} /><section aria-label="All campaigns by day" data-testid="all-campaigns-chart"><Card title="All campaigns by day"><AdPerformanceChart storeId={storeId} scope={{ provider: "ALL" }} title="All campaigns by day" testid="chart-all" /></Card></section><CampaignExplorer storeId={storeId} currency={currency} /></div> },
-          { id: "creatives", label: "Creatives", content: <ProOnly what="Ads and creatives"><div className="mx-stack"><LiveCreativesBoard key={storeId} storeId={storeId} currency={currency} /><LiveCreativeReads storeId={storeId} currency={currency} /><LiveCreativeAnalysis storeId={storeId} currency={currency} /><OpenableAdsList storeId={storeId} kind="groups" currency={currency} /><OpenableAdsList storeId={storeId} kind="ads" currency={currency} /></div></ProOnly> },
+          { id: "overview", label: "Overview", content: <div className="mx-stack"><LiveAdsOverview storeId={storeId} timeZone={timeZone} manager={<LiveAdManager key={storeId} storeId={storeId} currency={currency} />} onCreatives={() => setTab("creatives")} more={<><LiveAdsTrend storeId={storeId} timeZone={timeZone} currency={currency} /><section aria-label="All campaigns by day" data-testid="all-campaigns-chart"><Card title="All campaigns by day"><AdPerformanceChart storeId={storeId} scope={{ provider: "ALL" }} title="All campaigns by day" testid="chart-all" /></Card></section><CampaignExplorer storeId={storeId} currency={currency} /></>} /></div> },
+          { id: "creatives", label: "Creatives", content: <ProOnly what="Ads and creatives"><div className="mx-stack"><LiveCreativesBoard key={storeId} storeId={storeId} currency={currency} /><CollapsibleSection id="ads-creatives-more" index={9} title="More about your creatives" defaultOpen={false} lazy><div className="mx-stack" data-testid="creatives-more"><LiveTopCreatives storeId={storeId} currency={currency} timeZone={timeZone} full /><LiveCreativeReads storeId={storeId} currency={currency} /><LiveCreativeAnalysis storeId={storeId} currency={currency} /><OpenableAdsList storeId={storeId} kind="groups" currency={currency} /><OpenableAdsList storeId={storeId} kind="ads" currency={currency} /></div></CollapsibleSection></div></ProOnly> },
           { id: "regions", label: "Regions", content: <LiveAdsRegions storeId={storeId} /> },
         ]}
       /></EmbedPage>

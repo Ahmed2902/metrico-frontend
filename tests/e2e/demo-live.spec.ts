@@ -19,6 +19,17 @@ function watch(page: Page) {
   return { leaks, writes };
 }
 
+test("while the server is still building the demo store the page says so, and stops when it has answered", async ({ page }) => {
+  let answer = () => {};
+  const built = new Promise<void>((done) => { answer = done; });
+  await setupApproved(page, cashOn);
+  await page.route("**/business-performance/money?*", async (route) => { await built; await route.fallback(); });
+  await page.goto("/app/finance?tab=money");
+  await expect(page.getByTestId("demo-wait")).toHaveText("Preparing the demo store. The first time can take up to a minute.", { timeout: 15_000 });
+  answer();
+  await expect(page.getByTestId("demo-wait")).toHaveText("");
+});
+
 for (const scenario of ["no-courier", "bosta"] as const) {
   test(`every page on the ${scenario} demo store asks only the demo store, loads, and writes nothing`, async ({ page }) => {
     test.setTimeout(180_000);

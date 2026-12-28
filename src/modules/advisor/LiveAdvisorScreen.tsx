@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdvisorSummary } from "./AdvisorSummary";
 import { FindingCard } from "./FindingCard";
-import { advisorAreas } from "./advisor-areas.model";
 import { Badge, Button, Card, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, LoadingState } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
@@ -138,11 +137,7 @@ export function LiveAdvisorScreen({ storeId, currency, role, demo = false }: Pro
             {findings.length === 0 && !checking ? <EmptyState title="Nothing needs attention" description={status === "OPEN" ? "Findings you finished, dismissed or snoozed are hidden. Change Show to see them again." : "There are no findings with this status."} /> : null}
             {findings.length > 0 ? (() => {
               const n = (sev: string) => findings.filter((f) => f.severity === sev).length;
-              const cur = findings.find((f) => f.impact.currency)?.impact.currency ?? currency;
-              // Amounts in another currency are never added to these: they count as having no known amount here.
-              const impactOf = (f: (typeof findings)[number]) => (f.impact.currency && f.impact.currency !== cur ? null : f.impact.amount);
-              const text = (amount: number) => formatImpact({ amount, currency: cur, state: "KNOWN", score: 0 } as FindingItem["impact"], cur).text;
-              return <AdvisorSummary high={n("CRITICAL") + n("HIGH")} medium={n("MEDIUM")} low={n("LOW")} format={text} areas={advisorAreas(findings.map((f) => ({ area: AREA_LABEL[f.area], amount: impactOf(f) })))} unknownImpact={findings.filter((f) => impactOf(f) === null).length} note={pages > 1 ? `These numbers cover the ${findings.length} findings on this page, of ${feed.total}.` : undefined} />;
+              return <AdvisorSummary high={n("CRITICAL") + n("HIGH")} medium={n("MEDIUM")} low={n("LOW")} impact={feed.impactSummary} record={feed.trackRecord} note={pages > 1 ? `These counts are for the ${findings.length} findings on this page, of ${feed.total}.` : undefined} />;
             })() : null}
             {findings.length > 0 ? (
               <Card title={area ? AREA_LABEL[area] : "Findings"} padded={false}>
@@ -195,7 +190,7 @@ function FindingRow({ f, currency, timeZone, context, onOpen, onAsk }: { f: Find
       statusBadge={{ tone: f.status === "NEW" ? "info" : "neutral", text: `${STATUS_LABEL[f.status]}${f.status === "SNOOZED" && f.snoozedUntil ? ` until ${formatStoreDate(f.snoozedUntil, timeZone)}` : ""}` }}
       decision={f.decision ? <DecisionBlock decision={f.decision} currency={currency} testid={`decision-${f.id}`} outcome={f.outcome} /> : null}
       impactTestid={`impact-${f.id}`} impactKnown={impact.known}
-      impact={impact.known ? impact.text : <span className="mx-unknown" data-value-state="unknown" title="Metrico cannot work out the money at stake from the data it has">Unknown</span>}
+      impact={impact.known ? <>{impact.text}{f.impact.period ? <small className="mx-impact-period"> {f.impact.period}</small> : null}</> : <span className="mx-unknown" data-value-state="unknown" title="Metrico cannot work out the money at stake from the data it has">Unknown</span>}
       confidence={f.confidence.level} pips={CONFIDENCE_PIPS[f.confidence.level]}
       asOf={formatStoreDate(f.freshness.evaluatedAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
       extra={<>
@@ -226,7 +221,8 @@ function EvidenceBody({ d, currency, timeZone, today, notice, onApply, demo = fa
         <SeverityIcon severity={iconSeverity(d.severity)} />
         <div>
           <span className="mx-evidence-summary-label">Estimated impact</span>
-          <strong className="mx-evidence-summary-value">{impact.known ? impact.text : <span className="mx-unknown" data-value-state="unknown">Unknown</span>}</strong>
+          <strong className="mx-evidence-summary-value">{impact.known ? <>{impact.text}{d.impact.period ? <small className="mx-impact-period"> {d.impact.period}</small> : null}</> : <span className="mx-unknown" data-value-state="unknown">Unknown</span>}</strong>
+          {impact.known && d.impact.basis && d.impact.basis !== d.decision?.moneyAtStake?.basis ? <p className="mx-note" style={{ margin: "4px 0 0" }} data-testid="impact-basis">{d.impact.basis}</p> : null}
         </div>
         <div className="mx-evidence-summary-side"><span className="mx-evidence-summary-label">Confidence: {d.confidence.level.toLowerCase()}</span><Pips value={CONFIDENCE_PIPS[d.confidence.level]} label="Confidence" /></div>
       </div>

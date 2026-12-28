@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
+import { openAdsMore } from "./helpers/ads-more";
 
 const scope = "/v1/stores/store_test_1";
 const label = (provider: string) => ({ META: { provider, label: "Meta", displayLabel: "Meta", beta: false }, TIKTOK: { provider, label: "TikTok", displayLabel: "TikTok", beta: false }, GOOGLE_ADS: { provider, label: "Google Ads", displayLabel: "Google Ads", beta: true } } as Record<string, unknown>)[provider];
@@ -42,6 +43,8 @@ async function open(page: Page, routes: Record<string, unknown>, url: string) {
   await goLive(page);
 }
 
+test.beforeEach(({ page }) => openAdsMore(page));
+
 test("trend: a day with no data is a gap, not zero, and unreported conversions are Unknown", async ({ page }) => {
   await open(page, {}, "/app/ads");
   const live = page.getByTestId("ads-trend-live");
@@ -56,7 +59,7 @@ test("trend: a day with no data is a gap, not zero, and unreported conversions a
   await expect(google).toContainText("Google Ads");
   await expect(google.getByTestId("trend-conversions-GOOGLE_ADS")).toHaveText("Unknown");
   await expect(google).toContainText("1 days are in another currency and are left out, not converted");
-  await expect(google).toContainText("frequency: Google Ads does not report frequency.");
+  await expect(google).toContainText("Frequency: Google Ads does not report frequency.");
   await expect(live.getByText("Reported by the platform").first()).toBeVisible();
   await page.getByLabel("Trend metric").selectOption("conversions");
   await expect(google.getByTestId("trend-bars-GOOGLE_ADS").locator("[data-gap='unreported']")).toHaveCount(3);

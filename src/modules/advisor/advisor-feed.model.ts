@@ -1,5 +1,5 @@
 import { RESTRICTED_TEXT, moneyAllowed } from "@/shared/lib/money-access";
-import type { DecisionAction, DecisionChange, DismissReason, EvidenceItem, FindingDecision, FindingOutcome, MoneyAtStake, FindingDetail, FeedStatus, FindingArea, SettableStatus, Severity, StatusChange, StatusFilter } from "./advisor-feed.api";
+import type { DecisionAction, DecisionChange, DismissReason, EvidenceItem, FindingDecision, FindingOutcome, MoneyAtStake, FindingDetail, ImpactSummary, TrackRecord, FeedStatus, FindingArea, SettableStatus, Severity, StatusChange, StatusFilter } from "./advisor-feed.api";
 
 /* Words and rules for showing the Advisor feed. Pure functions: no network, easy to test. */
 
@@ -25,6 +25,35 @@ export function formatImpact(impact: { amount: number | null; currency: string |
   if (impact.amount === null || impact.state === "UNKNOWN") return { known: false, text: "Unknown" };
   const text = `${impact.currency ?? storeCurrency} ${Math.round(impact.amount).toLocaleString("en-US")}`;
   return { known: true, text: impact.state === "PARTIAL" ? `At least ${text}` : text };
+}
+
+/** The 30-day total: from the careful end to the high end when they differ. Null when nothing has an amount. */
+export function impactRange(s: Pick<ImpactSummary, "low" | "expected" | "high" | "currency">): string | null {
+  if (!moneyAllowed()) return RESTRICTED_TEXT;
+  if (s.expected === null) return null;
+  const n = (v: number) => Math.round(v).toLocaleString("en-US");
+  const low = n(s.low ?? s.expected), high = n(s.high ?? s.expected);
+  return low === high ? `${s.currency} ${low}` : `${s.currency} ${low} to ${high}`;
+}
+
+const NOT_COUNTED: Record<ImpactSummary["notCounted"][number]["reason"], [string, string]> = {
+  SAME_MONEY: ["is the same money as a finding already counted", "are the same money as findings already counted"],
+  TARGET_GAP: ["shows how far you are from a target: its causes are findings of their own", "show how far you are from a target: their causes are findings of their own"],
+  CASH: ["is cash to pay or tied up in stock, not a loss", "are cash to pay or tied up in stock, not a loss"],
+  NO_AMOUNT: ["has no known amount yet", "have no known amount yet"],
+  OTHER_CURRENCY: ["is in another currency", "are in another currency"],
+};
+/** The findings that are not in the total, each with why. A reason this version does not know is still counted. */
+export const notCountedLines = (list: ImpactSummary["notCounted"]) => list.filter((x) => x.count > 0).map(({ reason, count }) => {
+  const words = NOT_COUNTED[reason] ?? ["is left out", "are left out"];
+  return `${count} ${count === 1 ? `finding ${words[0]}` : `findings ${words[1]}`}.`;
+});
+
+/** "Advice you followed: 1 worked, 1 did not, 1 waiting." Nothing until something was marked done. */
+export function trackRecordText(r: TrackRecord | null | undefined): string | null {
+  if (!r || r.done === 0) return null;
+  const parts = [[r.worked, "worked"], [r.didNotWork, "did not"], [r.unclear, "could not be told"], [r.waiting, "waiting"]].filter(([n]) => Number(n) > 0).map(([n, w]) => `${n} ${w}`);
+  return `Advice you followed: ${parts.join(", ")}.`;
 }
 
 /** One evidence value as text. A null value is Unknown, never 0 or blank. */

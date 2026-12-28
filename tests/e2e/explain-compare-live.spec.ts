@@ -3,6 +3,7 @@ import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 import { testStore } from "./helpers/mock-api";
 import { ads, channel, creative, creatives, delivery, feed, finding, money } from "./helpers/home-live-fixture";
+import { openAdsMore } from "./helpers/ads-more";
 
 /* AHM-289 How it adds up on Home, and AHM-290 platform against store against courier on Ads, on real data. */
 const scope = "/v1/stores/store_test_1";
@@ -29,6 +30,8 @@ async function openHome(page: Page, routes: Record<string, unknown>) {
   await goLive(page);
   await expect(page.getByTestId("how-it-adds-up")).toBeVisible();
 }
+
+test.beforeEach(({ page }) => openAdsMore(page));
 
 test("the side panel gives the formula, each input with its sign and where to fix it, and what is missing", async ({ page }) => {
   const asked: string[] = [];

@@ -79,3 +79,26 @@ test('a store that counts sales without VAT gets its own step, so the lines stil
   assert.deepEqual(d.vatCollected, { amount: { kind: 'unknown' }, atLeast: 100 });
   assert.equal(liveMoney.moneyRowsFromResponse(res)[0].vat, 114);
 });
+
+test('VAT on ad bills is its own step after ad spend and its own column, and is left out when it is known and 0', () => {
+  const res = response();
+  res.total.adVat = L(17); res.buckets[0].statement.adVat = L(17);
+  const ids = liveMoney.moneyDataFromResponse(res).waterfall.map((s) => s.id);
+  assert.equal(ids[ids.indexOf('ads') + 1], 'ad-vat');
+  assert.equal(liveMoney.moneyRowsFromResponse(res)[0].adVat, 17);
+  // Not known stays, as at least; known and 0 says nothing; a store it does not apply to never sends it.
+  res.total.adVat = L(null, { knownAmount: 9, state: 'PARTIAL' });
+  assert.equal(liveMoney.moneyDataFromResponse(res).waterfall.find((s) => s.id === 'ad-vat').atLeast, 9);
+  for (const adVat of [L(0), undefined]) {
+    const none = { ...response(), total: { ...statement(), adVat } };
+    assert.equal(liveMoney.moneyDataFromResponse(none).waterfall.some((s) => s.id === 'ad-vat'), false);
+    assert.equal('adVat' in liveMoney.moneyRowsFromResponse(none)[0], false);
+  }
+});
+
+test('the period table keeps one-off expenses apart from other costs', () => {
+  const res = response();
+  res.buckets[0].statement.oneOffExpenses = L(494);
+  const [row] = liveMoney.moneyRowsFromResponse(res);
+  assert.deepEqual([row.other, row.oneOff], [12, 494]);
+});

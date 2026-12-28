@@ -12,7 +12,8 @@ import { formatStoreDate } from "@/shared/lib/store-time";
    Shopify (Metrico Pixel last touch) or the ad platform's own number, which is not Shopify truth. Advice only: no button here
    changes an ad. */
 
-export function LiveTopCreatives({ storeId, currency, timeZone }: { storeId: string; currency: string; timeZone: string }) {
+/** On the overview: the four best as cards, with a way to the rest. `full`: every ranked ad, the choice of week and channel, and how they are ranked. */
+export function LiveTopCreatives({ storeId, currency, timeZone, full = false, onAll }: { storeId: string; currency: string; timeZone: string; full?: boolean; onAll?: () => void }) {
   const [weeksAgo, setWeeksAgo] = useState(0);
   const [provider, setProvider] = useState<CreativeProvider | "">("");
   const [data, setData] = useState<TopCreativesResponse | null>(null);
@@ -23,19 +24,19 @@ export function LiveTopCreatives({ storeId, currency, timeZone }: { storeId: str
   useEffect(() => {
     let cancelled = false;
     setData(null); setError(null);
-    getTopCreatives(storeId, { weeksAgo, ...(provider ? { provider } : {}), limit: 10 })
+    getTopCreatives(storeId, { weeksAgo, ...(provider ? { provider } : {}), limit: full ? 10 : 4 })
       .then((d) => { if (!cancelled) setData(d); })
       .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load top creatives."); });
     return () => { cancelled = true; };
-  }, [storeId, weeksAgo, provider, attempt]);
+  }, [storeId, weeksAgo, provider, attempt, full]);
 
   const range = data ? `${formatStoreDate(data.range.from, timeZone, { month: "short", day: "numeric" })} to ${formatStoreDate(data.range.to, timeZone, { month: "short", day: "numeric", year: "numeric" })}` : null;
 
   return (
     <div className="mx-stack" data-testid="top-creatives-live">
       <Card
-        title="Top creatives of the week"
-        actions={
+        title={full ? "Every ranked creative of a week" : "Top creatives of the week"}
+        actions={!full ? (onAll ? <button type="button" className="mx-card-link mx-link-button" onClick={onAll}>See all creatives</button> : undefined) :
           <div className="mx-row">
             <label className="mx-filter-field"><span>Week</span>
               <select aria-label="Creatives week" value={weeksAgo} onChange={(e) => setWeeksAgo(Number(e.target.value))}>{WEEK_OPTIONS.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}</select>
@@ -51,7 +52,7 @@ export function LiveTopCreatives({ storeId, currency, timeZone }: { storeId: str
       >
         {error ? <EmptyState title="Could not load top creatives" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : (
           <div className="mx-stack">
-            <p className="mx-note" style={{ margin: 0 }} data-testid="creatives-range">Real data from your ad accounts · {range}, compared with the week before.</p>
+            <p className="mx-note" style={{ margin: 0 }} data-testid="creatives-range">{range}{full ? ", compared with the week before" : ""}</p>
             {data.state === "BLOCKED" ? (
               <div className="mx-stack" data-testid="creatives-blocked">
                 <strong>Choose an ad channel first</strong>
@@ -65,16 +66,16 @@ export function LiveTopCreatives({ storeId, currency, timeZone }: { storeId: str
             ) : (
               <>
                 {data.mixedBasis ? <p className="mx-note" role="status" data-testid="creatives-mixed-basis" style={{ margin: 0 }}>These purchase counts come from different sources: some are Shopify purchases tied to the ad (Metrico Pixel), the rest are what the ad platform says. Compare them with care.</p> : null}
-                <ul className="mx-creative-grid" data-testid="creatives-list">
+                <ul className="mx-creative-grid" data-row={full ? undefined : "4"} data-testid="creatives-list">
                   {data.items.map((c) => <li key={c.adId}><CreativeCardLive c={c} currency={currency} onOpen={setOpen} /></li>)}
                 </ul>
-                <p className="mx-note" style={{ margin: 0 }}>{data.ranked} ranked{data.excluded.withoutResult || data.excluded.belowImpressions ? `, ${data.excluded.withoutResult} left out for having no result and ${data.excluded.belowImpressions} for fewer than ${data.basis.minimumImpressionsToRank} impressions` : ""}.</p>
+                {full ? <p className="mx-note" style={{ margin: 0 }}>{data.ranked} ranked{data.excluded.withoutResult || data.excluded.belowImpressions ? `, ${data.excluded.withoutResult} left out for having no result and ${data.excluded.belowImpressions} for fewer than ${data.basis.minimumImpressionsToRank} impressions` : ""}.</p> : null}
               </>
             )}
           </div>
         )}
       </Card>
-      {data ? (
+      {data && full ? (
         <Card title="How these are ranked">
           <div className="mx-stack">
             <p className="mx-note" style={{ margin: 0 }}>{data.basis.ranking}</p>

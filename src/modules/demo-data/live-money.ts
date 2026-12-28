@@ -9,7 +9,7 @@ import type { MoneyData, MoneyRow, Num, ProfitWhy, WaterfallStep } from "./types
 
 const known = (line: MoneyLine) => line.state === "KNOWN" && line.amount !== null;
 const num = (line: MoneyLine): Num => (known(line) ? { kind: "number", value: line.amount as number } : { kind: "unknown" });
-const SOURCE_LABEL: Record<string, string> = { SHOPIFY: "Shopify", MERCHANT_RULE: "Merchant rule", SHOPIFY_SHIPPING_CHARGE: "Shopify shipping charge", COURIER: "Courier", MANUAL: "Manual", ACTUAL: "Actual", ESTIMATED: "Estimated", PAYMENT_GATEWAYS: "Reported by Paymob and Kashier", GATEWAY: "Reported by Paymob and Kashier" };
+const SOURCE_LABEL: Record<string, string> = { SHOPIFY: "Shopify", META_ADS: "Meta", TIKTOK_ADS: "TikTok", GOOGLE_ADS_ADS: "Google Ads", MERCHANT_RULE: "Merchant rule", SHOPIFY_SHIPPING_CHARGE: "Shopify shipping charge", COURIER: "Courier", MANUAL: "Manual", ACTUAL: "Actual", ESTIMATED: "Estimated", PAYMENT_GATEWAYS: "Reported by Paymob and Kashier", GATEWAY: "Reported by Paymob and Kashier" };
 const labelOf = (source: string) => SOURCE_LABEL[source] ?? source.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const sourceText = (line: MoneyLine) => (line.sources.length ? line.sources.map(labelOf).join(", ") : undefined);
 const CHANNEL_NAME = { META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads" } as const;
@@ -22,6 +22,8 @@ function step(id: string, label: string, kind: WaterfallStep["kind"], line: Mone
     children: children && children.length ? children : undefined,
   };
 }
+/** A line that is known and 0 says nothing, so it is left out. One that is not known stays. */
+const says = (line: MoneyLine | undefined): line is MoneyLine => line !== undefined && !(known(line) && line.amount === 0);
 const child = (name: string, line: MoneyLine) => ({ name, amount: num(line), source: null, sourceLabel: sourceText(line) });
 
 function waterfallOf(s: MoneyStatement): WaterfallStep[] {
@@ -38,6 +40,7 @@ function waterfallOf(s: MoneyStatement): WaterfallStep[] {
     step("shipping-charged", "Shipping paid by customers", "plus", r.shippingCharged),
     step("cogs", "COGS", "minus", c.cogs, c.cogs.components ? [child("Unit cost", c.cogs.components.unit), child("Custom cost items", c.cogs.components.custom)] : undefined),
     step("ads", "Ad spend", "minus", s.adSpend, ads),
+    ...(says(s.adVat) ? [{ ...step("ad-vat", "VAT on ad bills", "minus", s.adVat), sourceLabel: "The rate you gave on the VAT page" }] : []),
     step("shipping", "Shipping cost", "minus", c.shippingCost),
     step("fees", "Payment fees", "minus", c.paymentFees, c.paymentFees.components ? [child("Actual", c.paymentFees.components.actual), ...(c.paymentFees.components.gateway ? [child("Reported by Paymob and Kashier", c.paymentFees.components.gateway)] : []), child("Estimated", c.paymentFees.components.estimated)] : undefined),
     step("return-loss", "Return loss", "minus", c.returnLoss),
@@ -88,13 +91,14 @@ const ROW_KEYS = [
   ["gross", (s: MoneyStatement) => s.revenue.grossSales], ["discounts", (s: MoneyStatement) => s.revenue.discounts], ["refunds", (s: MoneyStatement) => s.revenue.refunds],
   ["net", (s: MoneyStatement) => s.revenue.netRevenue], ["cogs", (s: MoneyStatement) => s.costs.cogs], ["adSpend", (s: MoneyStatement) => s.adSpend],
   ["shipping", (s: MoneyStatement) => s.costs.shippingCost], ["paymentFees", (s: MoneyStatement) => s.costs.paymentFees], ["fixed", (s: MoneyStatement) => s.fixedCosts],
-  ["other", (s: MoneyStatement) => s.costs.otherCosts], ["profit", (s: MoneyStatement) => s.netProfit],
+  ["other", (s: MoneyStatement) => s.costs.otherCosts], ["oneOff", (s: MoneyStatement) => s.oneOffExpenses], ["profit", (s: MoneyStatement) => s.netProfit],
 ] as const;
 
 /** Table rows per bucket. A value that is not fully known keeps its known part and is listed in `partial` so the table can say "at least". */
 export function moneyRowsFromResponse(res: MoneyResponse): MoneyRow[] {
   const label = (from: string, to: string) => (res.groupBy === "day" ? from : res.groupBy === "week" ? `Week of ${from}` : res.groupBy === "month" ? from.slice(0, 7) : `${from} to ${to}`);
-  const keys = res.total.revenue.taxInPrices ? [...ROW_KEYS, ["vat", (x: MoneyStatement) => x.revenue.taxInPrices!] as const] : ROW_KEYS;
+  const none: MoneyLine = { amount: 0, knownAmount: 0, state: "KNOWN", coverage: null, sources: [], notes: [] };
+  const keys = [...ROW_KEYS, ...(res.total.revenue.taxInPrices ? [["vat", (x: MoneyStatement) => x.revenue.taxInPrices!] as const] : []), ...(says(res.total.adVat) ? [["adVat", (x: MoneyStatement) => x.adVat ?? none] as const] : [])];
   return res.buckets.map((b) => {
     const row = { label: label(b.from, b.to), from: b.from, to: b.to } as MoneyRow;
     const partial: NonNullable<MoneyRow["partial"]> = [];

@@ -7,7 +7,7 @@ export type MonthPace =
   | { state: "TOO_EARLY"; reason: string }
   | {
     state: "PROJECTED"; month: string; daysElapsed: number; daysLeft: number; daysInMonth: number; weekdayAdjusted: boolean;
-    sales: PaceFigure; adSpend: PaceFigure; contributionAfterAds: PaceFigure; netProfit: PaceFigure;
+    sales: PaceFigure; adSpend: PaceFigure; /** So far only: it is in the projected profit, not projected on its own. Only when it is a cost. */ adVat?: { actual: number | null }; contributionAfterAds: PaceFigure; netProfit: PaceFigure;
     target: { status: "ON_PACE" | "AHEAD" | "BEHIND"; gap: number | null; target: number | null } | null;
     margin: { projected: number | null; target: number | null; gapPoints: number | null } | null; basis?: string; currency: string; /** Set when a full day of ad spend is not read yet. Null or absent: nothing to say. */ adSpendKnownThrough?: string | null;
   };
