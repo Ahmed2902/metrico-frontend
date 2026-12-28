@@ -25,7 +25,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
 test("a demo store that cannot answer is an error that can be tried again, never the real store", async ({ page }) => {
   await setupApproved(page, { [`GET ${scope}/analytics/products/leaderboard`]: { status: 503, json: { message: "Demo data is busy. Try again in a moment.", code: "DEMO_BUSY" } } } as never);
   await page.goto("/app/business?tab=products");
+  // A busy demo store is asked again a few times before the page gives up.
   const section = page.locator("#products-performance");
-  await expect(section.getByRole("button", { name: "Try again" }).first()).toBeVisible();
+  await expect(section.getByRole("button", { name: "Try again" }).first()).toBeVisible({ timeout: 15_000 });
   await expect(section).not.toContainText("Classic Black Hoodie");
 });

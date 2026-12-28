@@ -33,12 +33,14 @@ for (const [name, choice] of [['no-courier', 'no-courier'], ['courier', 'bosta']
   const visit = async (to) => { await page.goto(app + to, { timeout: 90000 }); await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(800); };
   for (const to of PAGES) await visit(to);
   // One product, one order and one session, as opened from their lists.
-  const first = (key, pick) => { const body = Object.entries(answers).find(([k]) => k.split('?')[0] === key)?.[1]; return body && pick(body); };
+  const first = (key, pick) => { const body = Object.entries(answers).find(([k]) => k.split(/[?~]/)[0] === key)?.[1]; return body && pick(body); };
   const product = first('/analytics/products/leaderboard', (b) => b.items?.[0]?.product?.id);
-  const order = first('/integrations/shopify/orders', (b) => b.items?.[0]?.id);
-  const session = first('/tracking/sessions', (b) => b.items?.[0]?.id);
   if (product) await visit(`/app/business/products/${encodeURIComponent(product)}`);
+  // The demo store is built again after a while, with new ids: each list is read afresh just before one of its rows is opened.
+  const again = async (list, to) => { for (const k of Object.keys(answers)) if (k.split(/[?~]/)[0] === list) delete answers[k]; await visit(to); return first(list, (b) => b.items?.[0]?.id); };
+  const order = await again('/integrations/shopify/orders', '/app/orders');
   if (order) await visit(`/app/orders?orderId=${encodeURIComponent(order)}`);
+  const session = await again('/tracking/sessions', '/app/tracking?tab=funnel');
   if (session) await visit(`/app/tracking?tab=funnel&sessionId=${encodeURIComponent(session)}`);
   // The same answer under its query and its path is kept once.
   const bySame = new Map(), kept = {};
