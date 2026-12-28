@@ -66,8 +66,9 @@ test("what is not known is Unknown, named, and linked to where it is fixed", asy
 });
 
 test("a return cost that is not confirmed, and late ad spend, are notes beside a net profit that is known", async ({ page }) => {
-  await open(page, { server: pnlServer({ of: () => { const s = statement(); return { ...s, lines: s.lines.map((l) => (l.key === "returnLosses" ? { ...l, notes: [{ code: "RETURNS_NOT_CONFIRMED", amount: 350 }] } : l.key === "ads:META" ? { ...l, notes: [{ code: "ADS_KNOWN_UP_TO", date: "2026-03-29" }, { code: "NOT_KNOWN_HERE" }] } : l.key === "netProfit" ? { ...l, notes: [{ code: "RETURNS_NOT_CONFIRMED", amount: 350 }, { code: "ADS_KNOWN_UP_TO", date: "2026-03-29" }] } : l)) }; } }) });
+  await open(page, { server: pnlServer({ of: () => { const s = statement(); return { ...s, lines: s.lines.map((l) => (l.key === "grossSales" ? { ...l, notes: [{ code: "VAT_IN_SALES", amount: 1250, count: 12 }] } : l.key === "returnLosses" ? { ...l, notes: [{ code: "RETURNS_NOT_CONFIRMED", amount: 350 }] } : l.key === "ads:META" ? { ...l, notes: [{ code: "ADS_KNOWN_UP_TO", date: "2026-03-29" }, { code: "NOT_KNOWN_HERE" }] } : l.key === "netProfit" ? { ...l, notes: [{ code: "RETURNS_NOT_CONFIRMED", amount: 350 }, { code: "ADS_KNOWN_UP_TO", date: "2026-03-29" }] } : l)) }; } }) });
   await expect(line(page, "returnLosses")).toContainText("EGP 350 of return costs is not confirmed yet, so it is not counted.");
+  await expect(line(page, "grossSales")).toContainText("VAT of EGP 1,250 is still inside sales and profit, on 12 orders");
   const net = page.getByTestId("pnl-netProfit");
   await expect(net).toContainText("EGP 12,000");
   await expect(net).toContainText("EGP 350 of return costs is not confirmed yet");

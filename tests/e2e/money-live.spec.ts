@@ -20,7 +20,7 @@ const body = (groupBy: string) => ({
   courier: { connected: false, mode: "NO_COURIER", refusedOrderLosses: { state: "UNKNOWN", message: "Connect a courier to see this." } },
   orders: { total: 44, cancelled: 4, otherCurrency: 0, counted: 40 },
   buckets: [{ from: "2026-11-02", to: "2026-11-08", statement: statement() }], total: statement(), comparison: null,
-  dataQuality: [{ code: "ORDERS_CANCELLED_EXCLUDED", severity: "INFO", message: "Cancelled orders are left out of every line.", count: 4 }, { code: "AD_SPEND_UNAVAILABLE", severity: "WARNING", message: "Ad spend could not be read for this plan until an ad channel is chosen, so it is Unknown, not zero." }],
+  dataQuality: [{ code: "ORDERS_CANCELLED_EXCLUDED", severity: "INFO", message: "Cancelled orders are left out of every line.", count: 4 }, { code: "AD_SPEND_UNAVAILABLE", severity: "WARNING", message: "Ad spend could not be read for this plan until an ad channel is chosen, so it is Unknown, not zero." }, { code: "COMPARISON_PARTLY_COVERED", severity: "INFO", message: "The first order Metrico knows is of 2026-10-20, inside the period this one is compared with. That period is not complete, so a rise can look bigger than it is.", date: "2026-10-20" }],
 });
 
 test("Money can show the store's real statement: Unknown stays Unknown with the known part, no demo badge", async ({ page }) => {
@@ -51,6 +51,7 @@ test("Money can show the store's real statement: Unknown stays Unknown with the 
 
   // What the statement could not work out, and the courier empty state, come from the server's own words.
   const quality = screen.getByTestId("money-data-quality");
+  await expect(quality.locator('[data-code="COMPARISON_PARTLY_COVERED"]')).toContainText("The first order Metrico knows is of Oct 20");
   await expect(quality).toContainText("Cancelled orders are left out of every line.");
   await expect(quality).toContainText("Ad spend could not be read for this plan");
   await expect(quality).toContainText("Connect a courier to see this.");

@@ -31,8 +31,10 @@ test('requests use the one-call order detail and the shipment routes', async () 
 });
 
 test('cost, shipping and fee sections sent as null (a role that may not see money) say so instead of failing', () => {
-  const d = api.orderShape({ order: {}, costs: null, shipping: null, paymentFees: null, courier: { state: 'AVAILABLE', data: {} } });
-  for (const k of ['costs', 'shipping', 'paymentFees']) assert.deepEqual([d[k].state, d[k].reason], ['UNAVAILABLE', 'Not available for your role']);
+  const d = api.orderShape({ order: {}, costs: null, shipping: null, paymentFees: null, profit: null, courier: { state: 'AVAILABLE', data: {} } });
+  // A server that does not send the profit: that is not about the role.
+  assert.equal(api.orderShape({ order: {} }).profit.reason, 'The profit of this order could not be read');
+  for (const k of ['costs', 'shipping', 'paymentFees', 'profit']) assert.deepEqual([d[k].state, d[k].reason], ['UNAVAILABLE', 'Not available for your role']);
   assert.equal(d.courier.state, 'AVAILABLE');
 });
 
@@ -49,18 +51,12 @@ test('decimal strings become numbers and a missing amount is Unknown, not 0', ()
   assert.equal(model.money(-12, 'EGP'), '−EGP 12');
 });
 
-test('line margin is revenue minus cost, and Unknown unless both are known', () => {
-  const known = { cogs: { status: 'KNOWN', total: 200, unitCost: 100, source: 'SHOPIFY' } };
-  assert.deepEqual(model.lineMargin({ discountedTotal: '540.00' }, known), { amount: 340, reason: null });
-  assert.deepEqual(model.lineMargin({ discountedTotal: '100.00' }, known), { amount: -100, reason: null });
-  const noCost = { cogs: { status: 'UNKNOWN', total: null, reason: 'NO_COST' } };
-  assert.equal(model.lineMargin({ discountedTotal: '540.00' }, noCost).amount, null);
-  assert.match(model.lineMargin({ discountedTotal: '540.00' }, noCost).reason, /No cost is set/);
-  assert.equal(model.lineMargin({ discountedTotal: null }, known).amount, null);
-  assert.equal(model.lineMargin({ discountedTotal: '1.00' }, null).amount, null);
-  assert.equal(model.lineMargin({ discountedTotal: '540.00', netTotal: '486.00' }, known).amount, 286);
-  // Null is not "use the old number".
-  assert.deepEqual(model.lineMargin({ discountedTotal: '540.00', netTotal: null }, known), { amount: null, reason: 'What this line sold for after discounts could not be read.' });
+test('a cost that is not known says why, and what a line sold for never falls back to the old number', () => {
+  assert.match(model.costReason('NO_COST'), /No cost is set/);
+  assert.equal(model.costReason(undefined), 'The cost is not known.');
+  assert.equal(model.lineNet({ discountedTotal: '540.00', netTotal: '486.00' }), 486);
+  assert.equal(model.lineNet({ discountedTotal: '540.00', netTotal: null }), null);
+  assert.equal(model.lineNet({ discountedTotal: '540.00' }), 540);
 });
 
 test('a cost row is matched on the line id, and coverage is said in words', () => {

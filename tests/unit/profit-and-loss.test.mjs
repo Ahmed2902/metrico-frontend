@@ -55,7 +55,7 @@ test('what is missing: counted in words, with a link inside the app only', () =>
   assert.equal(x.missingWords([]), null);
 });
 test('notes say what is left out, and skip a code the app does not know', () => {
-  assert.deepEqual(x.noteTexts({ notes: [{ code: 'RETURNS_NOT_CONFIRMED', amount: 350.5 }, { code: 'ADS_KNOWN_UP_TO', date: '2026-03-29' }, { code: 'ADS_DISCONNECTED', date: '2026-03-10' }, { code: 'NEW' }] }, 'EGP', '2026-03-31'), ['EGP 350.50 of return costs is not confirmed yet, so it is not counted.', 'Ad spend known up to Mar 29.', 'This channel was disconnected. Spend after Mar 10 is not counted.']);
+  assert.deepEqual(x.noteTexts({ notes: [{ code: 'RETURNS_NOT_CONFIRMED', amount: 350.5 }, { code: 'ADS_KNOWN_UP_TO', date: '2026-03-29' }, { code: 'ADS_DISCONNECTED', date: '2026-03-10' }, { code: 'VAT_IN_SALES', amount: 1250.5, count: 12 }, { code: 'VAT_IN_SALES', amount: 900, count: 3, atLeast: true }, { code: 'VAT_IN_SALES', amount: null, count: 1 }, { code: 'NEW' }] }, 'EGP', '2026-03-31'), ['EGP 350.50 of return costs is not confirmed yet, so it is not counted.', 'Ad spend known up to Mar 29.', 'This channel was disconnected. Spend after Mar 10 is not counted.', 'VAT of EGP 1,250.50 is still inside sales and profit, on 12 orders, because your prices include it.', 'VAT of at least EGP 900 is still inside sales and profit, on 3 orders, because your prices include it.', 'VAT is still inside sales and profit, on 1 order, because your prices include it.']);
 });
 test('months: a whole one by name, a part by its days', () => {
   assert.equal(x.rangeText({ from: '2028-02-01', to: '2028-02-29' }), 'February 2028');
