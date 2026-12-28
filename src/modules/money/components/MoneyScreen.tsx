@@ -229,7 +229,7 @@ function MoneyScreenBody({ ahead }: { ahead?: ReactNode }) {
                   {data.moneyFlow ? <MoneyFlowCard flow={data.moneyFlow} format={signed} /> : null}
                   <Card title="From gross sales to net profit" padded={false}>
                     <Waterfall steps={data.waterfall} />
-                    {data.vatCollected ? <p className="mx-note mx-money-vat" data-testid="vat-collected">All VAT customers paid, shipping included: <strong><Value state={data.vatCollected.amount} format={egp} /></strong>.{data.vatCollected.atLeast ? ` At least ${egp(data.vatCollected.atLeast)}.` : ""} It is shown for information and not taken off again. If your product costs have VAT in them, <Link className="mx-card-link" href="/app/finance?tab=expenses&view=settings&part=vat">say so on the VAT page</Link>.</p> : null}
+                    {data.vatCollected ? <p className="mx-note mx-money-vat" data-testid="vat-collected">All VAT customers paid, shipping included: <strong><Value state={data.vatCollected.amount} format={egp} /></strong>.{data.vatCollected.atLeast ? ` At least ${egp(data.vatCollected.atLeast)}.` : ""} It is shown for information and not taken off again. If your product costs have VAT in them, <Link className="mx-card-link" href="/app/finance?tab=expenses&view=settings&part=vat">say so under Cost settings</Link>.</p> : null}
                   </Card>
                   <CostPerOrderLine />
                   <HideInEmbed>{data?.live && store ? <WhatIfLive key={`wi-${store.id}`} storeId={store.id} /> : costBoard ? <WhatIfPanel /> : null}</HideInEmbed>

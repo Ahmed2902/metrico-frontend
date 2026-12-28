@@ -39,7 +39,8 @@ for (const scenario of ["bosta", "no-courier"] as const) {
       const up = (await chip.innerText()).includes("▲");
       if (tone !== "flat") expect(tone).toBe(up ? "bad" : "good");
       // Cost per order by part, with its change.
-      await expect(row.getByRole("list", { name: "Cost per order by part" }).locator("li")).toHaveCount(4);
+      const perOrder = row.getByRole("list", { name: "Cost per order by part" }).locator("li");
+      for (const name of ["Product cost", "Ads", ...(scenario === "no-courier" ? ["VAT on ad bills"] : []), "Shipping", "Payment fees", "Fixed costs"]) await expect(perOrder.filter({ has: page.getByText(name, { exact: true }) }), name).toHaveCount(1);
       await expect(row.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
     });
 

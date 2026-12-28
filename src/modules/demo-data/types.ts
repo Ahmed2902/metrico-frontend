@@ -100,6 +100,7 @@ export type AdsBoardView = {
   platforms: { channel: Channel; spend: KitMetric; roas: KitMetric; costPerSale: KitMetric; clickToPurchase: KitMetric; orderValue: KitMetric }[];
   drill: {
     frequency: KitMetric; adsAboveFatigue: KitMetric;
+    /** Spend by what the campaigns are for, largest first. Absent on an older server. */ objectives?: { label: string; spend: KitMetric; cpm: KitMetric }[];
     steps: { key: string; label: string; value: KitMetric }[];
     unitsPerOrder: KitMetric; averagePrice: KitMetric; averageDiscount: KitMetric;
   };

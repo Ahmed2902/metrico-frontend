@@ -94,7 +94,7 @@ test('how to type an amount follows what was said about its VAT', () => {
   assert.equal(x.amountHint(null, true), 'If this has VAT in it, say so below.');
   assert.equal(x.amountHint(e({ vatPercent: 14, vatOnTop: false }), true), 'Enter it with its VAT, as before.');
   assert.equal(x.amountHint(e({ vatPercent: 14, vatOnTop: true }), true), 'Enter it without VAT, as before.');
-  assert.equal(x.amountHint(e({}), true), 'If this has VAT in it, say so on the VAT page.');
+  assert.equal(x.amountHint(e({}), true), 'If this has VAT in it, say so under VAT, here in this panel.');
   // Nowhere to say it: the only way is to leave it out by hand.
   assert.equal(x.amountHint(null, false), 'If you get VAT back, enter the amount without VAT.');
   assert.equal(x.amountHint(e({ vatPercent: 0 }), true), undefined);

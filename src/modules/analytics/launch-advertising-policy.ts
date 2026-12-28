@@ -13,8 +13,10 @@ export function assertLaunchProviderQuery(provider: string | undefined, features
 
 function unavailableScope(features: LaunchProviderFeatures) {
   const choices = [features.meta !== false ? 'Meta' : '', features.tiktok ? 'TikTok' : '', features.googleAds ? 'Google Ads' : ''].filter(Boolean).join(' or ');
-  return new Error(`Choose ${choices} in the provider selector to view this report. This combined scope includes a channel unavailable in this release.`);
+  return Object.assign(new Error(`Choose ${choices} in the provider selector to view this report. This combined scope includes a channel unavailable in this release.`), { code: "CHANNEL_NOT_OFFERED" });
 }
+/** The answer holds a channel the store has not connected, so it was withheld. */
+export const isChannelNotOffered = (e: unknown) => (e as { code?: string } | null)?.code === "CHANNEL_NOT_OFFERED";
 
 // A hidden row may already have affected totals, ranks, pagination or product decisions.
 // Withhold that response rather than stripping rows and retaining contaminated aggregates.

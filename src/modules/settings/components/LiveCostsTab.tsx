@@ -451,7 +451,7 @@ export function LiveCostsTab({ storeId, role, currency, timeZone }: { storeId: s
   );
 }
 
-/* Finance > Entries: the monthly fixed costs and the one-off expenses, listed, added and removed through the same cost endpoints as the Costs tab. */
+/* Finance > Cost settings > All salaries and bills, for a store without the expenses switch: the monthly fixed costs and the one-off expenses, listed, added and removed through the same cost endpoints as the product costs. */
 export function LiveEntries({ storeId, role, currency, timeZone }: { storeId: string; role: string | null | undefined; currency: string; timeZone: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const canEdit = !demoDataOn() && (role == null || role === "OWNER" || role === "ADMIN");

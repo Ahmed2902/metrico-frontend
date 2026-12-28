@@ -5,6 +5,7 @@ import { Button, LoadingState } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { changeSalary, endSalary, getSalary, removeSalary, type Salary, type SalaryPart, type SalaryRowPart } from "../salaries.api";
+import { editExpense } from "../expenses.api";
 import { date, monthName } from "../expenses.model";
 import { amountsOf, choiceOf, PART_LABEL } from "../salaries.model";
 import { ReadError, useRead, useSave, type Ctx } from "./expense-kit";
@@ -64,6 +65,19 @@ function End({ s, ctx, onDone }: { s: Salary; ctx: Ctx; onDone: () => void }) {
   );
 }
 
+/** The merchant's own words. They are kept on the pay, and can change also after the salary has ended. */
+function Details({ s, ctx }: { s: Salary; ctx: Ctx }) {
+  const [text, setText] = useState<string | null>(null), save = useSave();
+  if (text === null) return <>{s.notes ? <p data-testid="salary-details">{s.notes}</p> : null}{ctx.canEdit ? <div><Button variant="ghost" onClick={() => setText(s.notes ?? "")}>{s.notes ? "Change the details" : "Add details"}</Button></div> : null}</>;
+  return (
+    <form className="mx-exp-form" aria-label="Details of the salary" onSubmit={(e) => { e.preventDefault(); void save.run(() => editExpense(ctx.storeId, s.pay.expenseId, { notes: text.trim() || null }), () => { setText(null); ctx.changed(`The details of "${s.name}" are saved.`); }); }}>
+      <Field label="Details"><textarea rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} /></Field>
+      <FormErrors errors={save.errors} />
+      <div className="mx-row"><Button variant="primary" type="submit" disabled={save.busy}>{save.busy ? "Saving…" : "Save details"}</Button><Button variant="ghost" type="button" onClick={() => setText(null)}>Cancel</Button></div>
+    </form>
+  );
+}
+
 export function SalaryDetail({ id, ctx, onDone }: { id: string; ctx: Ctx; onDone: () => void }) {
   const read = useRead(() => getSalary(ctx.storeId, id, ctx.demo), `${ctx.storeId}:${id}`, ctx.version), s = read.data;
   if (read.error && !s) return <ReadError what="this salary" error={read.error} retry={read.reload} />;
@@ -72,6 +86,7 @@ export function SalaryDetail({ id, ctx, onDone }: { id: string; ctx: Ctx; onDone
   return (
     <div className="mx-stack" data-testid="salary-detail">
       <p className="mx-note">{s.departmentName ? `${s.departmentName} · ` : ""}from {monthName(s.fromMonth)}{s.lastMonth ? ` to ${monthName(s.lastMonth)}` : ""}</p>
+      {s.notes === undefined ? null : <Details s={s} ctx={ctx} />}
       <dl className="mx-tiles"><div><dt>Gross a month</dt><dd>{money(s.gross)}</dd></div><div><dt>Cost a month, with the company&apos;s share</dt><dd>{money(s.total)}</dd></div></dl>
       <ul className="mx-exp-list">{PARTS.map(([key, field]) => { const p = s[field]; return (
         <li key={key} data-part={key}><div className="mx-exp-line"><span className="mx-exp-what"><span>{PART_LABEL[key]}</span>{p?.nextPayment ? <span className="mx-note">next {date(p.nextPayment.date, ctx.today)}</span> : null}{p?.nextChange ? <span className="mx-note">{money(p.nextChange.amount)} from {date(p.nextChange.fromDate, ctx.today)}</span> : null}</span><span className="mx-exp-amount"><strong>{p ? money(p.amount) : s.none?.includes(key) ? "None" : "Not entered"}</strong></span></div></li>

@@ -7,12 +7,12 @@ export type SalaryPart = "PAY" | "INCOME_TAX" | "EMPLOYEE_INSURANCE" | "COMPANY_
 export type Schedule = { payDay: number; coversMonth: "SAME" | "BEFORE" };
 /** 0: there is none. Null: not known, so it is in no total. */
 export type SalaryAmounts = { gross: number; incomeTax: number | null; employeeInsurance: number | null; companyInsurance: number | null };
-export type SalaryInput = SalaryAmounts & { name: string; currencyCode?: string; departmentId: string | null; paidTo: string | null; fromMonth: string; lastMonth: string | null; pay: Schedule; tax?: Schedule; insurance?: Schedule; trackPayments: boolean };
+export type SalaryInput = SalaryAmounts & { name: string; currencyCode?: string; departmentId: string | null; paidTo: string | null; fromMonth: string; lastMonth: string | null; pay: Schedule; tax?: Schedule; insurance?: Schedule; trackPayments: boolean; /** The merchant's own words. */ notes?: string };
 export type SalaryPreview = { currency: string; gross: number; pay: number; total: number; notEntered: SalaryPart[]; parts: (Preview & { part: SalaryPart; amount: number })[] };
 export type SalaryRowPart = { expenseId: string; amount: number; payDay: number | null; nextPayment: Payment | null; nextChange: { fromDate: string; amount: number } | null };
 export type Salary = {
   id: string; name: string; departmentName: string | null; currencyCode: string; state: "ACTIVE" | "ENDED"; fromMonth: string; lastMonth: string | null;
-  pay: SalaryRowPart; incomeTax: SalaryRowPart | null; employeeInsurance: SalaryRowPart | null; companyInsurance: SalaryRowPart | null; gross: number; total: number; canRemove: boolean; /** Parts the merchant said there are none of. Absent on an older server. */ none?: SalaryPart[];
+  pay: SalaryRowPart; incomeTax: SalaryRowPart | null; employeeInsurance: SalaryRowPart | null; companyInsurance: SalaryRowPart | null; gross: number; total: number; canRemove: boolean; /** Absent on an older server, which cannot keep them. */ notes?: string | null; /** Parts the merchant said there are none of. Absent on an older server. */ none?: SalaryPart[];
 };
 export type Insurance = { available: boolean; employeePercent?: number; companyPercent?: number; employeeInsurance?: number; companyInsurance?: number; insuredWage?: number; rates?: { year: number; outOfDate: boolean; lowestWage: number; highestWage: number } | null };
 

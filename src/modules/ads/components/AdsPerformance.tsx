@@ -1,9 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Card, ChannelChip, DataTable, EmptyState } from "@/shared/design-system";
+import { BarList, Card, ChannelChip, DataTable, EmptyState } from "@/shared/design-system";
 import { ChangeChip, ComboChart, FilterChips, MetricCard, MetricGrid, TabbedCard, isUnknown, useUrlChoice, type Metric } from "@/shared/design-system/kit";
-import type { AdsBoard, AdsPlatformKey, Channel } from "@/modules/demo-data/types";
+import type { AdsBoard, AdsBoardView, AdsPlatformKey, Channel } from "@/modules/demo-data/types";
 import { egp, egp2 } from "@/shared/lib/display-currency";
 
 const x2 = (n: number) => `${n.toFixed(2)}×`;
@@ -97,7 +97,7 @@ export function AdsPerformance({ board, channels, manager, fatigueLabel = "Ads a
         title="Behind each driver"
         param="driver"
         tabs={[
-          { id: "cpm", label: "CPM", content: <div className="mx-tabbed-pad" data-testid="ads-drill-cpm"><EmptyState title="Spend by objective" description={`${NOT_REPORTED}. Metrico does not read the campaign objective yet.`} /></div> },
+          { id: "cpm", label: "CPM", content: <div className="mx-tabbed-pad" data-testid="ads-drill-cpm"><ByObjective list={v.drill.objectives} /></div> },
           {
             id: "click-rate", label: "Click rate",
             content: (
@@ -135,4 +135,14 @@ export function AdsPerformance({ board, channels, manager, fatigueLabel = "Ads a
     </div>
     </div>
   );
+}
+
+/** What each kind of campaign costs per 1,000 views, largest spend first, as the server orders it. */
+function ByObjective({ list }: { list: AdsBoardView["drill"]["objectives"] }) {
+  if (!list) return <EmptyState title="Spend by objective" description={`${NOT_REPORTED}. Metrico does not read the campaign objective yet.`} />;
+  if (list.length === 0) return <EmptyState title="Spend by objective" description="No campaign spent money on these dates." />;
+  return <BarList ariaLabel="Spend by campaign objective" items={list.map((o) => ({
+    key: o.label, label: o.label, value: Math.max(0, o.spend.value ?? o.spend.knownValue ?? 0), display: isUnknown(o.spend) ? "Unknown" : egp(o.spend.value as number),
+    sub: isUnknown(o.cpm) ? "CPM not known" : `CPM ${egp2(o.cpm.value as number)}`,
+  }))} />;
 }

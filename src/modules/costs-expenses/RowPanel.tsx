@@ -18,7 +18,7 @@ export function RowPanel({ row, month, ctx, message, timeZone, onGone, onChanged
     <div className="mx-stack mx-costs-panel" data-testid="cost-panel" data-source={row.source}>
       <div className="mx-costs-panel-top">
         <p><Badge tone="neutral">{kindLabel(row.kind)}</Badge> <span className="mx-note">{repeatLabel(row)}</span> {state ? <Badge tone={state.tone}>{state.text}</Badge> : null}</p>
-        {row.details ? <p data-testid="cost-details">{row.details}</p> : null}
+        {row.details && row.source !== "EXPENSE" && row.source !== "SALARY" ? <p data-testid="cost-details">{row.details}</p> : null}
         <dl className="mx-tiles">
           <div><dt>{row.source === "STOCK_ORDER" ? "The whole order" : `In ${monthName(month, ctx.today)}`}</dt><dd>{amountText({ amount: row.amount, knownAmount: row.knownAmount }, money)}</dd>{vat ? <dd className="mx-note">{vat}</dd> : null}</div>
           <div><dt>In this month&apos;s profit</dt><dd data-testid="cost-in-profit">{amountText(row.inProfit, money)}</dd></div>

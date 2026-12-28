@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { board, label, overview, scope } from "./helpers/ads-live-fixture";
+import { board, label, metric, overview, scope } from "./helpers/ads-live-fixture";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
 
@@ -59,6 +59,20 @@ test("data quality says how many purchase events reached each platform; not meas
   await openAds(page, { [`GET ${scope}/event-delivery`]: { json: { contractVersion: "1", providers: [events("META", "LIVE", 0.982), events("TIKTOK", "LIVE", null)] } } });
   await expect(page.getByTestId("events-META")).toHaveText("98.2%");
   await expect(page.getByTestId("events-TIKTOK")).toHaveText("Unknown");
+});
+
+test("behind CPM is the spend by objective, as the server orders it; none and an older server each say so", async ({ page }) => {
+  const objective = (label: string, spend: number | null) => ({ label, spend: { ...metric(spend) }, cpm: metric(9) });
+  const withDrill = (objectives: unknown) => { const b = board() as { views: Record<string, { drill: object }> }; b.views.all = { ...b.views.all!, drill: { ...b.views.all!.drill, objectives } }; return { [`GET ${scope}/ads/board`]: { json: b } }; };
+  await openAds(page, withDrill([objective("Sales", 300), objective("Visits to the store", null)]));
+  const box = page.getByTestId("ads-drill-cpm");
+  await expect(box.getByRole("listitem")).toHaveText([/Sales.*300.*CPM/, /Visits to the store.*Unknown/]);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await openAds(page, withDrill([]));
+  await expect(box).toContainText("No campaign spent money on these dates.");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await openAds(page);
+  await expect(box).toContainText("Metrico does not read the campaign objective yet.");
 });
 
 test("Creatives starts with the board, and the rest is closed under More", async ({ page }) => {

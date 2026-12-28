@@ -40,7 +40,7 @@ function waterfallOf(s: MoneyStatement): WaterfallStep[] {
     step("shipping-charged", "Shipping paid by customers", "plus", r.shippingCharged),
     step("cogs", "COGS", "minus", c.cogs, c.cogs.components ? [child("Unit cost", c.cogs.components.unit), child("Custom cost items", c.cogs.components.custom)] : undefined),
     step("ads", "Ad spend", "minus", s.adSpend, ads),
-    ...(says(s.adVat) ? [{ ...step("ad-vat", "VAT on ad bills", "minus", s.adVat), sourceLabel: "The rate you gave on the VAT page" }] : []),
+    ...(says(s.adVat) ? [{ ...step("ad-vat", "VAT on ad bills", "minus", s.adVat), sourceLabel: "The rate you gave under Cost settings" }] : []),
     step("shipping", "Shipping cost", "minus", c.shippingCost),
     step("fees", "Payment fees", "minus", c.paymentFees, c.paymentFees.components ? [child("Actual", c.paymentFees.components.actual), ...(c.paymentFees.components.gateway ? [child("Reported by Paymob and Kashier", c.paymentFees.components.gateway)] : []), child("Estimated", c.paymentFees.components.estimated)] : undefined),
     step("return-loss", "Return loss", "minus", c.returnLoss),

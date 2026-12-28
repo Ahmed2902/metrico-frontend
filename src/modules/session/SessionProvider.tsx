@@ -178,7 +178,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Set before any child renders so the reporting layer reads the selected store's connected channels.
-  setActiveAdChannels(adChannelsFromStore(stores[0] ?? null));
+  setActiveAdChannels(adChannelsFromStore(stores[0] ?? null), stores[0]?.id ?? null);
 
   // Money is hidden from roles that may not see it (a Viewer). Set before the screens render so every formatter reads the right answer.
   setMoneyAllowed(can(stores[0]?.role, "viewMoney"));

@@ -42,7 +42,8 @@
 .mx-cr-ad .mx-adm-art, .mx-cr-ad > span:first-of-type { flex: none; }
 .mx-cr-ad .mx-adm-art { inline-size: 52px; block-size: 52px; border-radius: 10px; }
 .mx-cr-text { display: grid; gap: 2px; min-inline-size: 0; flex: 1; }
-.mx-cr-text strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-cr-text .mx-link-button { display: block; max-inline-size: 100%; min-inline-size: 0; overflow: hidden; }
+.mx-cr-text strong { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mx-cr-text .mx-note { display: inline-flex; align-items: center; gap: 6px; }
 .mx-cr-table td { font-variant-numeric: tabular-nums; }
 .mx-adrawer-head { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: start; }

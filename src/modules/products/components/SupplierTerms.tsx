@@ -16,7 +16,7 @@ export function SupplierTermsCard({ read, canEdit, locked, onEdit }: { read: { d
   return (
     <Card title="Supplier payment terms" money>
       {read.error ? <EmptyState title="Could not load the suppliers" description={read.error} action={<Button onClick={read.retry}>Try again</Button>} /> : !list ? <LoadingState lines={2} compact /> : list.length === 0 ? (
-        <EmptyState title="No suppliers yet" description={canEdit ? "Set the supplier of a product in the buying plan above. Then add its payment terms here." : "An owner or admin can set the supplier of each product."} />
+        <EmptyState title="No suppliers yet" description={canEdit ? "Set the supplier of a product under What to order above. Then add its payment terms here." : "An owner or admin can set the supplier of each product."} />
       ) : (
         <ul className="mx-plain mx-buy-terms" data-testid="supplier-terms">
           {list.map((s) => (

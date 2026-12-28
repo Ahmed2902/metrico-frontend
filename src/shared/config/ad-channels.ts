@@ -5,6 +5,7 @@
 //
 // `launchFeatures` in features.ts still decides which *connection cards* exist; this decides which
 // channels can be read and selected.
+import { isDemoSource } from "@/modules/demo/demo-mode";
 import { launchFeatures } from "./features";
 
 export type AdChannelFeatures = { meta: boolean; tiktok: boolean; googleAds: boolean };
@@ -36,10 +37,13 @@ export function countAdChannels(channels: AdChannelFeatures) {
   return Number(channels.meta) + Number(channels.tiktok) + Number(channels.googleAds);
 }
 
-let current: AdChannelFeatures = DEFAULT_AD_CHANNELS;
+let current: AdChannelFeatures = DEFAULT_AD_CHANNELS, currentStore: string | null = null;
+/** The demo store advertises on every platform, whatever the real store has connected. */
+const demo = () => isDemoSource(currentStore);
 
 /** Called by the session provider whenever the selected store or its connections change. */
-export function setActiveAdChannels(channels: AdChannelFeatures) {
+export function setActiveAdChannels(channels: AdChannelFeatures, storeId: string | null = null) {
+  currentStore = storeId;
   if (
     channels.meta !== current.meta ||
     channels.tiktok !== current.tiktok ||
@@ -55,12 +59,12 @@ export function setActiveAdChannels(channels: AdChannelFeatures) {
  */
 export const activeAdChannels: Readonly<AdChannelFeatures> = {
   get meta() {
-    return current.meta;
+    return demo() || current.meta;
   },
   get tiktok() {
-    return current.tiktok;
+    return demo() || current.tiktok;
   },
   get googleAds() {
-    return current.googleAds;
+    return demo() || current.googleAds;
   },
 };

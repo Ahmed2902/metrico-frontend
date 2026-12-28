@@ -42,6 +42,7 @@ test("a salary is typed once: insurance suggested, the pay shown by the server, 
   await expect(form.getByRole("alert")).toContainText("Enter the income tax, or choose None or I don't know yet.");
   await form.getByLabel("Name", { exact: true }).fill("Sales");
   await form.getByLabel("Gross salary a month (EGP)").fill("10000");
+  await form.getByLabel("Details (optional)").fill("Works on Fridays too");
   await form.getByLabel("Income tax: what is known").selectOption("unknown");
   await form.getByRole("button", { name: "Suggest insurance" }).click();
   await expect(form.getByLabel("Employee's insurance a month")).toHaveValue("1100");
@@ -52,7 +53,7 @@ test("a salary is typed once: insurance suggested, the pay shown by the server, 
   await expect(preview).toContainText("Not in these figures: income tax.");
   await form.getByRole("button", { name: "Add salary" }).click();
   await expect.poll(() => s.sent.length).toBe(1);
-  expect(s.sent[0]!.body).toMatchObject({ name: "Sales", gross: 10_000, incomeTax: null, employeeInsurance: 1100, companyInsurance: 1875, lastMonth: null, pay: { payDay: 28, coversMonth: "SAME" }, tax: { payDay: 15, coversMonth: "BEFORE" }, insurance: { payDay: 15, coversMonth: "BEFORE" }, trackPayments: false });
+  expect(s.sent[0]!.body).toMatchObject({ name: "Sales", notes: "Works on Fridays too", gross: 10_000, incomeTax: null, employeeInsurance: 1100, companyInsurance: 1875, lastMonth: null, pay: { payDay: 28, coversMonth: "SAME" }, tax: { payDay: 15, coversMonth: "BEFORE" }, insurance: { payDay: 15, coversMonth: "BEFORE" }, trackPayments: false });
 });
 
 test("the parts stand together; the salary opens, changes, ends and is removed", async ({ page }) => {
@@ -77,6 +78,25 @@ test("the parts stand together; the salary opens, changes, ends and is removed",
   await expect.poll(() => s.sent.length).toBe(3);
   expect(s.sent.map((x) => `${x.method} ${x.path}`)).toEqual(["POST /salaries/s1/changes", "POST /salaries/s1/end", "DELETE /salaries/s1"]);
   expect(s.sent[0]!.body).toMatchObject({ gross: 10_000, incomeTax: 0, employeeInsurance: 1100, companyInsurance: 1875 });
+});
+
+test("the details of a salary are kept on its pay and can change; an older server is not asked", async ({ page }) => {
+  const s = server(), sent: unknown[] = [];
+  let notes: string | null = "Two people";
+  await open(page, { routes: { ...s.routes, [`GET ${base}/s1`]: () => ({ json: { ...salary(), notes } }), [`PATCH ${at}/costs/expenses/e-pay`]: (r: Request) => { sent.push(r.postDataJSON()); notes = (r.postDataJSON() as { notes: string }).notes; return { json: {} }; } } });
+  await page.getByRole("button", { name: "Open the salary of Packing team" }).click();
+  const detail = page.getByTestId("salary-detail");
+  await expect(detail.getByTestId("salary-details")).toHaveText("Two people");
+  await detail.getByRole("button", { name: "Change the details" }).click();
+  await detail.getByRole("textbox", { name: "Details" }).fill("Three people from May");
+  await detail.getByRole("button", { name: "Save details" }).click();
+  await expect(detail.getByTestId("salary-details")).toHaveText("Three people from May");
+  expect(sent).toEqual([{ notes: "Three people from May" }]);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await open(page, server());
+  await page.getByRole("button", { name: "Open the salary of Packing team" }).click();
+  await expect(detail).toBeVisible();
+  await expect(detail.getByRole("button", { name: /details/ })).toHaveCount(0);
 });
 
 test("a name with a comma stays whole, and an ended salary can only be removed", async ({ page }) => {

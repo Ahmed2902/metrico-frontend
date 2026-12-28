@@ -22,6 +22,9 @@ test('the board is the server\'s metrics: total, share of sales, parts, return l
   assert.equal(b.parts.reduce((t, p) => t + p.metric.value, 0), b.total.value, 'the parts add up to the server\'s total');
   assert.equal(b.returnFees, m.returnLoss, 'return losses stay apart from the parts');
   assert.deepEqual(b.perOrder.parts.map((p) => p.key), ['cogs', 'ads', 'shipping', 'other']);
+  // A server that sends every part of the cost per order: all are shown, VAT on ad bills only when there is some.
+  const every = costBoardFromMetrics({ ...m, adVatPerOrder: metric(4), paymentFeesPerOrder: metric(3), fixedCostsPerOrder: metric(2), oneOffExpensesPerOrder: metric(1) });
+  assert.deepEqual(every.perOrder.parts.map((p) => p.label), ['Product cost', 'Ads', 'VAT on ad bills', 'Shipping', 'Payment fees', 'Other', 'Fixed costs', 'One-off expenses']);
   assert.equal(b.perOrder.parts.reduce((t, p) => t + p.metric.value, 0), b.perOrder.total.value);
   assert.ok(b.parts.every((p) => p.metric.goodWhen === 'down'));
 });
