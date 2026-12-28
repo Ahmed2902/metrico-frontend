@@ -190,7 +190,9 @@ test('frontend release installs all HTTP probes when Azure has no readiness prob
     assert.deepEqual(probe.httpGet, { path: '/api/health', port: 3000, scheme: 'HTTP' });
     assert.ok(probe.failureThreshold >= 1 && probe.failureThreshold <= 10);
   }
-  assert.equal(probes[0].periodSeconds * probes[0].failureThreshold, 300);
+  // A visitor waits for the first two while the site wakes up; the site still gets over a minute to start.
+  assert.ok(probes[0].initialDelaySeconds <= 5 && probes[0].periodSeconds <= 10 && probes[1].initialDelaySeconds <= 5);
+  assert.ok(probes[0].periodSeconds * probes[0].failureThreshold >= 60);
 });
 
 test('frontend reads the current template after the remote main check', async () => {

@@ -132,12 +132,14 @@ export function validateApp(app, config) {
 const appQuery =
   '{mode:properties.configuration.activeRevisionsMode,external:properties.configuration.ingress.external,port:properties.configuration.ingress.targetPort,fqdn:properties.configuration.ingress.fqdn,registries:properties.configuration.registries[].{server:server,passwordSecretRef:passwordSecretRef},scale:properties.template.scale,latest:properties.latestRevisionName,ready:properties.latestReadyRevisionName,containers:properties.template.containers[].{name:name,image:image,command:command,args:args,probes:probes}}';
 
+// The site can sleep when nobody visits, and then a visitor waits for these probes. So it is asked soon and often whether it is up:
+// at 3, 11, 19 seconds and so on, for 83 seconds. Asked at 10 and then at 40 seconds, the first visit took about 40 seconds.
 export function frontendHealthProbes() {
   return ['Startup', 'Readiness', 'Liveness'].map((type) => ({
     type,
     httpGet: { path: '/api/health', port: 3000, scheme: 'HTTP' },
-    initialDelaySeconds: type === 'Liveness' ? 30 : 10,
-    periodSeconds: type === 'Startup' ? 30 : 10,
+    initialDelaySeconds: type === 'Liveness' ? 30 : type === 'Startup' ? 3 : 1,
+    periodSeconds: type === 'Startup' ? 8 : type === 'Readiness' ? 5 : 10,
     timeoutSeconds: 5,
     successThreshold: 1,
     failureThreshold: type === 'Startup' ? 10 : type === 'Liveness' ? 6 : 3,
