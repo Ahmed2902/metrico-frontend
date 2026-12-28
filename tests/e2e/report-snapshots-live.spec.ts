@@ -422,3 +422,39 @@ test("a public review writes the currency the report carries, and never guesses 
   await expect(page.getByTestId("review-profit-netProfit")).toContainText("USD 3,100");
   await expect(page.getByTestId("review-no-currency")).toHaveCount(0);
 });
+
+/* ---- what the changes are against ---- */
+const NOTE = "Nothing is compared with the week before. The first order Metrico has is from 2026-11-20, so that week is not whole.";
+const summary = "4 in 5 parcels were delivered, better than the week before.";
+const courier = { state: "AVAILABLE", summary, deliveryRate: { state: "AVAILABLE", value: 0.8 } };
+
+test("a review names the dates its changes are against, and says delivery in one line", async ({ page }) => {
+  const review = { ...okReview, comparison: { from: "2026-11-16", to: "2026-11-22", complete: true, note: null }, profit: reviewProfit(), delivery: courier };
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: reviewSnapshot(review) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "OWNER", `/app/reports?reportId=${R1}`);
+  const p = page.getByTestId("review-page");
+  await expect(p.getByTestId("review-change-revenue")).toHaveText("+25.0% vs Nov 16 to Nov 22");
+  await expect(p.getByTestId("review-profit")).toContainText("Changes are against Nov 16 to Nov 22.");
+  await expect(p.getByTestId("review-delivery-summary")).toHaveText(summary);
+  await expect(p).not.toContainText(/\d{4}-\d{2}-\d{2} to/);
+});
+
+test("with no whole period to compare with, it is said once and no line repeats it", async ({ page }) => {
+  const bare = (m: Record<string, unknown>) => ({ ...m, previous: null, changePct: null });
+  const profit = reviewProfit();
+  const review = {
+    ...okReview, why: [NOTE], comparison: { from: "2026-11-16", to: "2026-11-22", complete: false, note: NOTE }, headline: okReview.headline.map(bare), topProducts: okReview.topProducts.map((t) => ({ ...t, changePct: null })),
+    profit: { ...profit, lines: profit.lines.map(bare), netProfit: bare(profit.netProfit) }, delivery: { ...courier, summary: null },
+  };
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: reviewSnapshot(review) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "OWNER", `/app/reports?reportId=${R1}`);
+  const p = page.getByTestId("review-page");
+  // Its date is written like every other date on the page.
+  await expect(p.getByText(NOTE.replace("2026-11-20", "Nov 20"))).toHaveCount(1);
+  await expect(p).not.toContainText("No comparison");
+  await expect(p).not.toContainText("Changes are against");
+  await expect(p.locator("[data-testid^='review-change-']")).toHaveCount(0);
+  await expect(p.getByRole("columnheader", { name: "Change" })).toHaveCount(0);
+  await expect(p.getByTestId("review-delivery-summary")).toHaveCount(0);
+  // The figures themselves are all still there.
+  await expect(p.getByTestId("review-metric-revenue")).toContainText("1,000");
+  await expect(p.getByTestId("review-profit-netProfit")).toContainText("3,100");
+});
