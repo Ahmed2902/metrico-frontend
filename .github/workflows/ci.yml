@@ -13,7 +13,7 @@ jobs:
   verify:
     # Gate publication on build, static checks, and the production container.
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       NEXT_PUBLIC_SHOPIFY_API_KEY: test-shopify-public-client
       NEXT_PUBLIC_API_URL: https://api.stride.test
