@@ -1,6 +1,6 @@
 import type { CostPerOrderResponse } from "@/modules/business-performance/cost-per-order.api";
-/* Typed, API-shaped demo responses (AHM-154). Every screen reads these through DemoClient,
-   the same interface the real API client will implement. Fields that can be unknown,
+/* The shapes Home, Money and the example pages read (AHM-154),
+   from the server or from the examples in client.ts. Fields that can be unknown,
    estimated, assumed or courier-confirmed use the design-system ValueState. */
 import type { ValueSource, ValueState } from "@/shared/design-system/value-state";
 import type { SyncHealth } from "@/modules/business-performance/business-performance.api";
