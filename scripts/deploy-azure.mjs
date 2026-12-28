@@ -132,8 +132,8 @@ export function validateApp(app, config) {
 const appQuery =
   '{mode:properties.configuration.activeRevisionsMode,external:properties.configuration.ingress.external,port:properties.configuration.ingress.targetPort,fqdn:properties.configuration.ingress.fqdn,registries:properties.configuration.registries[].{server:server,passwordSecretRef:passwordSecretRef},scale:properties.template.scale,latest:properties.latestRevisionName,ready:properties.latestReadyRevisionName,containers:properties.template.containers[].{name:name,image:image,command:command,args:args,probes:probes}}';
 
-// The site can sleep when nobody visits, and then a visitor waits for these probes. So it is asked soon and often whether it is up:
-// at 3, 11, 19 seconds and so on, for 83 seconds. Asked at 10 and then at 40 seconds, the first visit took about 40 seconds.
+// With no copy running (minReplicas 0 and nobody visiting) or after a restart, a visitor waits for these probes. So the site is asked
+// soon and often whether it is up: at 3, 11, 19 seconds and so on, for 83 seconds, and not at 10 and then at 40.
 export function frontendHealthProbes() {
   return ['Startup', 'Readiness', 'Liveness'].map((type) => ({
     type,
@@ -226,7 +226,7 @@ export async function deployAzure(
     return { skipped: true };
   }
   log(
-    `Deploying ${config.service} release ${config.sha}; previous ready revision: ${existing.ready ?? 'none'}.`,
+    `Deploying ${config.service} release ${config.sha}; previous ready revision: ${existing.ready ?? 'none'}; copies running: ${existing.scale?.minReplicas ?? 0} to ${existing.scale?.maxReplicas ?? 'default'}.`,
   );
   if (config.service === 'frontend') {
     // Read the full template only after the remote main check. No network request
