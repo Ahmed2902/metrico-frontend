@@ -58,7 +58,7 @@ function CostNotes({ m, open }: { m: ExpenseMonth | null; /** The month is not o
   const statement = useStoreFlag(PROFIT_AND_LOSS_FLAG);
   return (
     <PageNotes>
-      {m?.cost ? <p className="mx-note">&quot;To pay&quot; and &quot;Cost&quot; can differ: a year of rent paid in one month is all in &quot;To pay&quot;, and only one month of it is in &quot;Cost&quot;. If your business gets VAT back, &quot;Cost&quot; also leaves out the VAT inside an expense.</p> : null}
+      {m?.cost ? <p className="mx-note">&quot;To pay&quot; and &quot;Cost&quot; can differ: a year of rent paid in one month is all in &quot;To pay&quot;, and only one month of it is in &quot;Cost&quot;. VAT can make them differ too: &quot;Cost&quot; leaves out VAT your business gets back, and adds VAT on top that it does not get back.</p> : null}
       {m?.cost && open && statement ? <p className="mx-note" data-testid="cost-and-pnl">&quot;Cost&quot; is for the whole month. Profit and loss counts the days up to today, so the two are the same once the month is over.</p> : null}
       <p className="mx-note">Ad spend, shipping, payment fees and product costs are counted on their own. <Link className="mx-card-link" href="/app/finance?tab=costs">See your costs</Link></p>
     </PageNotes>

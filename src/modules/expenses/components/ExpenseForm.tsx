@@ -80,7 +80,7 @@ export function ExpenseForm({ ctx, onDone }: { ctx: Ctx; onDone: () => void }) {
           <legend>Is the VAT in the amount above?</legend>
           <label className="mx-exp-check"><input type="radio" name="vat-where" checked={where === "top"} onChange={() => setWhere("top")} /><span>No, it comes on top</span></label>
           <label className="mx-exp-check"><input type="radio" name="vat-where" checked={where === "inside"} onChange={() => setWhere("inside")} /><span>Yes, it is inside</span></label>
-          {where === "inside" && !cash ? <p className="mx-note" data-testid="vat-inside-note">If your business gets back the VAT it pays, this counts in profit without its VAT. <Link className="mx-card-link" href="/app/finance?tab=vat">Say it once on the VAT page</Link></p> : null}
+          {where && !cash ? <p className="mx-note" data-testid="vat-in-profit">{where === "inside" ? "If your business gets back the VAT it pays, this counts in profit without its VAT." : "If your business does not get back the VAT it pays, the VAT is added to this cost in your profit."} <Link className="mx-card-link" href="/app/finance?tab=vat">Say it once on the VAT page</Link></p> : null}
           {tried && percent !== null && percent > 0 && !where ? <p role="alert" className="mx-note">Choose one.</p> : null}
         </fieldset>
       ) : null}
