@@ -49,6 +49,7 @@ async function open(page: Page, answer: (url: URL) => { status?: number; json: u
 test("the table shows hook, hold and click rate, Unknown for what the platform does not report, and the account medians", async ({ page }) => {
   const urls: string[] = [];
   await open(page, () => ({ json: response() }), urls);
+  await expect.poll(() => urls.length).toBeGreaterThan(0);
   expect(urls[0]).toContain("days=14");
   expect(urls[0]).toContain("limit=25");
   const table = page.getByRole("table", { name: "Creative analysis" });
