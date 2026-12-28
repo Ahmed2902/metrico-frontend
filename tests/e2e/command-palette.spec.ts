@@ -39,6 +39,7 @@ test("arrow keys move the selection and the Search button opens it", async ({ pa
 test("an action switches the theme, and a search with no match says so", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/overview");
+  await expect(page.getByTestId("home-screen")).toBeVisible();
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "Search and jump" });
   await dialog.getByRole("combobox").fill("dark mode");
