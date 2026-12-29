@@ -204,3 +204,82 @@ test("on a phone the amount stands beside the name, nothing scrolls sideways and
   await noSideScroll(page);
   for (const el of [page.getByRole("button", { name: "Add", exact: true }), row.getByRole("button"), page.getByRole("link", { name: "Cost settings" }), page.getByRole("button", { name: "One time", exact: true })]) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
 });
+
+const loss = costRow({ key: "loss:l1", id: "l1", source: "STOCK_LOSS", kind: "STOCK_LOSS", name: "2 × Denim jacket, damaged", details: "Water in the storage room", date: "2027-01-08", repeat: "ONCE", amount: 744.8, knownAmount: 744.8, inProfit: { amount: 744.8, knownAmount: 744.8 }, vatSaid: false });
+const VARIANTS = [{ variantId: "v1", productId: "p1", productTitle: "Denim jacket", variantTitle: "Default Title", sku: "DJ", price: 900, unitCost: 372.4, hasCost: true, source: "MANUAL", setAsPercentOfPrice: null }, { variantId: "v2", productId: "p2", productTitle: "Canvas tote", variantTitle: "Large", sku: null, price: 200, unitCost: null, hasCost: false, source: null, setAsPercentOfPrice: null }];
+const withLosses = (items: Record<string, unknown>[], warnings: unknown[] = []) => ({ json: { ...costMonth("2027-01", expenses(), payments(), items), warnings } });
+
+test("lost or damaged stock: the form asks for a cost only when the server needs one, and one entry is one request id", async ({ page }) => {
+  const sent: Record<string, unknown>[] = [];
+  await open(page, {
+    [MONTH]: () => withLosses([loss]),
+    [`GET ${at}/costs/variants`]: (r: Request) => { const q = new URL(r.url()).searchParams.get("search") ?? "", variants = VARIANTS.filter((v) => v.productTitle.toLowerCase().includes(q.toLowerCase())); return { json: { coverage: { known: 1, total: 2, missing: 1 }, page: 1, limit: 50, total: variants.length, truncated: false, variants } }; },
+    [`POST ${at}/costs/stock-losses`]: (r: Request) => { const b = r.postDataJSON() as Record<string, unknown>; sent.push(b); return b.unitCost === undefined ? { status: 409, json: { error: { code: "STOCK_LOSS_NEEDS_COST", message: "What this product cost is not known. Enter the cost of one piece" } } } : { status: 201, json: { id: "l2", ...b, title: "Canvas tote (Large)", amount: 240 } }; },
+  });
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const panel = page.getByRole("dialog"), save = panel.getByRole("button", { name: "Record it" });
+  await panel.getByRole("button", { name: /^Lost or damaged stock/ }).click();
+  await expect(panel).toContainText("Not for items customers sent back. Those are counted in Returns.");
+  await save.click();
+  await expect(panel.getByRole("alert")).toContainText("Choose a product.");
+  await panel.getByLabel("Find a product").fill("tote");
+  const product = panel.getByRole("combobox", { name: /^Product/ });
+  await expect(product.locator("option")).toHaveText(["Choose a product", "Canvas tote (Large)"]);
+  await product.selectOption("v2");
+  // A search for something else keeps what was chosen.
+  await panel.getByLabel("Find a product").fill("denim");
+  await expect(product.locator("option")).toHaveText(["Choose a product", "Canvas tote (Large)", "Denim jacket · DJ"]);
+  await expect(product).toHaveValue("v2");
+  await panel.getByLabel("What happened").selectOption({ label: "Lost" });
+  await panel.getByLabel("Pieces").fill("3");
+  await panel.getByLabel("Day").fill("2027-01-09");
+  await noSideScroll(page);
+  await save.click();
+  await expect(panel.getByRole("alert")).toContainText("What this product cost is not known. Enter the cost of one piece");
+  await expect(panel).toContainText("The cost of this product is not known. Enter what one piece cost you.");
+  await save.click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]!.clientRequestId).toBe(sent[0]!.clientRequestId);
+  await panel.getByLabel(/^Cost of one piece/).fill("80");
+  await save.click();
+  await expect(page.getByTestId("costs-said")).toHaveText("3 × Canvas tote (Large): EGP 240 counts as a cost on Jan 9.");
+  expect(sent[0]).toEqual({ date: "2027-01-09", variantId: "v2", units: 3, reason: "LOST", notes: null, clientRequestId: sent[0]!.clientRequestId });
+  expect(sent[2]).toMatchObject({ unitCost: 80 });
+  expect(sent[2]!.clientRequestId).not.toBe(sent[0]!.clientRequestId);
+});
+
+test("a loss is a cost and no payment: it can be removed after a question, never marked paid", async ({ page }) => {
+  let gone = false;
+  await open(page, { [MONTH]: () => withLosses(gone ? [] : [loss]), [`DELETE ${at}/costs/stock-losses/l1`]: () => { gone = true; return { json: { id: "l1" } }; } });
+  await expect(cost(page, "loss:l1")).toContainText("Lost or damaged stock");
+  await expect(page.getByRole("group", { name: "Show one kind of cost" }).getByRole("button", { name: /^Lost or damaged stock/ })).toBeVisible();
+  await cost(page, "loss:l1").getByRole("button").click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByTestId("cost-details")).toHaveText("Water in the storage room");
+  await expect(panel.getByTestId("cost-profit-note")).toContainText("It is no payment.");
+  await expect(panel.getByRole("button", { name: /paid/i })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Remove", exact: true }).click();
+  expect(gone).toBe(false);
+  await panel.getByRole("button", { name: "Remove it" }).click();
+  await expect(page.getByTestId("costs-said")).toHaveText('"2 × Denim jacket, damaged" removed.');
+  await expect(cost(page, "loss:l1")).toHaveCount(0);
+});
+
+test("a packaging warning opens the cost it names, also one on another page; an older server has no warning and no lost stock", async ({ page }) => {
+  const far = costRow({ key: "old:box", id: "box", source: "OLD_COST", name: "Boxes and tape", date: "2027-01-02" });
+  const month = (r: Request) => { const n = Number(new URL(r.url()).searchParams.get("page") ?? 1), one = withLosses([], [{ key: "PACKAGING_COUNTED_TWICE", items: ["Printed box"], rows: [{ key: "old:box", name: "Boxes and tape" }] }, { key: "SOMETHING_NEW", items: [], rows: [{ key: "x", name: "Secret code" }] }]).json; return { json: { ...one, items: n === 2 ? [far] : one.items, pagination: { page: n, limit: 50, total: 51, pages: 2 } } }; };
+  await open(page, { [MONTH]: month });
+  const box = page.getByTestId("cost-warnings");
+  await expect(box).toContainText("Packaging is a cost of each order (Printed box) and an expense too (Boxes and tape). Your profit is probably too low. Keep one of them.");
+  await expect(box).not.toContainText("Secret code");
+  await box.getByRole("button", { name: "Open Boxes and tape" }).click();
+  await expect(page.getByRole("dialog", { name: "Boxes and tape" })).toContainText("This cost was entered before payments had dates");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await open(page);
+  await expect(cost(page, "stock:p1")).toBeVisible();
+  await expect(page.getByTestId("cost-warnings")).toHaveCount(0);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: /^One-time cost/ })).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("button", { name: /^Lost or damaged/ })).toHaveCount(0);
+});

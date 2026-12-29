@@ -104,3 +104,13 @@ test("the demo has an order whose costs are in profit, and one that waits for it
   await expect(waiting).toHaveCount(1);
   await expect(waiting.getByRole("button", { name: /^Edit costs/ })).toBeDisabled();
 });
+
+test("the demo has lost and damaged stock, and a packaging warning", async ({ page }) => {
+  await startLive(page);
+  await setupApproved(page, fullStore());
+  await page.goto("/app/finance");
+  await goDemo(page);
+  await page.goto("/app/finance?tab=expenses");
+  await expect(page.locator('[data-kind="STOCK_LOSS"]')).toHaveCount(2);
+  await expect(page.getByTestId("cost-warnings")).toContainText("Check your packaging costs");
+});

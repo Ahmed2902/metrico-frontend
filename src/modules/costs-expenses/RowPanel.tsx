@@ -9,6 +9,7 @@ import { ExpenseDetail } from "@/modules/expenses/components/ExpenseDetail";
 import { SalaryDetail } from "@/modules/expenses/components/SalaryDetail";
 import { StockOrderPanel } from "@/modules/products/components/StockOrderPanel";
 import type { CostRow } from "./costs-expenses.api";
+import { RemoveLoss } from "./StockLoss";
 import { AUTOMATIC_LINK, amountText, kindLabel, profitNote, repeatLabel, rowState, vatLine } from "./costs-expenses.model";
 
 /** One cost of the month: what it is, what it puts into profit, and everything that can be done with it. */
@@ -28,6 +29,7 @@ export function RowPanel({ row, month, ctx, message, timeZone, onGone, onChanged
       {row.source === "EXPENSE" ? <ExpenseDetail id={row.id!} ctx={ctx} message={message} onGone={onGone} />
         : row.source === "SALARY" ? <div className="mx-exp"><SalaryDetail id={row.id!} ctx={ctx} onDone={onGone} /></div>
         : row.source === "STOCK_ORDER" ? <StockOrderPanel storeId={ctx.storeId} id={row.id!} demo={ctx.demo} canEdit={ctx.canEdit} timeZone={timeZone} onChanged={onChanged} />
+        : row.source === "STOCK_LOSS" ? <RemoveLoss row={row} ctx={ctx} onGone={onGone} />
         : row.source === "OLD_COST" ? <p>This cost was entered before payments had dates{row.date ? `, on ${dayText(row.date, ctx.today)}` : ""}. <Link className="mx-card-link" href="/app/finance?tab=expenses&view=settings&part=all">Change it under Cost settings</Link></p>
         : link ? <p><Link className="mx-card-link" href={link.href}>{link.label}</Link></p> : null}
     </div>
