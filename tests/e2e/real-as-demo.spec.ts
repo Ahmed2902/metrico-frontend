@@ -82,7 +82,7 @@ test("on a phone the names in Where gross sales go are not cut off", async ({ pa
   await setupApproved(page, thinStore());
   await page.goto("/app/finance");
   const chart = page.getByTestId("gross-flow").locator("svg");
-  await expect(chart.getByText("VAT collected from customers")).toBeVisible();
+  await expect(chart.getByText("VAT collected from customers", { exact: true })).toBeVisible();
   const box = (await chart.boundingBox())!;
   for (const name of await chart.locator(".mx-flow-name").all()) { const b = (await name.boundingBox())!; expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 0.5); }
 });
