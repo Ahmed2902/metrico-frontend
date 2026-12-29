@@ -47,10 +47,10 @@ export const scheduleErrorText = (e: unknown): string => {
   return x.message || "Something went wrong. Try again.";
 };
 
-/* Ready-made schedules (backend AHM-294). A template that needs a courier says so and cannot be turned on until one is connected. */
+/* Ready-made schedules (backend AHM-294). A template that needs a courier or an ad account says so and cannot be turned on until one is connected. */
 export type ReportTemplate = {
-  key: "DAILY_BRIEF" | "WEEKLY_REVIEW" | "MONTHLY_REVIEW" | "MORNING_PROFIT_BRIEF" | "WEEKLY_REFUSAL_WATCH" | "MONTHLY_PROFIT_AND_LOSS"; title: string; description: string; reportType: string; frequency: Frequency;
-  weekday: number | null; dayOfMonth: number | null; sendTime: string; format: ScheduleFormat; needsCourier: boolean; available: boolean; unavailableReason: string | null;
+  key: string; /** The heading it stands under. Absent on an older server. */ group?: string; title: string; description: string; reportType: string; frequency: Frequency;
+  weekday: number | null; dayOfMonth: number | null; sendTime: string; format: ScheduleFormat; needsCourier: boolean; needsAds?: boolean; available: boolean; unavailableReason: string | null;
 };
 const tpl = (storeId: string, key: string) => `${base(storeId)}/templates/${encodeURIComponent(key)}`;
 export const listReportTemplates = (storeId: string) => api<{ courierConnected: boolean; templates: ReportTemplate[] }>(`${base(storeId)}/templates`);

@@ -2,9 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import Link from "next/link";
+import { REPORT_GROUPS } from "../report-snapshots.model";
 import { listReportTemplates, scheduleErrorText, sendTemplateSample, turnOnTemplate, updateSchedule, type ReportTemplate } from "../report-schedules.api";
 
 const RECOMMENDED: string[] = ["WEEKLY_REVIEW", "MONTHLY_REVIEW"];
+/** Often read by someone outside the store, such as the accountant. */
+const TO_OUTSIDE: string[] = [...RECOMMENDED, "MONTH_END_PACK"];
 /** Weekday numbers follow the schedules: 1 Monday to 7 Sunday. */
 const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 type Pick = { weekday: number; dayOfMonth: number; sendTime: string };
@@ -20,7 +24,14 @@ export function parseOutsideEmails(text: string): { emails: string[]; problem: s
   return { emails, problem: null };
 }
 
-/* Ready-made scheduled reports (AHM-294): turn one on in a click, or email yourself a sample first. One that needs a courier says so and stays off until one is connected. */
+/** Under the headings of the server, in its order; the recommended ones first in each. A server that sends no headings gives one list. */
+export function templateGroups(templates: ReportTemplate[]): { id: string; label: string | null; items: ReportTemplate[] }[] {
+  const first = (list: ReportTemplate[]) => [...list].sort((a, b) => Number(RECOMMENDED.includes(b.key)) - Number(RECOMMENDED.includes(a.key)) || RECOMMENDED.indexOf(a.key) - RECOMMENDED.indexOf(b.key));
+  if (!templates.some((t) => t.group)) return [{ id: "all", label: null, items: first(templates) }];
+  return [...new Set(templates.map((t) => t.group ?? "OTHER"))].map((id) => ({ id, label: REPORT_GROUPS.find((g) => g.id === id)?.label ?? "More", items: first(templates.filter((t) => (t.group ?? "OTHER") === id)) }));
+}
+
+/* Ready-made scheduled reports (AHM-294): turn one on in a click, or email yourself a sample first. One that needs a courier or an ad account says so and stays off until one is connected. */
 export function ReportTemplates({ storeId, canManage, onTurnedOn, demo = false }: { demo?: boolean; storeId: string; canManage: boolean; onTurnedOn?: () => void }) {
   const [templates, setTemplates] = useState<ReportTemplate[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,12 +71,16 @@ export function ReportTemplates({ storeId, canManage, onTurnedOn, demo = false }
         {error ? <EmptyState title="Could not load the ready-made reports" description={error} action={<Button onClick={load}>Try again</Button>} />
           : !templates ? <LoadingState lines={2} compact />
           : (
-            <ul className="mx-plain mx-report-templates" aria-label="Ready-made reports">
-              {[...templates].sort((a, b) => Number(RECOMMENDED.includes(b.key)) - Number(RECOMMENDED.includes(a.key)) || RECOMMENDED.indexOf(a.key) - RECOMMENDED.indexOf(b.key)).map((t) => (
+            templateGroups(templates).map((g) => (
+              <section key={g.id} className="mx-report-group" aria-labelledby={g.label ? `templates-${g.id}` : undefined}>
+                {g.label ? <h3 id={`templates-${g.id}`}>{g.label}</h3> : null}
+                <ul className="mx-plain mx-report-templates" aria-label={g.label ? `Ready-made reports: ${g.label}` : "Ready-made reports"}>
+                {g.items.map((t) => (
                 <li key={t.key} data-template={t.key} data-recommended={RECOMMENDED.includes(t.key)} className="mx-stack">
                   <strong>{t.title} {RECOMMENDED.includes(t.key) ? <Badge tone="success">Recommended</Badge> : null}</strong>
                   <span className="mx-note">{t.description}</span>
                   {!t.available && t.unavailableReason ? <span className="mx-note" data-testid={`template-reason-${t.key}`}>{t.unavailableReason}</span> : null}
+                  {!t.available && canManage && !demo && (t.needsCourier || t.needsAds) ? <span><Link className="mx-card-link" href="/app/integrations">Open Connections</Link></span> : null}
                   {canManage && t.available && t.frequency !== "DAILY" ? (() => {
                     const p = pickOf(t);
                     const set = (patch: Partial<Pick>) => setPicks({ ...picks, [t.key]: { ...p, ...patch } });
@@ -78,7 +93,7 @@ export function ReportTemplates({ storeId, canManage, onTurnedOn, demo = false }
                     );
                   })() : null}
                   {canManage && t.frequency === "WEEKLY" && RECOMMENDED.includes(t.key) ? <span className="mx-note" data-testid={`template-week-note-${t.key}`}>A week runs Sunday to Saturday, so this report is sent on Sunday, after the nightly sync.</span> : null}
-                  {canManage && t.available && RECOMMENDED.includes(t.key) ? (
+                  {canManage && t.available && TO_OUTSIDE.includes(t.key) ? (
                     <label className="mx-filter-field" data-testid={`template-outside-${t.key}`}>
                       <span>Also send to people outside your team (optional)</span>
                       <input aria-label={`${t.title} outside recipients`} disabled={demo} placeholder="accountant@example.com, agency@example.com" value={outside[t.key] ?? ""} onChange={(e) => setOutside({ ...outside, [t.key]: e.target.value })} />
@@ -92,8 +107,10 @@ export function ReportTemplates({ storeId, canManage, onTurnedOn, demo = false }
                     </span>
                   ) : null}
                 </li>
-              ))}
-            </ul>
+                ))}
+                </ul>
+              </section>
+            ))
           )}
         {demo && canManage ? <p className="mx-note" style={{ margin: 0 }}>Demo data cannot be changed.</p> : null}
         {!canManage ? <p className="mx-note" style={{ margin: 0 }}>Only owners and admins can turn these on.</p> : null}

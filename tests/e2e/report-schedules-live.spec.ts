@@ -306,3 +306,23 @@ test("a Viewer cannot be picked for a report, and one already on it is said to b
   await expect.poll(() => bodies.length).toBe(1);
   expect(bodies[0]!.memberUserIds).toEqual(["u1"]);
 });
+
+test("ready-made reports stand under the headings of the server; one that needs an ad account says so and leads to Connections", async ({ page }) => {
+  const list = [tmpl("DAILY_BRIEF", "Daily brief", { group: "BUSINESS" }), tmpl("WEEKLY_REVIEW", "Weekly review", { group: "BUSINESS", frequency: "WEEKLY", weekday: 7 }), tmpl("MONTH_END_PACK", "Month-end pack", { group: "MONEY", reportType: "MONTH_END_PACK", frequency: "MONTHLY", dayOfMonth: 1 }), tmpl("ADS_REPORT", "Ads report", { group: "ADS", needsAds: true, available: false, unavailableReason: "Needs an ad account" }), tmpl("SOMETHING_NEW", "Something new", { group: "NEW_GROUP" })];
+  await open(page, { [`GET ${scope}/templates`]: { json: { courierConnected: false, templates: list } } });
+  const box = page.getByTestId("report-templates");
+  await expect(box.getByRole("heading", { level: 3 })).toHaveText(["Your business", "Money", "Ads", "More"]);
+  await expect(box.getByRole("list", { name: "Ready-made reports: Your business" }).locator("li[data-template]").first()).toHaveAttribute("data-template", "WEEKLY_REVIEW");
+  const ads = box.locator('li[data-template="ADS_REPORT"]');
+  await expect(ads).toContainText("Needs an ad account");
+  await expect(ads.getByRole("link", { name: "Open Connections" })).toHaveAttribute("href", "/app/integrations");
+  await expect(ads.getByRole("button", { name: "Turn on" })).toBeDisabled();
+  await expect(box.getByLabel("Month-end pack outside recipients")).toBeVisible();
+});
+
+test("the month-end pack can only be sent every month", async ({ page }) => {
+  await open(page, { "GET /v1/stores/store_test_1/feature-flags": { json: { flags: { "profit-and-loss": true } } } });
+  await page.getByRole("button", { name: "New schedule" }).click();
+  await page.getByLabel("Schedule report").selectOption("MONTH_END_PACK");
+  await expect(page.getByLabel("Frequency").locator("option")).toHaveText(["Every month"]);
+});

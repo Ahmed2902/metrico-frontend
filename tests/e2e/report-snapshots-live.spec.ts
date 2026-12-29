@@ -503,3 +503,76 @@ test("orders placed says what customers pay, never calls it sales, and an amount
   await expect(part).toContainText("1 order in another currency is not in the amounts.");
   await expect(part).not.toContainText(/revenue|sales/i);
 });
+
+const sheet = (over: Record<string, unknown> = {}) => ({
+  sheet: 1, title: "Ads", currency: "EGP", asOf: null, comparison: { from: "2026-11-16", to: "2026-11-22", complete: true, note: null },
+  figures: [
+    { key: "spend", label: "Ad spend", unit: "MONEY", value: 1234, atLeast: true, changePct: 8, goodWhen: "DOWN" }, { key: "roas", label: "Sales for each 1 spent", unit: "RATIO", value: 1.74, atLeast: false, changePct: null, goodWhen: "UP" },
+    { key: "profit", label: "Profit after ads", unit: "MONEY", value: null, atLeast: false, changePct: null, goodWhen: "UP" },
+  ],
+  tables: [
+    { key: "campaigns", title: "Campaigns", empty: "No campaign ran.", more: 4, columns: [{ label: "Spend", unit: "MONEY" }, { label: "Orders", unit: "COUNT" }, { label: "Share", unit: "PERCENT" }, { label: "Started", unit: "DATE" }, { label: "What to do", unit: "TEXT" }], rows: [{ label: "Winter drop", detail: "Meta", values: [900, 12, 12.3, "2026-11-01", "Keep it"] }, { label: "Old winners", detail: null, values: [334, null, "-", null, "Look at it"] }] },
+    { key: "groups", title: "Ad groups", empty: "No ad group ran.", more: 0, columns: [{ label: "Spend", unit: "MONEY" }], rows: [] },
+  ],
+  notes: ["Ad platforms count their own sales."], ...over,
+});
+const adsReport = (content: Record<string, unknown>) => snapshot(R1, { type: "ADS_REPORT", completeness: "COMPLETE", missing: [], content });
+
+test("any newer report is a sheet: units, at least, what is not known, changes, what is left out and an empty table", async ({ page }) => {
+  let content: Record<string, unknown> = { adsReport: sheet() };
+  await open(page, { [`GET ${scope}/reports/${R1}`]: () => ({ json: adsReport(content) }) }, "OWNER", `/app/reports?reportId=${R1}`);
+  const part = page.getByTestId("section-adsReport");
+  await expect(page.getByTestId("report-panel")).toContainText("Ads report");
+  await expect(part.getByRole("heading", { level: 3 })).toHaveText("Ads");
+  await expect(part.getByTestId("sheet-spend")).toContainText("At least EGP 1,234");
+  await expect(part.getByTestId("sheet-spend").locator("[data-tone]")).toHaveAttribute("data-tone", "bad");
+  await expect(part.getByTestId("sheet-roas")).toContainText("1.74xNo comparison");
+  await expect(part.getByTestId("sheet-profit")).toContainText("Unknown");
+  await expect(part.getByTestId("sheet-comparison")).toHaveText("Changes are against Nov 16 to 22, 2026.");
+  const table = part.getByRole("table", { name: "Campaigns" });
+  await expect(table.getByRole("row").nth(1).getByRole("cell")).toContainText(["EGP 900", "12", "12.3%", "Nov 1, 2026", "Keep it"]);
+  await expect(table.getByRole("row").nth(2).getByRole("cell")).toContainText(["EGP 334", "Unknown", "-", "Unknown", "Look at it"]);
+  await expect(part.getByTestId("sheet-table-campaigns")).toContainText("4 more not shown.");
+  await expect(part.getByTestId("sheet-table-groups")).toContainText("No ad group ran.");
+  await expect(part).toContainText("Ad platforms count their own sales.");
+  // The period before is not whole: one sentence, no change beside a figure.
+  content = { adsReport: sheet({ comparison: { from: "2026-11-16", to: "2026-11-22", complete: false, note: "The week before is not complete." } }) };
+  await page.reload();
+  await expect(part.getByTestId("sheet-comparison")).toHaveText("The week before is not complete.");
+  await expect(part.locator("[data-tone]")).toHaveCount(0);
+  // The stock of a moment compares nothing.
+  content = { stockReport: sheet({ title: "Stock and reorder", asOf: "2026-11-30", comparison: null }) };
+  await page.reload();
+  await expect(page.getByTestId("section-stockReport")).toContainText("As it was on Nov 30, 2026.");
+  await expect(page.getByTestId("sheet-comparison")).toHaveCount(0);
+  await expect(page.getByText("No comparison")).toHaveCount(0);
+});
+
+for (const [where, width] of [["the app on a computer", 1280], ["the app on a phone", 375], ["a shared link on a phone", 375]] as const) test(`every value of a sheet is on screen in ${where}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const columns = ["Profit", "Net sales", "Units", "Margin", "Ad spend", "Returned"], wide = sheet({ tables: [{ key: "campaigns", title: "Products", empty: "", more: 0, columns: columns.map((label) => ({ label, unit: "MONEY" })), rows: [{ label: "Linen shirt, long sleeve", detail: "Losing money after ads", values: [-1320.5, 123400, 42000, 31200, 5200, 4100] }] }] });
+  if (where.startsWith("a shared")) await publicPage(page, () => ({ json: publicReport({ report: { ...publicReport().report, title: "Ads report", type: "ADS_REPORT" }, content: { adsReport: wide } }) }));
+  else await open(page, { [`GET ${scope}/reports/${R1}`]: { json: adsReport({ adsReport: wide }) } }, "OWNER", `/app/reports?reportId=${R1}`);
+  const part = page.getByTestId("section-adsReport"), table = part.getByRole("table", { name: "Products" });
+  await expect(table).toBeVisible();
+  const box = (await part.boundingBox())!, cells = await table.getByRole("cell").all();
+  expect(cells).toHaveLength(columns.length);
+  for (const c of cells) { const b = (await c.boundingBox())!; expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 0.5); }
+  if (width < 600) for (const name of columns) await expect(table.locator(".mx-sheet-label").getByText(name, { exact: true })).toBeVisible();
+});
+
+test("a viewer reads Not available for your role for a sheet, not that it is missing", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: adsReport({ adsReport: null }) } }, "VIEWER", `/app/reports?reportId=${R1}`);
+  const part = page.getByTestId("section-adsReport");
+  await expect(part).toContainText("Not available for your role");
+  await expect(part).not.toContainText("Not included");
+});
+
+test("the types stand under headings, and the month-end pack asks for a whole month", async ({ page }) => {
+  await open(page, { [`GET ${scope}/feature-flags`]: { json: { flags: { "profit-and-loss": true } } }, [`GET ${scope}/reports/readiness`]: { json: { type: "MONTH_END_PACK", period: { from: "2026-11-01", to: "2026-11-30", timezone: "UTC" }, sources, completeness: "COMPLETE", produce: ["profitAndLoss", "monthCosts", "owedMoney"], withheld: [], missing: [], contractVersion: 1 } } });
+  const types = page.getByLabel("New report type");
+  expect(await types.locator("optgroup").evaluateAll((all) => all.map((g) => (g as HTMLOptGroupElement).label))).toEqual(["Your business", "Money", "Ads", "Stock and products", "Customers", "Delivery"]);
+  await types.selectOption("MONTH_END_PACK");
+  await expect(page.getByLabel("Report month")).toBeVisible();
+  await expect(page.getByTestId("report-readiness")).toContainText("It will hold: Profit and loss, Costs of the month, Money owed.");
+});
