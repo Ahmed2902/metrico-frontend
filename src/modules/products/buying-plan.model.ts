@@ -1,6 +1,6 @@
 import { parseAmount } from "@/modules/settings/costs-live.model";
 import { guardMoney } from "@/shared/lib/money-access";
-import type { BalanceDue, BuyingPlan, Payment, PaymentInput, PaymentLabel, PlanItem, PlanSupplier, Purchase, PurchaseEdit, PurchaseStatus, Supplier, SupplierTerms } from "./buying-plan.api";
+import type { BalanceDue, BuyingPlan, Payment, PaymentInput, PaymentLabel, PlanItem, PlanSupplier, Purchase, PurchaseCosts, PurchaseEdit, PurchaseStatus, Supplier, SupplierTerms } from "./buying-plan.api";
 
 /* Words, order and form checks for the buying plan. Pure functions. No amount is ever added up or multiplied here: totals come from the server. */
 
@@ -62,7 +62,7 @@ export function totalReason(p: Pick<Purchase, "lines">): string {
 export type LineDraft = { key: string; variantId: string | null; title: string; units: string; unitCost: string; /** The day the plan's units are for. Shown, never sent. */ orderBy?: string | null };
 export type PaymentDraft = { key: string; id?: string; label: PaymentLabel; dueDate: string; amount: string; paidDate: string | null };
 export type PurchaseDraft = {
-  /** VAT on the invoice as typed. Absent: not touched. */ vat?: string; supplierName: string; status: "PLANNED" | "ORDERED" | "RECEIVED"; /** The day it arrived, for one that is here already. */ receivedDate?: string; orderDate: string; expectedArrivalDate: string; notes: string; lines: LineDraft[]; /** Days from order to arrival that the arrival date follows until it is typed over. */ leadDays: number | null; /** Off: payments are left out of the request. */ ownPayments: boolean; payments: PaymentDraft[]; /** The person said so. Payments that are just empty are not known. */ nothingToPay: boolean };
+  /** VAT, freight and customs as typed. Absent: not touched. */ vat?: string; freight?: string; customs?: string; supplierName: string; status: "PLANNED" | "ORDERED" | "RECEIVED"; /** The day it arrived, for one that is here already. */ receivedDate?: string; orderDate: string; expectedArrivalDate: string; notes: string; lines: LineDraft[]; /** Days from order to arrival that the arrival date follows until it is typed over. */ leadDays: number | null; /** Off: payments are left out of the request. */ ownPayments: boolean; payments: PaymentDraft[]; /** The person said so. Payments that are just empty are not known. */ nothingToPay: boolean };
 
 let seq = 0;
 const key = () => `k${++seq}`;
@@ -134,6 +134,44 @@ export function checkPayments(d: Pick<PurchaseDraft, "payments" | "nothingToPay"
   return errors.length ? { errors: [...new Set(errors)] } : { value };
 }
 
+/* ---- Freight, customs and prices ---- */
+export const typedAmount = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n));
+/** Only what was typed is sent, so an untouched field leaves what the server has. Empty is not said (null), never 0. */
+function readExtras(d: { freight?: string; customs?: string }, errors: string[]): Pick<PurchaseEdit, "freightAmount" | "customsAmount"> {
+  const read = (raw: string | undefined, what: string) => {
+    if (raw === undefined) return undefined;
+    const n = parseAmount(raw);
+    if (raw.trim() && n === null) errors.push(`${what} must be a number. Leave it empty if you do not know it yet.`);
+    return n;
+  };
+  const freightAmount = read(d.freight, "Freight"), customsAmount = read(d.customs, "Customs");
+  return { ...(freightAmount === undefined ? {} : { freightAmount }), ...(customsAmount === undefined ? {} : { customsAmount }) };
+}
+export type CostsDraft = { freight: string; customs: string; /** One per line, in their order. */ prices: string[] };
+export const costsDraft = (p: Purchase): CostsDraft => ({ freight: typedAmount(p.freightAmount), customs: typedAmount(p.customsAmount), prices: p.lines.map((l) => typedAmount(l.unitCost)) });
+/** What changed of the costs of an order, or what is wrong with it. */
+export function checkCosts(d: CostsDraft, p: Purchase): { value: PurchaseCosts; errors?: undefined } | { errors: string[]; value?: undefined } {
+  const errors: string[] = [], { freightAmount, customsAmount } = readExtras(d, errors);
+  const prices = p.lines.flatMap((l, line) => {
+    const raw = d.prices[line] ?? "", unitCost = parseAmount(raw);
+    if (raw.trim() && unitCost === null) errors.push(`${l.title}: the price must be a number. Leave it empty if you do not know it.`);
+    return unitCost === l.unitCost ? [] : [{ line, unitCost }];
+  });
+  if (errors.length) return { errors: [...new Set(errors)] };
+  const value: PurchaseCosts = { ...(freightAmount !== (p.freightAmount ?? null) ? { freightAmount } : {}), ...(customsAmount !== (p.customsAmount ?? null) ? { customsAmount } : {}), ...(prices.length ? { prices } : {}) };
+  return Object.keys(value).length ? { value } : { errors: ["Nothing has changed yet."] };
+}
+const hasExtras = (p: Pick<Purchase, "freightAmount" | "customsAmount">) => Boolean(p.freightAmount || p.customsAmount);
+/** What the cost of one unit includes. */
+export const unitCostLabel = (p: Pick<Purchase, "freightAmount" | "customsAmount">) => (hasExtras(p) ? "Cost per unit with freight and customs" : "Cost per unit");
+/** What an order that arrived does to the profit, in words. Nothing for one that is on its way, and nothing on an older server. */
+export function profitUse(p: Pick<Purchase, "status" | "lines" | "receivedDate" | "setsProductCost" | "freightAmount" | "customsAmount">, day: (d: string) => string): string[] {
+  if (p.status !== "RECEIVED" || p.setsProductCost === undefined) return [];
+  // With freight or customs, one missing price leaves the share of every line unknown.
+  const missing = p.lines.some((l) => l.variantId) && p.lines.some((l) => l.unitCost === null && (l.variantId !== null || hasExtras(p)));
+  return [...(p.setsProductCost && p.receivedDate ? [`Used in your profit since ${day(p.receivedDate)}, averaged with the stock you had left.`] : []), ...(missing ? ["Add the price so your profit can use it."] : [])];
+}
+
 /** The request to send, or everything that is wrong with what was typed. An empty cost is unknown (null), never 0. */
 export function checkDraft(d: PurchaseDraft, today: string, purchase?: Purchase): { value: PurchaseEdit; errors?: undefined } | { errors: string[]; value?: undefined } {
   const errors: string[] = [];
@@ -157,13 +195,14 @@ export function checkDraft(d: PurchaseDraft, today: string, purchase?: Purchase)
     if (l.unitCost.trim() && cost === null) errors.push(`${name}: the unit cost must be a number. Leave it empty if you do not know it.`);
     return { variantId: l.variantId, title: l.title.trim(), units: units ?? 0, unitCost: cost };
   });
+  const extras = readExtras(d, errors);
   let payments: PaymentInput[] | undefined;
   if (d.ownPayments) payments = readPayments(d, Boolean(purchase), errors, purchase ? null : today);
   if (errors.length) return { errors: [...new Set(errors)] };
   // Payments go back only when they really changed, so the ones made from the terms keep following the purchase.
   // An empty list tells the server there is nothing to pay. It is sent only when the person ticked that, never for a purchase that just has none.
   if (purchase && payments && samePayments(payments, purchase)) payments = undefined;
-  return { value: { supplierName: supplier || null, orderDate: d.orderDate, expectedArrivalDate: (d.status === "RECEIVED" && !purchase ? "" : d.expectedArrivalDate) || null, notes: d.notes.trim() || null, lines, ...(payments ? { payments } : {}) } };
+  return { value: { supplierName: supplier || null, orderDate: d.orderDate, expectedArrivalDate: (d.status === "RECEIVED" && !purchase ? "" : d.expectedArrivalDate) || null, notes: d.notes.trim() || null, ...extras, lines, ...(payments ? { payments } : {}) } };
 }
 
 /** What the server will do about payments when none are typed, in words. `suppliers` is null until they are read: not known is not "no terms". */
@@ -200,7 +239,8 @@ export function knownCostText(x: { knownCost: number; unitsWithoutCost: number }
 export function savedDiffers(sent: PurchaseEdit & { status: Purchase["status"] }, p: Purchase): boolean {
   const same = (a: { supplierName: string | null; status: string; orderDate: string; expectedArrivalDate: string | null; notes: string | null; lines: { variantId: string | null; title: string; units: number; unitCost: number | null }[] }) => JSON.stringify([a.supplierName, a.status, a.orderDate, a.expectedArrivalDate, a.notes || null, a.lines.map((l) => [l.variantId, l.title, l.units, l.unitCost])]);
   const paid = (list: { label: string; dueDate: string | null; amount: number }[]) => JSON.stringify(list.map((x) => [x.label, x.dueDate, x.amount]).sort());
-  return same(sent) !== same(p) || (sent.vatAmount !== undefined && sent.vatAmount !== (p.vatAmount ?? null)) || (sent.payments !== undefined && paid(sent.payments) !== paid(p.payments));
+  const other = (["vatAmount", "freightAmount", "customsAmount"] as const).some((k) => sent[k] !== undefined && sent[k] !== (p[k] ?? null));
+  return same(sent) !== same(p) || other || (sent.payments !== undefined && paid(sent.payments) !== paid(p.payments));
 }
 /** No clear answer came back, so the write may or may not have been saved. */
 export const isUnsure = (e: unknown) => { const status = (e as { status?: number } | null)?.status; return status === undefined || status === 502 || status === 504; };

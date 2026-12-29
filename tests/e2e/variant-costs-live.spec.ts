@@ -8,7 +8,7 @@ const scope = "/v1/stores/store_test_1";
 const costs = `${scope}/costs`;
 const BATCH = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
-type Row = { variantId: string; productId: string; productTitle: string; variantTitle: string | null; sku: string | null; price: number | null; unitCost: number | null; costInProfit?: number | null; hasCost: boolean; source: "SHOPIFY" | "MANUAL" | null; setAsPercentOfPrice: number | null };
+type Row = { variantId: string; productId: string; productTitle: string; variantTitle: string | null; sku: string | null; price: number | null; unitCost: number | null; costInProfit?: number | null; hasCost: boolean; source: "SHOPIFY" | "MANUAL" | "STOCK_ORDER" | null; setAsPercentOfPrice: number | null };
 const row = (i: number, over: Partial<Row> = {}): Row => ({ variantId: `v${i}`, productId: `p${i}`, productTitle: `Product ${i}`, variantTitle: i % 2 ? "Default Title" : "Large", sku: `SKU-${i}`, price: 100 + i, unitCost: 40, hasCost: true, source: "SHOPIFY", setAsPercentOfPrice: null, ...over });
 
 function api(opts: { role?: string; failBulk?: boolean; rows?: Row[] } = {}) {
@@ -160,4 +160,19 @@ test("a cost shared by every variant of a product is saved for the product, not 
 test("each variant row shows its product's picture", async ({ page }) => {
   await open(page);
   await expect(page.getByTestId("variant-costs").locator("tbody tr").first().locator(".product-identity")).toBeVisible();
+});
+
+test("a cost from a stock order says so, and changing it says that it corrects the order", async ({ page }) => {
+  const a = await open(page, api({ rows: [row(1, { source: "STOCK_ORDER", unitCost: 115 }), row(2)] }));
+  await expect(page.getByTestId("cost-from-order")).toHaveCount(1);
+  await expect(page.getByRole("row", { name: /Product 1/ })).toContainText("USD 115Stock order");
+  await page.getByRole("button", { name: /^Edit the cost of Product 1/ }).click();
+  const form = page.getByRole("form", { name: "Edit the cost of a variant" });
+  await expect(form.getByTestId("corrects-order")).toHaveText("This cost comes from a stock order. What you set here corrects it from that day, until the next stock order arrives.");
+  await form.getByLabel("Cost per unit").fill("110");
+  await form.getByRole("button", { name: "Save cost" }).click();
+  await expect.poll(() => a.calls.find((c) => c.method === "PUT")?.body).toMatchObject({ scopeType: "VARIANT", scopeId: "v1", amount: 110 });
+  await page.getByRole("button", { name: /^Edit the cost of Product 2/ }).click();
+  await expect(form).toBeVisible();
+  await expect(form.getByTestId("corrects-order")).toHaveCount(0);
 });

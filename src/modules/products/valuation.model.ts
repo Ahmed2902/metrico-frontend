@@ -25,7 +25,7 @@ export const slowRule = (days: number) => `More than ${days} days of cover, or n
 /** The cost breakdown of a variant: base cost plus each custom per-unit cost. */
 export function costBreakdown(u: VariantRow["unitCost"], currency: string): { label: string; text: string }[] {
   const rows: { label: string; text: string }[] = [];
-  if (u.baseCost !== null) rows.push({ label: u.source === "MANUAL" ? "Cost you set in Metrico" : "Shopify cost", text: money(u.baseCost, u.currency ?? currency) });
+  if (u.baseCost !== null) rows.push({ label: u.source === "MANUAL" ? "Cost you set in Metrico" : u.source === "STOCK_ORDER" ? "Cost from your stock order" : "Shopify cost", text: money(u.baseCost, u.currency ?? currency) });
   for (const c of u.customItems) rows.push({ label: c.name, text: money(c.amount, u.currency ?? currency) });
   return rows;
 }

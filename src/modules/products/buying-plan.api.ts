@@ -27,21 +27,23 @@ export type BuyingPlan = {
 
 export type PurchaseStatus = "PLANNED" | "ORDERED" | "RECEIVED" | "CANCELLED";
 export type PaymentLabel = "DEPOSIT" | "BALANCE" | "OTHER";
-export type PurchaseLine = { variantId: string | null; title: string; units: number; unitCost: number | null; lineCost: number | null };
+export type PurchaseLine = { variantId: string | null; title: string; units: number; unitCost: number | null; lineCost: number | null; /** One unit with its share of the freight and customs. Null: not known. Absent on an older server. */ landedUnitCost?: number | null };
 /** dueDate is null while it depends on an arrival date nobody has entered. fromTerms: built from the supplier terms, so while unpaid it follows the dates and the total; false never moves. */
 export type Payment = { id: string; label: PaymentLabel; dueDate: string | null; amount: number; paidDate: string | null; fromTerms: boolean };
 export type Purchase = {
   id: string; supplierName: string | null; status: PurchaseStatus; orderDate: string; expectedArrivalDate: string | null; receivedDate: string | null; notes: string | null; currency: string;
-  lines: PurchaseLine[]; total: number | null; /** VAT on the invoice. Null: not said. */ vatAmount?: number | null; /** The total minus all payments. Null: not known. */ paymentsDifference?: number | null; payments: Payment[]; createdAt: string; updatedAt: string;
+  lines: PurchaseLine[]; /** The goods with their freight and customs. */ total: number | null; /** The goods alone. */ goodsTotal?: number | null; /** On top of the goods. Null: not said. */ freightAmount?: number | null; customsAmount?: number | null; /** It arrived, and what the products cost follows from it since its received date. */ setsProductCost?: boolean; /** VAT on the invoice. Null: not said. */ vatAmount?: number | null; /** The total minus all payments. Null: not known. */ paymentsDifference?: number | null; payments: Payment[]; createdAt: string; updatedAt: string;
 };
 export type PurchaseList = { currency: string; items: Purchase[]; pagination: { page: number; limit: number; total: number } };
 
 export type PaymentInput = { id?: string; label: PaymentLabel; dueDate: string | null; amount: number; /** Only on a new purchase: it is paid already. */ paidDate?: string };
 export type PurchaseEdit = {
-  /** Left out: unchanged. */ vatAmount?: number | null;
+  /** Left out: unchanged. Null: not said. */ vatAmount?: number | null; freightAmount?: number | null; customsAmount?: number | null;
   supplierName: string | null; orderDate: string; expectedArrivalDate: string | null; notes: string | null;
   lines: { variantId: string | null; title: string; units: number; unitCost: number | null }[]; payments?: PaymentInput[];
 };
+/** What an order cost, also after it arrived. Left out: unchanged. Null: not said. A price is given by the place of its line, from 0. */
+export type PurchaseCosts = { freightAmount?: number | null; customsAmount?: number | null; prices?: { line: number; unitCost: number | null }[] };
 /** clientRequestId: one per opened form and the same on every retry, so a retry cannot make a second purchase. */
 export type PurchaseCreate = PurchaseEdit & { status: "PLANNED" | "ORDERED" | "RECEIVED"; /** With RECEIVED: the day it arrived. */ receivedDate?: string; clientRequestId: string };
 
@@ -62,5 +64,7 @@ export const createPurchase = (storeId: string, body: PurchaseCreate) => storeAp
 export const editPurchase = (storeId: string, id: string, body: PurchaseEdit) => storeApi<Purchase>(storeId, purchase(id), send("PUT", body));
 /** The full list: known payments with their id, new ones without. An empty list says there is nothing to pay. Also works on a received purchase. */
 export const setPurchasePayments = (storeId: string, id: string, payments: PaymentInput[]) => storeApi<Purchase>(storeId, `${purchase(id)}/payments`, send("PUT", { payments }));
+/** Freight and customs bills often come after the goods. The sales since it arrived are worked out again by the server. */
+export const setPurchaseCosts = (storeId: string, id: string, body: PurchaseCosts) => storeApi<Purchase>(storeId, `${purchase(id)}/costs`, send("PUT", body));
 export const setPurchaseStatus = (storeId: string, id: string, body: { status: PurchaseStatus; date?: string }) => storeApi<Purchase>(storeId, `${purchase(id)}/status`, send("POST", body));
 export const setPaymentPaid = (storeId: string, id: string, paymentId: string, paidDate: string | null) => storeApi<Purchase>(storeId, `${purchase(id)}/payments/${encodeURIComponent(paymentId)}/paid`, send("POST", { paidDate }));

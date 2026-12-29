@@ -13,7 +13,7 @@ export type CostRow = {
   date: string | null; repeat: "ONCE" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "QUARTERLY" | "YEARLY" | null; amount: number | null; knownAmount: number; state: "KNOWN" | "PARTIAL" | "UNKNOWN";
   /** What it puts into the profit of the month. */ inProfit: Known; /** The money of its payments in the month. Null when the company takes it itself. */ month: Bills | null;
   payments: CostPayment[]; /** Already inside the amount. Null: none, or not said. */ vat: { amount: number | null; percent: number | null; onTop: boolean } | null; vatSaid: boolean;
-  stock: { status: "PLANNED" | "ORDERED" | "RECEIVED" | "CANCELLED"; units: number; lines: { title: string; units: number; unitCost: number | null; lineCost: number | null; variantId: string | null }[]; expectedArrivalDate: string | null; receivedDate: string | null; currency: string } | null;
+  stock: { status: "PLANNED" | "ORDERED" | "RECEIVED" | "CANCELLED"; /** Absent on an older server. */ setsProductCost?: boolean; freightAmount?: number | null; customsAmount?: number | null; units: number; lines: { title: string; units: number; unitCost: number | null; lineCost: number | null; landedUnitCost?: number | null; variantId: string | null }[]; expectedArrivalDate: string | null; receivedDate: string | null; currency: string } | null;
 };
 export type CostMonth = {
   month: string; currency: string; today: string; currentMonth: string; firstMonth: string; lastMonth: string; range: { from: string; to: string } | null; complete: boolean; getsVatBack: boolean | null;

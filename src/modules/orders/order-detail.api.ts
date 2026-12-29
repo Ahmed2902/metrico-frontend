@@ -28,7 +28,7 @@ export type ShopifyOrder = {
 };
 
 export type CostItem = { itemId?: string; itemKey?: string; name: string; category: string; basis: string; status: "KNOWN" | "UNKNOWN"; amount: number | null; source?: string; reason?: string };
-export type CostLine = { lineId: string; quantity: number; cogs: { status: "KNOWN" | "UNKNOWN"; unitCost: number | null; total: number | null; source: "SHOPIFY" | "MANUAL" | null; reason?: string }; items: CostItem[] };
+export type CostLine = { lineId: string; quantity: number; cogs: { status: "KNOWN" | "UNKNOWN"; unitCost: number | null; total: number | null; source: "SHOPIFY" | "MANUAL" | "STOCK_ORDER" | null; reason?: string }; items: CostItem[] };
 export type OrderCosts = {
   orderId: string; orderDate: string; currency: string; lines: CostLine[]; orderItems: CostItem[];
   totals: { cogsBase: number; cogsCustom: number; cogsTotal: number; cogsUnknownUnits: number; cogsKnownUnits: number; cogs: { status: "KNOWN" | "INCOMPLETE"; total: number | null; knownSubtotal: number; coverage: { known: number; total: number } }; otherByCategory: Record<string, number>; unknownItems: number };

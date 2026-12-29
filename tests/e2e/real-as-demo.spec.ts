@@ -90,3 +90,17 @@ for (const font of ["the font of the app", "a much wider font"]) test(`on a phon
     for (const words of await chart.locator(".mx-flow-end > text").all()) { const b = (await words.boundingBox())!; expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 0.5); }
   }).toPass({ timeout: 5000 });
 });
+
+test("the demo has an order whose costs are in profit, and one that waits for its price", async ({ page }) => {
+  await startLive(page);
+  await setupApproved(page, fullStore());
+  await page.goto("/app/finance");
+  await goDemo(page);
+  await page.goto("/app/finance?tab=expenses&view=order");
+  const orders = page.getByRole("listitem", { name: "Purchase from Giza Trading" });
+  await expect(orders).toHaveCount(2);
+  await expect(orders.filter({ hasText: /Used in your profit since .+, averaged with the stock you had left\./ })).toHaveCount(1);
+  const waiting = orders.filter({ hasText: "Add the price so your profit can use it." });
+  await expect(waiting).toHaveCount(1);
+  await expect(waiting.getByRole("button", { name: /^Edit costs/ })).toBeDisabled();
+});
