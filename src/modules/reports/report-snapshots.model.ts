@@ -15,7 +15,7 @@ export const REPORT_GROUPS: { id: string; label: string; types: string[] }[] = [
   { id: "DELIVERY", label: "Delivery", types: ["DELIVERY_SUMMARY"] },
 ];
 export const typeLabel = (t: string) => TYPE_LABEL[t] ?? t.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-export const SECTION_LABEL: Record<string, string> = { money: "What you kept", commerce: "Orders placed", fulfilment: "Fulfilment in Shopify", courierOutcomes: "Delivery by the courier", dataQuality: "Data quality", profitAndLoss: "Profit and loss", adsReport: "Ads", stockReport: "Stock and reorder", productReport: "Product profit", customerReport: "Customers", monthCosts: "Costs of the month", owedMoney: "Money owed" };
+export const SECTION_LABEL: Record<string, string> = { money: "What you kept", commerce: "Orders placed", fulfilment: "Fulfilment in Shopify", courierOutcomes: "Delivery by the courier", dataQuality: "Data quality", profitAndLoss: "Profit and loss", adsReport: "Ads", stockReport: "Stock and reorder", productReport: "Product profit", customerReport: "Customers", monthCosts: "Costs and expenses", owedMoney: "Who owes what" };
 export const sectionLabel = (s: string) => SECTION_LABEL[s] ?? s;
 export const SECTION_ORDER = ["money", "commerce", "fulfilment", "courierOutcomes", "dataQuality", "adsReport", "stockReport", "productReport", "customerReport", "profitAndLoss", "monthCosts", "owedMoney"] as const;
 

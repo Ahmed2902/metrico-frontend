@@ -581,5 +581,5 @@ test("the types stand under headings, and the month-end pack asks for a whole mo
   expect(await types.locator("optgroup").evaluateAll((all) => all.map((g) => (g as HTMLOptGroupElement).label))).toEqual(["Your business", "Money", "Ads", "Stock and products", "Customers", "Delivery"]);
   await types.selectOption("MONTH_END_PACK");
   await expect(page.getByLabel("Report month")).toBeVisible();
-  await expect(page.getByTestId("report-readiness")).toContainText("It will hold: Profit and loss, Costs of the month, Money owed.");
+  await expect(page.getByTestId("report-readiness")).toContainText("It will hold: Profit and loss, Costs and expenses, Who owes what.");
 });
