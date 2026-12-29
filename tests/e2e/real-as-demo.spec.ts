@@ -75,3 +75,14 @@ test("a full store shows the same cards on real data as in the demo", async ({ p
   await goDemo(page);
   for (const path of PAGES) expect(live[path]!.filter((t) => !own.includes(t)), path).toEqual(await titles(path));
 });
+
+test("on a phone the names in Where gross sales go are not cut off", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await startLive(page);
+  await setupApproved(page, thinStore());
+  await page.goto("/app/finance");
+  const chart = page.getByTestId("gross-flow").locator("svg");
+  await expect(chart.getByText("VAT collected from customers")).toBeVisible();
+  const box = (await chart.boundingBox())!;
+  for (const name of await chart.locator(".mx-flow-name").all()) { const b = (await name.boundingBox())!; expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 0.5); }
+});

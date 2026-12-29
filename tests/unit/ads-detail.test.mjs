@@ -95,3 +95,16 @@ test('break-even: returned orders and orders still with the courier are said pla
   assert.match(breakEvenView(be({}, { returnedOrders: 1 })).returnedText, /^1 order came back and is left out/);
   assert.match(breakEvenView(be({}, { stillMovingShare: 0.25 })).movingText, /^25% of the counted orders are still with the courier/);
 });
+
+test('a channel is drawn in the store currency when the server converted it, one campaign in its own', () => {
+  const day = (date, currency, spend) => ({ date, currency, spend, clicks: 1, impressions: 1, purchases: null, purchaseValue: null });
+  const points = [day('2026-12-01', 'EGP', 100), day('2026-12-02', 'EGP', 100), day('2026-12-01', 'EUR', 1)];
+  const converted = { currency: 'EGP', points: [day('2026-12-01', 'EGP', 155), day('2026-12-02', 'EGP', 100)], leftOut: [] };
+  const channel = m.exports.chartDays({ points, converted }, false);
+  assert.deepEqual([channel.series.currency, channel.series.spend, channel.note], ['EGP', [155, 100], null]);
+  assert.match(m.exports.chartDays({ points, converted: { ...converted, leftOut: ['EUR', 'UNKNOWN'] } }, false).note, /^Some spend in EUR has no exchange rate.*Some spend has no known currency/);
+  const one = m.exports.chartDays({ points: [day('2026-12-01', 'EUR', 1), day('2026-12-02', 'EUR', 2)], converted }, true);
+  assert.deepEqual([one.series.currency, one.series.spend, one.note], ['EUR', [1, 2], null]);
+  // An older server, or nothing to convert.
+  for (const c of [undefined, null]) assert.equal(m.exports.chartDays({ points, converted: c }, false).note, 'This chart is in EGP only. Spend in another currency, on 1 day, is not in it.');
+});

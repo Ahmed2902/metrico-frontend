@@ -27,6 +27,9 @@ export type AdvertisingDailyResponse = {
     currency: string | null;
   }>;
   points: AdvertisingDailyPoint[];
+  /** The same days in the store currency, at the rate of each day. Null when every day is in it already; absent on an older server.
+      `leftOut` names the currencies that have spend with no rate, and UNKNOWN for spend without a currency: that spend is not in these points. */
+  converted?: { currency: string; points: AdvertisingDailyPoint[]; leftOut: string[] } | null;
   methodology: "CANONICAL_PROVIDER_DAILY_FACTS_NO_CURRENCY_CONVERSION";
 };
 

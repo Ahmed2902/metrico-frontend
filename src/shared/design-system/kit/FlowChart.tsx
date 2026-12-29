@@ -13,9 +13,9 @@ export function FlowChart({ inflows, outflows, ariaLabel }: { inflows: FlowPart[
   if (total <= 0) return null;
   const narrow = W < 620;
   const scale = (narrow ? 210 : 240) / total, bar = narrow ? 8 : 10, minStep = narrow ? 36 : 25;
-  // The longest line on the right decides how much room the words get, so the end of an amount is never cut off.
+  // The longest line on the right decides how much room the words get, so the end of an amount or of a name is never cut off.
   const words = Math.max(...outs.map((p) => p.label.length + p.display.length + (p.share ? p.share.length + 3 : 0) + 2));
-  const left = narrow ? 0 : 132, right = W - (narrow ? 150 : Math.min(W * 0.45, Math.max(292, words * 6.8 + 26)));
+  const left = narrow ? 0 : 132, right = W - (narrow ? Math.min(W * 0.66, Math.max(150, Math.max(...outs.map((p) => Math.max(p.label.length * 7.1, (p.display.length + (p.share ? p.share.length + 3 : 0)) * 6.6))) + bar + 12)) : Math.min(W * 0.45, Math.max(292, words * 6.8 + 26)));
   const thick = (v: number) => Math.max(3, v * scale);
   // Right side, top to bottom: a band never sits closer to the one above than its label needs.
   let y = 6, lastMiddle = -Infinity;
