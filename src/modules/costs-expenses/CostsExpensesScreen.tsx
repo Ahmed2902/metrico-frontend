@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, LoadingState, figure } from "@/shared/design-system";
 import { FigureCard, FilterChips, KpiRow, PageNotes, ReportPage, RowSheet } from "@/shared/design-system/kit";
 import { Drawer } from "@/shared/design-system/Interactive";
 import { can } from "@/modules/team/roles";
@@ -31,7 +31,7 @@ function Row({ r, currency, today, open }: { r: CostRow; currency: string; today
         </span>
         <span className="mx-costs-kind"><span>{r.kind === "OTHER" && r.group ? r.group : kindLabel(r.kind)}</span><span className="mx-note" data-testid="cost-repeat">{repeatLabel(r)}</span></span>
         <span className="mx-costs-when">{state ? <Badge tone={state.tone}>{state.text}</Badge> : null}{r.date ? <span className="mx-note">{dayText(r.date, today)}</span> : r.source === "AUTOMATIC" ? null : <span className="mx-note">No payment this month</span>}</span>
-        <span className="mx-exp-amount"><strong>{amountText({ amount: r.amount, knownAmount: r.knownAmount }, money)}</strong>{vat ? <span className="mx-note" data-testid="cost-vat">{vat}</span> : null}</span>
+        <span className="mx-exp-amount"><strong>{figure(amountText({ amount: r.amount, knownAmount: r.knownAmount }, money))}</strong>{vat ? <span className="mx-note" data-testid="cost-vat">{vat}</span> : null}</span>
       </div>
     </li>
   );
@@ -63,7 +63,7 @@ export function CostsExpensesScreen({ storeId, demo, role, timeZone, month: aske
       <p role="status" className="mx-exp-said" data-testid="costs-said">{message}</p>
       {read.error ? <ReadError what="the newest figures" error={read.error} retry={read.reload} /> : null}
       <KpiRow label={name}>
-        <FigureCard id="costs-in-profit" icon="money" label={`Costs in the profit of ${name}`} value={d.range ? amountText(inProfit, money) : "Not yet"} notes={[d.range ? (d.complete ? "The same as the costs in Profit and loss." : `Up to ${dayText(d.range.to, d.today)}, the same as the costs in Profit and loss.`) : "This month has not started.", d.range && inProfit.amount === null ? "A cost with \"At least\" or \"Unknown\" below is not fully known yet." : null]} />
+        <FigureCard id="costs-in-profit" icon="money" label={`Costs in the profit of ${name}`} value={d.range ? amountText(inProfit, money) : "Not yet"} notes={[d.range ? (d.complete ? "The same as the costs in Profit and loss." : `Up to ${dayText(d.range.to, d.today)}, the same as the costs in Profit and loss.`) : "This month has not started.", d.range && inProfit.amount === null ? "A cost with \"At least\" or a dash below is not fully known yet." : null]} />
         <FigureCard id="costs-bills" icon="wallet" label={`Bills of ${name}`} value={bills.total === null ? "Unknown" : money(bills.total)} notes={[...billsText(bills, money), planned ? `${money(planned)} of planned stock orders is not in it.` : null]} />
       </KpiRow>
       <Card title={`Everything in ${name}`} padded={false} money>

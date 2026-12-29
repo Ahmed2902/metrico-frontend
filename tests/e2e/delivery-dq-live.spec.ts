@@ -91,7 +91,7 @@ test("with no courier every courier metric is Unknown and a Connect a courier pr
   await openDelivery(page, () => ({ json: overview(false) }));
   const n = page.getByTestId("delivery-needs-courier");
   await expect(n).toContainText("Connect a courier to see this.");
-  await expect(n).toContainText("Unknown, not 0");
+  await expect(n).toContainText("come from your courier");
   await expect(n.getByRole("link", { name: "Open Bosta in Connections" })).toHaveAttribute("href", "/app/integrations#bosta");
   // The Bosta card itself is on this page, with the no-courier state explained and the connect form.
   const card = page.getByTestId("bosta-card");

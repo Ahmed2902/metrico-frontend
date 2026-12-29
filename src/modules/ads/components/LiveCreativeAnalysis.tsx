@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, ChannelChip, ChannelMark, DataTable, Drawer, EmptyState, ProductImage, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, ChannelChip, ChannelMark, DataTable, Drawer, EmptyState, ProductImage, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
 import { getCreativeAnalysis, type CreativeAnalysis, type CreativeAnalysisResponse, type PeerBenchmark } from "../creative-analysis.api";
 import { CREATIVE_PROVIDERS, type CreativeProvider } from "../creatives.api";
 import { PROVIDER_CHANNEL, PROVIDER_LABEL } from "../creatives.model";
 import { DIAGNOSIS_STATE_TEXT, STAGE_LABEL, isImpressionBased, retentionTitle, VIDEO_STATE_TEXT, amount, benchmarkFor, count, evidenceText, pointsChange, rate, retentionPoints, seconds, versusMedian } from "../creative-analysis.model";
 
 const DAYS = [7, 14, 30, 90];
-const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
+const unknown = (why: string | null) => <UnknownValue title={why ?? undefined} />;
 const orUnknown = (text: string, isNull: boolean, why: string | null = null) => (isNull ? unknown(why) : text);
 const picture = (c: CreativeAnalysis) => c.creative?.thumbnailUrl ?? c.creative?.imageUrl ?? null;
 
@@ -36,7 +36,7 @@ export function LiveCreativeAnalysis({ storeId, currency }: { storeId: string; c
   const cols: Column<CreativeAnalysis>[] = [
     { key: "n", header: "Creative", render: (c) => <button type="button" className="mx-link-button" onClick={() => setOpen(c)} data-testid={`analysis-${c.adId}`}>{c.name}</button> },
     { key: "p", header: "Platform", render: (c) => <ChannelChip channel={PROVIDER_CHANNEL[c.provider]}>{PROVIDER_LABEL[c.provider]}</ChannelChip> },
-    { key: "m", header: "Type", render: (c) => (c.mediaType === "VIDEO" ? "Video" : c.mediaType === "IMAGE" ? "Image" : "Unknown") },
+    { key: "m", header: "Type", render: (c) => (c.mediaType === "VIDEO" ? "Video" : c.mediaType === "IMAGE" ? "Image" : <UnknownValue />) },
     { key: "s", header: "Spend", align: "end", render: (c) => amount(c.delivery.spend, c.currency ?? currency) },
     { key: "h", header: "Hook rate", align: "end", render: (c) => (c.video ? orUnknown(rate(c.video.hook.rate), c.video.hook.rate === null, c.video.reason) : <span className="mx-note">n/a</span>) },
     { key: "o", header: "Hold rate", align: "end", render: (c) => (c.video ? orUnknown(rate(c.video.hold.rate), c.video.hold.rate === null, c.video.reason) : <span className="mx-note">n/a</span>) },

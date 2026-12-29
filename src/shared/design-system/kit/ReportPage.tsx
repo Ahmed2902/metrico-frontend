@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "../Components";
 import { UnknownValue } from "../ValueStates";
@@ -9,6 +10,18 @@ export function ReportPage({ testId, busy, className = "", controls, actions, ch
   return <div className={`mx-stack ${className}`} data-testid={testId} aria-busy={busy}>{controls || actions ? <PageControls actions={actions}>{controls}</PageControls> : null}{children}</div>;
 }
 export const PageControls = ({ children, actions }: { children?: ReactNode; actions?: ReactNode }) => <div className="mx-controls"><div className="mx-controls-group">{children}</div>{actions ? <div className="mx-controls-group">{actions}</div> : null}</div>;
+
+/** What a figure still waits for, said once: a plain line for each thing, with the link to where it is set. */
+export type FixLine = { id: string; text: string; fix?: { label: string; href: string } | null };
+export function FixBox({ id, title, items, links = true, testId }: { id: string; title: string; items: FixLine[]; links?: boolean; testId?: string }) {
+  if (items.length === 0) return null;
+  return (
+    <section className="mx-fix" aria-labelledby={id} data-testid={testId}>
+      <h3 id={id}>{title}</h3>
+      <ul>{items.map((m) => <li key={m.id}>{m.text} {links && m.fix ? <Link className="mx-card-link" href={m.fix.href}>{m.fix.label}</Link> : null}</li>)}</ul>
+    </section>
+  );
+}
 
 /** The key numbers of a page, in the grid of Money in and out. */
 export const KpiRow = ({ label = "Key numbers", testId, children }: { label?: string; testId?: string; children: ReactNode }) => <section aria-label={label} className="mx-kpis" data-testid={testId}>{children}</section>;

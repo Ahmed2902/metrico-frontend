@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdvisorSummary } from "./AdvisorSummary";
 import { FindingCard } from "./FindingCard";
-import { Badge, Button, Card, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, DsPageHeader, Drawer, EmptyState, FilterBar, Pips, LoadingState, UnknownValue, figure } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useDemoScenario } from "@/modules/demo-data/scenario";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -190,7 +190,7 @@ function FindingRow({ f, currency, timeZone, context, onOpen, onAsk }: { f: Find
       statusBadge={{ tone: f.status === "NEW" ? "info" : "neutral", text: `${STATUS_LABEL[f.status]}${f.status === "SNOOZED" && f.snoozedUntil ? ` until ${formatStoreDate(f.snoozedUntil, timeZone)}` : ""}` }}
       decision={f.decision ? <DecisionBlock decision={f.decision} currency={currency} testid={`decision-${f.id}`} outcome={f.outcome} /> : null}
       impactTestid={`impact-${f.id}`} impactKnown={impact.known}
-      impact={impact.known ? <>{impact.text}{f.impact.period ? <small className="mx-impact-period"> {f.impact.period}</small> : null}</> : <span className="mx-unknown" data-value-state="unknown" title="Metrico cannot work out the money at stake from the data it has">Unknown</span>}
+      impact={impact.known ? <>{impact.text}{f.impact.period ? <small className="mx-impact-period"> {f.impact.period}</small> : null}</> : <UnknownValue title="Metrico cannot work out the money at stake from the data it has" />}
       confidence={f.confidence.level} pips={CONFIDENCE_PIPS[f.confidence.level]}
       asOf={formatStoreDate(f.freshness.evaluatedAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
       extra={<>
@@ -221,7 +221,7 @@ function EvidenceBody({ d, currency, timeZone, today, notice, onApply, demo = fa
         <SeverityIcon severity={iconSeverity(d.severity)} />
         <div>
           <span className="mx-evidence-summary-label">Estimated impact</span>
-          <strong className="mx-evidence-summary-value">{impact.known ? <>{impact.text}{d.impact.period ? <small className="mx-impact-period"> {d.impact.period}</small> : null}</> : <span className="mx-unknown" data-value-state="unknown">Unknown</span>}</strong>
+          <strong className="mx-evidence-summary-value">{impact.known ? <>{impact.text}{d.impact.period ? <small className="mx-impact-period"> {d.impact.period}</small> : null}</> : <UnknownValue />}</strong>
           {impact.known && d.impact.basis && d.impact.basis !== d.decision?.moneyAtStake?.basis ? <p className="mx-note" style={{ margin: "4px 0 0" }} data-testid="impact-basis">{d.impact.basis}</p> : null}
         </div>
         <div className="mx-evidence-summary-side"><span className="mx-evidence-summary-label">Confidence: {d.confidence.level.toLowerCase()}</span><Pips value={CONFIDENCE_PIPS[d.confidence.level]} label="Confidence" /></div>
@@ -232,7 +232,7 @@ function EvidenceBody({ d, currency, timeZone, today, notice, onApply, demo = fa
       <FindingLinks f={d} />
       <section aria-label="What was looked at" data-testid="finding-period">
         <dl className="mx-kv-grid">
-          {periodLines(d).map((p) => <div key={p.label}><dt>{p.label}</dt><dd>{p.text}</dd></div>)}
+          {periodLines(d).map((p) => <div key={p.label}><dt>{p.label}</dt><dd>{figure(p.text)}</dd></div>)}
           <div><dt>Checked</dt><dd>{formatStoreDate(d.freshness.evaluatedAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</dd></div>
           <div><dt>Numbers behind it</dt><dd>{d.evidence.length}</dd></div>
         </dl>

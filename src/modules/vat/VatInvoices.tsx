@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Button, Card, LoadingState } from "@/shared/design-system";
+import { Button, Card, LoadingState, UnknownValue } from "@/shared/design-system";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { MonthPicker } from "@/modules/expenses/components/MonthPicker";
@@ -60,7 +60,7 @@ export function VatInvoices({ storeId, demo, locked }: { storeId: string; demo: 
           <ul className="mx-exp-list" aria-labelledby={title}>{items.map((i) => (
             <li key={i.id} data-item={i.id}><div className="mx-exp-line">
               <span className="mx-exp-what"><strong>{i.name ?? "Invoice"}</strong><span className="mx-note">{dayText(i.date, d.range.to)}{i.covers ? ` · in place of the fees of ${COMPANY[i.covers]}` : ""}</span></span>
-              <strong>{i.vat === null ? "Unknown" : `${exactAmount(i.vat, d.currency)} VAT`}</strong>
+              <strong>{i.vat === null ? <UnknownValue /> : `${exactAmount(i.vat, d.currency)} VAT`}</strong>
               {locked ? null : <Button variant="ghost" disabled={save.busy} aria-label={`Remove the invoice of ${i.name ?? "this day"}`} onClick={() => void save.run(() => removeVatInvoice(storeId, i.id), () => done("Removed. It no longer counts."))}>Remove</Button>}
             </div></li>
           ))}</ul>

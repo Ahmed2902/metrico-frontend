@@ -1,7 +1,8 @@
 "use client";
 
+import { figure } from "@/shared/design-system";
 import Link from "next/link";
-import { FigureCard, KpiRow } from "@/shared/design-system/kit";
+import { FigureCard, FixBox, KpiRow } from "@/shared/design-system/kit";
 import { amount, amountText, categoryAbove, changeOf, missingView, missingWords, noteTexts, previousText, rangeText, sectionsOf, statementDecimals } from "./profit-and-loss.model";
 import type { PnlLine, ProfitAndLoss } from "./profit-and-loss.api";
 
@@ -20,8 +21,8 @@ function Line({ line, p, decimals, open, links }: { line: PnlLine; p: ProfitAndL
         {total ? null : missing.map((m) => <span key={m.id} className="mx-note mx-pl-why">{m.text} {links && m.fix ? <Link className="mx-card-link" href={m.fix.href}>{m.fix.label}</Link> : null}</span>)}
         {notes.map((n) => <span key={n} className="mx-note mx-pl-why">{n}</span>)}
       </th>
-      <td role="cell" data-col="now" data-align="end" data-below={line.amount !== null && line.amount < 0 ? "" : undefined}>{amountText(line, decimals)}</td>
-      <td role="cell" data-col="before" data-month={rangeText(p.previousRange)} data-align="end">{previousText(line, decimals)}</td>
+      <td role="cell" data-col="now" data-align="end" data-below={line.amount !== null && line.amount < 0 ? "" : undefined}>{figure(amountText(line, decimals))}</td>
+      <td role="cell" data-col="before" data-month={rangeText(p.previousRange)} data-align="end">{figure(previousText(line, decimals))}</td>
       <td role="cell" data-col="change" data-align="end" data-tone={change?.tone}>{change ? <><span>{change.text}</span>{change.percent ? <span className="mx-pl-percent">{change.percent}</span> : null}</> : <><span aria-hidden="true">—</span><span className="mx-visually-hidden">Not known</span></>}</td>
     </tr>
   );
@@ -75,10 +76,5 @@ export function Result({ p }: { p: ProfitAndLoss }) {
 export function ToFix({ p, links = true }: { p: ProfitAndLoss; links?: boolean }) {
   const net = p.lines.find((l) => l.key === "netProfit");
   if (!net || net.amount !== null || net.missing.length === 0) return null;
-  return (
-    <section className="mx-pl-fix" aria-labelledby="pnl-fix" data-testid="pnl-missing">
-      <h3 id="pnl-fix">Net profit is not known yet</h3>
-      <ul>{net.missing.map(missingView).map((m) => <li key={m.id}>{m.text} {links && m.fix ? <Link className="mx-card-link" href={m.fix.href}>{m.fix.label}</Link> : null}</li>)}</ul>
-    </section>
-  );
+  return <FixBox id="pnl-fix" title="Net profit is not known yet" items={net.missing.map(missingView)} links={links} testId="pnl-missing" />;
 }

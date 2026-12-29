@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { RowLabel, StepCell } from "./funnel-cells";
 import "./funnel-cells.css";
 import { Chips, Journey, StatGrid } from "./TrackingBits";
-import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, PerformanceChart, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, PerformanceChart, type Column, LoadingState, UnknownValue, figure } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getDeviceBreakdown, getFunnel, getSession, getSessions, type DeviceBreakdown, type Funnel, type SessionDetail, type SessionList, type SessionSummary } from "../storefront.api";
@@ -59,6 +59,7 @@ export function LiveStorefront({ storeId, timeZone, sessionId, onSession }: { st
 function FunnelView({ f, devices, timeZone }: { f: Funnel; devices: DeviceBreakdown | null; timeZone: string }) {
   const t = f.totals;
   const p = f.purchases;
+  const none = <p className="mx-note mx-table-none">No visits in these dates.</p>;
   const sourceCols: Column<Funnel["bySource"][number]>[] = [
     { key: "s", header: "Source", render: (r) => <Source s={{ ...r }} /> },
     { key: "n", header: "Sessions", align: "end", render: (r) => (typeof r.sessions === "number" && typeof r.sessions === "number" ? <StepCell value={r.sessions} of={r.sessions} tone="blue" /> : count(r.sessions)) },
@@ -88,15 +89,15 @@ function FunnelView({ f, devices, timeZone }: { f: Funnel; devices: DeviceBreakd
       <div className="mx-grid mx-grid-2">
         <Card title="Rates">
           <dl className="mx-finding-meta" data-testid="funnel-rates">
-            <div><dt>Product view to cart</dt><dd>{rateText(t.rates.viewToCart)}</dd></div>
-            <div><dt>Cart to checkout</dt><dd>{rateText(t.rates.cartToCheckout)}</dd></div>
-            <div><dt>Checkout to order</dt><dd>{rateText(t.rates.checkoutToPurchase)}</dd></div>
-            <div><dt>Session to order</dt><dd>{rateText(t.rates.sessionToPurchase)}</dd></div>
-            <div><dt>Checkout drop-off</dt><dd>{rateText(t.rates.checkoutDropOff)}</dd></div>
+            <div><dt>Product view to cart</dt><dd>{figure(rateText(t.rates.viewToCart))}</dd></div>
+            <div><dt>Cart to checkout</dt><dd>{figure(rateText(t.rates.cartToCheckout))}</dd></div>
+            <div><dt>Checkout to order</dt><dd>{figure(rateText(t.rates.checkoutToPurchase))}</dd></div>
+            <div><dt>Session to order</dt><dd>{figure(rateText(t.rates.sessionToPurchase))}</dd></div>
+            <div><dt>Checkout drop-off</dt><dd>{figure(rateText(t.rates.checkoutDropOff))}</dd></div>
             <div><dt>Cart views</dt><dd>{count(t.cartViewSessions)}</dd></div>
             <div><dt>Completed checkout</dt><dd>{count(t.checkoutCompletedSessions)}</dd></div>
           </dl>
-          <p className="mx-note" style={{ margin: 0 }}>A rate shows Unknown when the step before it had no sessions, never 0%.</p>
+          <p className="mx-note" style={{ margin: 0 }}>A step has no rate when the step before it had no sessions. It is not 0%.</p>
         </Card>
       </div>
 
@@ -107,12 +108,12 @@ function FunnelView({ f, devices, timeZone }: { f: Funnel; devices: DeviceBreakd
           <div><dt>Orders without a session</dt><dd data-testid="orders-without-session">{count(p.ordersWithoutSession)}</dd></div>
           <div><dt>Sessions linked to an order</dt><dd>{count(p.funnelPurchases)}</dd></div>
           <div><dt>Day-boundary difference</dt><dd>{count(p.boundaryDifference)}</dd></div>
-          <div><dt>Coverage</dt><dd>{rateText(p.coverage)}</dd></div>
+          <div><dt>Coverage</dt><dd>{figure(rateText(p.coverage))}</dd></div>
         </dl>
         <p className="mx-note" style={{ margin: 0 }} data-testid="funnel-explanation">{p.explanation}</p>
       </Card>
 
-      {f.byDay.length >= 2 ? (
+      {t.sessions > 0 && f.byDay.length >= 2 ? (
         <Card title="Sessions and orders per day">
           <PerformanceChart
             title="Daily"
@@ -127,7 +128,7 @@ function FunnelView({ f, devices, timeZone }: { f: Funnel; devices: DeviceBreakd
           />
         </Card>
       ) : null}
-      <Card title="By day" padded={false}><DataTable caption="Storefront funnel by day" rows={f.byDay} rowKey={(r) => r.date} columns={dayCols} /></Card>
+      <Card title="By day" padded={false}><DataTable caption="Storefront funnel by day" empty={none} rows={t.sessions === 0 ? [] : f.byDay} rowKey={(r) => r.date} columns={dayCols} /></Card>
       {f.byDevice.state === "CAPTURED" ? (
         <Card title="By device" padded={false}>
           <DataTable caption="Storefront funnel by device" rows={f.byDevice.items} rowKey={(r) => r.key} columns={deviceCols} />
@@ -135,7 +136,7 @@ function FunnelView({ f, devices, timeZone }: { f: Funnel; devices: DeviceBreakd
         </Card>
       ) : null}
       <Card title="By source" padded={false}>
-        <DataTable caption="Storefront funnel by source" rows={f.bySource} rowKey={(r) => r.key} columns={sourceCols} />
+        <DataTable caption="Storefront funnel by source" empty={none} rows={f.bySource} rowKey={(r) => r.key} columns={sourceCols} />
       </Card>
     </>
   );
@@ -184,7 +185,7 @@ function SessionsView({ storeId, f, timeZone, onSession }: { storeId: string; f:
         <label className="mx-row" style={{ gap: "var(--mx-space-2)" }}><input type="checkbox" checked={completed} onChange={(e) => setCompleted(e.target.checked)} /> Completed checkout</label>
         <label className="mx-row" style={{ gap: "var(--mx-space-2)" }}><input type="checkbox" checked={purchased} onChange={(e) => setPurchased(e.target.checked)} /> Linked to an order</label>
       </div>
-      {error ? <EmptyState title="Could not load sessions" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : data.items.length === 0 ? <EmptyState title="No sessions match" description="Try a wider date range or clear a filter." /> : (
+      {error ? <EmptyState title="Could not load sessions" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !data ? <LoadingState /> : data.items.length === 0 ? (channel || purchased || completed ? <EmptyState title="No sessions match" description="Try a wider date range or clear a filter." /> : <p className="mx-note mx-table-none">No visits in these dates.</p>) : (
         <>
           <DataTable caption="Sessions" rows={data.items} rowKey={(s) => s.id} columns={cols} />
           <div className="mx-row" style={{ padding: "var(--mx-space-3)", justifyContent: "space-between" }} data-testid="sessions-pager">
@@ -239,7 +240,7 @@ function SessionPanel({ storeId, id, timeZone }: { storeId: string; id: string; 
           { label: "Time on site", value: duration(d.durationSeconds) },
           { label: "How far it got", value: reached(d) },
           { label: "Visits that counted", value: count(d.touchCount) },
-          d.device.state === "CAPTURED" ? { label: "Device", value: d.device.class === "UNKNOWN" ? "Unknown" : d.device.class.charAt(0) + d.device.class.slice(1).toLowerCase() } : { label: "Device", value: "Not captured", tone: "muted" },
+          d.device.state === "CAPTURED" ? { label: "Device", value: d.device.class === "UNKNOWN" ? <UnknownValue /> : d.device.class.charAt(0) + d.device.class.slice(1).toLowerCase() } : { label: "Device", value: "Not captured", tone: "muted" },
         ]} />
         {d.device.state === "CAPTURED" ? null : <p className="mx-note" style={{ margin: 0 }}>{d.device.reason}</p>}
       </section>
@@ -250,7 +251,7 @@ function SessionPanel({ storeId, id, timeZone }: { storeId: string; id: string; 
           <div><dt>Source</dt><dd><Source s={d.source} /></dd></div>
           <div><dt>Channel</dt><dd>{dash(d.source.channel)}</dd></div>
           <div><dt>Provider</dt><dd>{dash(d.source.provider)}</dd></div>
-          <div><dt>Paid</dt><dd>{d.source.paid === null ? "Unknown" : d.source.paid ? "Yes" : "No"}</dd></div>
+          <div><dt>Paid</dt><dd>{d.source.paid === null ? <UnknownValue /> : d.source.paid ? "Yes" : "No"}</dd></div>
           <div><dt>Landing page</dt><dd>{dash(d.landingPath)}</dd></div>
           <div><dt>Referrer</dt><dd>{dash(d.referrerHost)}</dd></div>
         </dl>

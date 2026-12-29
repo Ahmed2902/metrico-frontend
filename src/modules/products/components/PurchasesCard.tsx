@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, LoadingState, UnknownValue, figure } from "@/shared/design-system";
 import { FilterChips } from "@/shared/design-system/kit";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { setPaymentPaid, setPurchaseStatus, type Payment, type Purchase, type PurchaseList, type PurchaseStatus } from "../buying-plan.api";
@@ -76,11 +76,11 @@ export function PurchaseRow({ purchase: p, reading, storeId, demo, canEdit, toda
     <li id={`purchase-${p.id}`} tabIndex={-1} data-testid={`purchase-${p.id}`} aria-label={`Purchase from ${name}`}>
       <div className="mx-buy-top">
         <div><h3 className="mx-buy-h">{name} <Badge tone={STATUS[p.status].tone}>{STATUS[p.status].text}</Badge></h3></div>
-        <div data-testid="purchase-total">{p.total === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <strong>{money(p.total, p.currency)}</strong>}{p.total === null ? <span className="mx-note">{totalReason(p)}</span> : null}</div>
+        <div data-testid="purchase-total">{p.total === null ? <UnknownValue /> : <strong>{money(p.total, p.currency)}</strong>}{p.total === null ? <span className="mx-note">{totalReason(p)}</span> : null}</div>
       </div>
       <dl>
-        <div><dt>Order date</dt><dd>{day(p.orderDate)}</dd></div>
-        {p.receivedDate ? <div><dt>Received</dt><dd>{day(p.receivedDate)}</dd></div> : <div><dt>Expected arrival</dt><dd>{p.expectedArrivalDate ? day(p.expectedArrivalDate) : "—"}</dd></div>}
+        <div><dt>Order date</dt><dd>{figure(day(p.orderDate))}</dd></div>
+        {p.receivedDate ? <div><dt>Received</dt><dd>{figure(day(p.receivedDate))}</dd></div> : <div><dt>Expected arrival</dt><dd>{p.expectedArrivalDate ? day(p.expectedArrivalDate) : "—"}</dd></div>}
       </dl>
       <p className="mx-note">{p.lines.map((l) => `${l.units.toLocaleString("en-US")} × ${l.title}`).join(", ")}</p>
       {p.notes && !inPanel ? <p className="mx-note">Details: {p.notes}</p> : null}

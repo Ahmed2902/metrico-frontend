@@ -64,7 +64,7 @@ test("an account in another currency leaves the store's total spend Unknown and 
   const total = page.getByTestId("ads-kpis").locator(".mx-kpi", { has: page.getByText("Total spend", { exact: true }) });
   await expect(total).toContainText("Unknown");
   await expect(total).toContainText("At least USD 1,000");
-  await expect(page.getByTestId("ads-overview-live")).toContainText("Another currency: not converted, left out of spend");
+  await expect(page.getByTestId("ads-overview-live")).toContainText("Another currency, with no exchange rate: left out of spend");
   await expect(page.getByText("USD 8,000")).toHaveCount(0);
 });
 

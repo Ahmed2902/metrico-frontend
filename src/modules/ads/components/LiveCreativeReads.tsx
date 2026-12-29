@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, ProductImage, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, ProductImage, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
 import { getCreativeReads, type CreativeRead, type CreativeReads } from "../creative-reads.api";
 import { CHECKPOINT_NOTE, EVIDENCE_LABEL, EVIDENCE_TONE, ageText, creativeName, creditedText, curveRows, fatigueHint, largestDropText, rateText, secondsText, videoSummary, weekRows } from "../creative-reads.model";
 import { PROVIDER_CHANNEL, PROVIDER_LABEL } from "../creatives.model";
 import { count, money, percent } from "../ads-read.model";
 
-const unknown = (why?: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
+const unknown = (why?: string | null) => <UnknownValue title={why ?? undefined} />;
 const picture = (c: CreativeRead) => c.thumbnailUrl ?? c.imageUrl;
 const isForbidden = (e: unknown) => (e as { status?: number } | null)?.status === 403;
 
@@ -32,7 +32,7 @@ export function LiveCreativeReads({ storeId, currency }: { storeId: string; curr
   const cols: Column<CreativeRead>[] = [
     { key: "n", header: "Creative", render: (c) => <span className="mx-pcell"><ProductImage productId={c.productId ?? c.creativeId} title={creativeName(c)} src={picture(c) ?? undefined} size="sm" /><span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => setOpen(c)} data-testid={`read-${c.creativeId}`}>{creativeName(c)}</button><span className="mx-pcell-sub">{c.media === "VIDEO" ? "Video" : "Image"}{ageText(c.ageDays) ? ` · ${ageText(c.ageDays)}` : ""}</span></span></span> },
     { key: "p", header: "Platform", render: (c) => <ChannelChip channel={PROVIDER_CHANNEL[c.provider]}>{PROVIDER_LABEL[c.provider]}</ChannelChip> },
-    { key: "s", header: "Spend this week", align: "end", render: (c) => <span>{money(c.current.spend, c.currency ?? currency)}{c.current.spendShare !== null ? <span className="mx-note"> · {percent(c.current.spendShare)} of the platform&apos;s creative spend</span> : null}</span> },
+    { key: "s", header: "Spend this week", align: "end", render: (c) => <span>{money(c.current.spend, c.currency ?? currency)}{c.current.spendShare !== null ? <span className="mx-note"> · {percent(c.current.spendShare)} of the platform&apos;s creative spend{c.currency && c.currency !== currency ? ` in ${c.currency}` : ""}</span> : null}</span> },
     { key: "h", header: "Hook rate", align: "end", render: (c) => (c.video ? (c.video.state === "KNOWN" && c.video.hookRate !== null ? rateText(c.video.hookRate) : unknown(c.video.reason)) : <span className="mx-note">n/a</span>) },
     { key: "o", header: "Hold rate", align: "end", render: (c) => (c.video ? (c.video.state === "KNOWN" && c.video.holdRate !== null ? rateText(c.video.holdRate) : unknown(c.video.reason)) : <span className="mx-note">n/a</span>) },
     { key: "c", header: "Click rate", align: "end", render: (c) => (c.current.ctr === null ? unknown() : rateText(c.current.ctr)) },

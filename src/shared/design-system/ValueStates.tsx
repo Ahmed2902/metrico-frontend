@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { RestrictedValue } from "./Restricted";
 import { RESTRICTED_TEXT } from "@/shared/lib/money-access";
-import { describeValue, CONNECT_COURIER_TEXT, SOURCE_LABELS, type ValueSource, type ValueState } from "./value-state";
+import { describeValue, CONNECT_COURIER_TEXT, SOURCE_LABELS, UNKNOWN_TEXT, type ValueSource, type ValueState } from "./value-state";
 
 /** Small pill used for source and state labels. */
 export function StateBadge({ tone, children }: { tone: "neutral" | "unknown" | "estimated" | "assumed" | "confirmed" | "action" | "preview"; children: ReactNode }) {
@@ -23,9 +23,12 @@ export function ConnectCourierPrompt({ href = "/app/integrations" }: { href?: st
   );
 }
 
-export function UnknownValue() {
-  return <span className="mx-unknown" data-value-state="unknown" title="This data should exist but is missing">Unknown</span>;
+/** The one mark for a figure that is not known: a dash on screen, the word "Unknown" for assistive technology. Never 0. What is missing is said once on the page, not beside every figure. */
+export function UnknownValue({ title = "Not known yet", ...rest }: React.HTMLAttributes<HTMLSpanElement>) {
+  return <span {...rest} className="mx-unknown" data-value-state="unknown" title={title}><span className="mx-visually-hidden">{UNKNOWN_TEXT}</span></span>;
 }
+/** A figure that arrives as text: the text itself, or the mark when that text is "Unknown". */
+export const figure = (value: ReactNode): ReactNode => (value === UNKNOWN_TEXT ? <UnknownValue /> : value);
 
 /** Page badge for screens still reading demo data. */
 export function PreviewDataBadge() {
@@ -37,8 +40,8 @@ export function PreviewDataBadge() {
 }
 
 /**
- * The one way to render a metric value. Unknown / missing values render the word
- * "Unknown" — never 0 and never an empty string. The value-state badges (Estimated, Assumed, Courier-confirmed) are not drawn: the state stays in the data and the
+ * The one way to render a metric value. Unknown / missing values render the
+ * unknown mark (a dash, read out as "Unknown"), never 0 and never an empty string. The value-state badges (Estimated, Assumed, Courier-confirmed) are not drawn: the state stays in the data and the
  * number is shown as it is. Only a neutral source label (Shopify, Manual) remains.
  */
 export function Value<T extends number | string = number>({ state, format }: { state: ValueState<T>; format?: (value: T) => string }) {

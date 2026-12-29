@@ -46,7 +46,7 @@ test("Money can show the store's real statement: Unknown stays Unknown with the 
   await expect(cogs).toContainText("36 of 40 known");
   await expect(waterfall.locator('tr[data-step="fees"]')).toContainText("Unknown");
   await expect(waterfall.locator('tr[data-step="profit"]')).toContainText("Unknown");
-  await expect(waterfall.locator('tr[data-step="profit"]').getByTestId("at-least-profit")).toContainText("At least");
+  await expect(waterfall.locator('tr[data-step="profit"]').getByTestId("at-least-profit")).toContainText("with what is known");
   await expect(waterfall.locator('tr[data-step="shipping"]')).toContainText("Merchant rule");
 
   // What the statement could not work out, and the courier empty state, come from the server's own words.
@@ -143,7 +143,7 @@ test("what if: typed figures are sent, the server's scenario is shown against to
   await goLive(page);
   await page.getByRole("button", { name: /What if/ }).click();
   const panel = page.getByTestId("what-if-live");
-  await expect(panel.getByTestId("unknown-deliveryRate")).toContainText("Unknown today: type it to include it.");
+  await expect(panel.getByTestId("unknown-deliveryRate")).toContainText("Not known today. Type it to include it.");
   await expect(panel.getByTestId("unknown-inputs")).toContainText("deliveryRate");
   await panel.getByLabel("Price per order").fill("260");
   await expect(panel.getByTestId("scenario-profitPerOrder")).toHaveText("USD 100");

@@ -14,7 +14,7 @@ export type PerfMetric = {
   format: (value: number) => string;
   /** Short value for the axis, e.g. "12k". */
   axis?: (value: number) => string;
-  /** Headline number for the whole period. Defaults to the sum of the values. */
+  /** Headline number for the whole period. Defaults to the sum of the values, so a running total must give its own. */
   headline?: string;
   change?: { text: string; direction: "up" | "down" | "flat"; neutral?: boolean };
   /** Small note under the headline, e.g. the data source label. */
@@ -73,7 +73,7 @@ export function PerformanceChart({ title, dates, labels, longLabels, metrics: al
   const ticks = [1, 0.75, 0.5, 0.25, 0].map((r) => min + span * r);
   const inspect = active ?? lastKnown;
   const tipPct = (inspect / Math.max(1, values.length - 1)) * 100;
-  const total = metric.headline ?? metric.format(known.reduce((t, v) => t + v, 0));
+  const total = metric.headline ?? (known.length === 0 ? "—" : metric.format(known.reduce((t, v) => t + v, 0)));
   const stride = Math.max(1, Math.ceil(dates.length / Math.max(2, Math.floor((width - left - right) / 74))));
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {

@@ -4,7 +4,7 @@ import { lockedReason } from "@/modules/team/roles";
 import { VariantCell } from "./VariantCell";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, ProductImage, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, ProductImage, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
 import { LiveDemand } from "./LiveDemand";
 import { StoreLeadTimes } from "./LeadTimes";
 import { LiveForecast } from "./LiveForecast";
@@ -17,7 +17,7 @@ import { SOURCE_LABEL, STATE_LABEL, choiceToSetting, choiceValue, excludedText, 
 
 const PAGE_SIZE = 25;
 const SORTS: { value: InventorySort; label: string }[] = [{ value: "title", label: "Product name" }, { value: "available_asc", label: "Lowest available first" }, { value: "available_desc", label: "Highest available first" }, { value: "onHand_desc", label: "Most on hand first" }];
-const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
+const unknown = (why: string | null) => <UnknownValue title={why ?? undefined} />;
 
 /* Real stock from Shopify, per variant, over the locations that count toward what you can sell. Stock that is not tracked, or that
    sits only at locations that do not count, is Unknown with its reason. A real 0 is 0. Overselling is shown as a warning. */
@@ -69,7 +69,7 @@ export function LiveInventory({ storeId, role, timeZone, middle, after }: { stor
   ];
   return (
     <div className="mx-stack" data-testid="inventory-live">
-      <p className="mx-note" style={{ margin: 0 }}>Only the locations that count toward what you can sell are added up. Stock Shopify does not track is Unknown, not 0.</p>
+      <p className="mx-note" style={{ margin: 0 }}>Only the locations that count toward what you can sell are added up. Stock that Shopify does not track shows a dash, not 0.</p>
       {s.locationsNeedingReview > 0 ? (
         <div className="mx-card-note" role="status" data-testid="locations-review" style={{ padding: "var(--mx-space-3)", border: "1px solid var(--mx-warning)", borderRadius: "var(--mx-radius)" }}>
           <strong>Choose which locations count.</strong> {s.locationsNeedingReview === 1 ? "One location is" : `${s.locationsNeedingReview} locations are`} not counted yet because Shopify does not say whether {s.locationsNeedingReview === 1 ? "it fulfils" : "they fulfil"} online orders. Metrico does not guess.
@@ -177,10 +177,10 @@ function History({ days, timeZone }: { days: StockDay[]; timeZone: string }) {
   const values = historyValues(days, "available");
   const known = values.filter((v): v is number => v !== null);
   const max = Math.max(1, ...known.map(Math.abs));
-  const label = (d: StockDay, v: number | null) => `${formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" })}: ${v === null ? "Unknown (before the first observation)" : `${units(v)} available`}`;
+  const label = (d: StockDay, v: number | null) => `${formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" })}: ${v === null ? "not known (before the first observation)" : `${units(v)} available`}`;
   return (
     <div className="mx-stack" style={{ gap: "var(--mx-space-1)" }}>
-      <div role="img" aria-label={`Available units at the end of each day. ${days.length - knownDays(days)} days are Unknown, ${stockOutDays(days)} days had no stock.`} data-testid="stock-history" style={{ display: "flex", alignItems: "flex-end", gap: 2, blockSize: 120 }}>
+      <div role="img" aria-label={`Available units at the end of each day. ${days.length - knownDays(days)} days are not known, ${stockOutDays(days)} days had no stock.`} data-testid="stock-history" style={{ display: "flex", alignItems: "flex-end", gap: 2, blockSize: 120 }}>
         {days.map((d, i) => {
           const v = values[i]!;
           return v === null
@@ -188,7 +188,7 @@ function History({ days, timeZone }: { days: StockDay[]; timeZone: string }) {
             : <span key={d.date} title={label(d, v)} data-has-data="true" data-out={v <= 0} style={{ flex: 1, minInlineSize: 2, blockSize: `${Math.max(3, (Math.abs(v) / max) * 100)}%`, background: v < 0 ? "var(--mx-danger)" : v === 0 ? "var(--mx-warning)" : "var(--mx-chart-1)", borderRadius: 2 }} />;
         })}
       </div>
-      <p className="mx-note" style={{ margin: 0 }}>Dotted slot = Unknown (no observation yet), not zero. Amber = 0 available. Red = oversold.</p>
+      <p className="mx-note" style={{ margin: 0 }}>Dotted slot = not known yet, not zero. Amber = 0 available. Red = oversold.</p>
     </div>
   );
 }
@@ -226,7 +226,7 @@ function VariantPanel({ storeId, variantId, timeZone }: { storeId: string; varia
 
       <section aria-label="Stock now" data-testid="variant-stock">
         <h3 className="mx-section-title">Stock now <Badge tone={STATE_LABEL[st.state].tone}>{STATE_LABEL[st.state].text}</Badge></h3>
-        {st.state !== "KNOWN" ? <p className="mx-note" style={{ margin: 0 }} data-testid="stock-reason">Unknown: {st.reason}</p> : null}
+        {st.state !== "KNOWN" ? <p className="mx-note" style={{ margin: 0 }} data-testid="stock-reason">{st.reason}</p> : null}
         {over ? <p role="alert" data-testid="oversold-warning" style={{ margin: 0 }}><Badge tone="danger">Oversold</Badge> {over}</p> : null}
         <dl className="mx-finding-meta">
           <Row label="Available">{c ? units(c.available) : unknown(st.reason)}</Row>

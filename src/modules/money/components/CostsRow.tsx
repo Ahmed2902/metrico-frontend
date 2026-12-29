@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { guardMoney } from "@/shared/lib/money-access";
-import { Card, EmptyState } from "@/shared/design-system";
+import { Card, EmptyState, UnknownValue } from "@/shared/design-system";
 import { ChangeChip, CollapsibleSection, CompareBars, isUnknown } from "@/shared/design-system/kit";
 import type { CostBoard } from "@/modules/demo-data/types";
 import "./costs-row.css";
@@ -24,7 +24,7 @@ export function CostsRow({ board, currency = "EGP", live = false, compare = true
     <div className="mx-grid mx-grid-2" data-testid="costs-row">
       <Card title="Total costs" money>
         <div className="mx-costs-head" data-testid="costs-total">
-          <strong className="mx-costs-value">{isUnknown(board.total) ? "Unknown" : egp(board.total.value as number)}</strong>
+          <strong className="mx-costs-value">{isUnknown(board.total) ? <UnknownValue /> : egp(board.total.value as number)}</strong>
           {compare ? <ChangeChip metric={board.total} format={egp} showEmpty /> : null}
           {!isUnknown(board.shareOfSales) ? <span className="mx-note" data-testid="costs-share">{pct1(board.shareOfSales.value as number)} of sales {compare ? <ChangeChip metric={board.shareOfSales} format={pct1} /> : null}</span> : null}
         </div>
@@ -37,7 +37,7 @@ export function CostsRow({ board, currency = "EGP", live = false, compare = true
             <li key={p.key} data-part={p.key} data-value={p.metric.value ?? ""}>
               <span className="mx-swatch" style={{ background: colorOf(p.key) }} aria-hidden="true" />
               <span className="mx-costparts-name">{p.label}</span>
-              <span className="mx-costparts-val">{isUnknown(p.metric) ? "Unknown" : egp(p.metric.value as number)}</span>
+              <span className="mx-costparts-val">{isUnknown(p.metric) ? <UnknownValue /> : egp(p.metric.value as number)}</span>
               <span className="mx-costparts-share">{p.share === null ? "" : `${pct1(p.share)} of sales`}</span>
               {compare ? <ChangeChip metric={p.metric} format={egp} /> : null}
             </li>
@@ -45,14 +45,14 @@ export function CostsRow({ board, currency = "EGP", live = false, compare = true
         </ul>
         {board.returnFees ? (
           <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }} data-testid="costs-return-fees" data-value={board.returnFees.value ?? ""}>
-            Courier fees on returned parcels, shown apart: {isUnknown(board.returnFees) ? "Unknown" : egp(board.returnFees.value as number)} {compare ? <ChangeChip metric={board.returnFees} format={egp} /> : null}
+            Courier fees on returned parcels, shown apart: {isUnknown(board.returnFees) ? <UnknownValue /> : egp(board.returnFees.value as number)} {compare ? <ChangeChip metric={board.returnFees} format={egp} /> : null}
             {live && isUnknown(board.returnFees) ? <Link className="mx-card-link" href="/app/finance?tab=expenses&view=settings&part=returns">Check these returns</Link> : null}
           </p>
         ) : null}
       </Card>
       <Card title="Cost per order" money>
         <div className="mx-costs-head" data-testid="costs-per-order-total">
-          <strong className="mx-costs-value">{isUnknown(board.perOrder.total) ? "Unknown" : egp(board.perOrder.total.value as number)}</strong>
+          <strong className="mx-costs-value">{isUnknown(board.perOrder.total) ? <UnknownValue /> : egp(board.perOrder.total.value as number)}</strong>
           {compare ? <ChangeChip metric={board.perOrder.total} format={egp} showEmpty /> : null}
           <span className="mx-note">per order, all costs</span>
         </div>

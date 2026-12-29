@@ -2,7 +2,7 @@
 
 import { VariantCell } from "./VariantCell";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, DataTable, Drawer, EmptyState, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, Drawer, EmptyState, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { DEMAND_WINDOWS, getDemand, getDemandItem, type DemandDay, type DemandDetail, type DemandItem, type DemandList, type DemandSort, type DemandWindow } from "../demand.api";
 import { STOCK_DAY, TIMING_LABEL, VELOCITY_STATE, hasCaveat, outOfStockDays, unitsText, velocityText } from "../demand.model";
@@ -10,7 +10,7 @@ import { STATE_LABEL, units, variantName } from "../inventory.model";
 
 const PAGE_SIZE = 25;
 const SORTS: { value: DemandSort; label: string }[] = [{ value: "units28_desc", label: "Most ordered, 28 days" }, { value: "units90_desc", label: "Most ordered, 90 days" }, { value: "title", label: "Product name" }];
-const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
+const unknown = (why: string | null) => <UnknownValue title={why ?? undefined} />;
 const needsCourier = <span className="mx-connect-courier" data-value-state="connect-courier">Needs a courier</span>;
 
 /* How fast each variant sells. Velocity leaves out the days a variant was out of stock, so a stock-out does not look like low demand.
@@ -160,7 +160,7 @@ function DemandPanel({ storeId, variantId, timeZone }: { storeId: string; varian
           <Row label="Stock now">{st.counted ? <>{units(st.counted.available)} available{st.oversold ? <> <Badge tone="danger">Oversold</Badge></> : null}</> : unknown(st.reason)}</Row>
           <Row label="Stock status"><Badge tone={STATE_LABEL[st.state].tone}>{STATE_LABEL[st.state].text}</Badge></Row>
         </dl>
-        {st.state !== "KNOWN" ? <p className="mx-note" style={{ margin: 0 }}>Unknown: {st.reason}</p> : null}
+        {st.state !== "KNOWN" ? <p className="mx-note" style={{ margin: 0 }}>{st.reason}</p> : null}
       </section>
 
       <section aria-label="Windows" data-testid="demand-windows">

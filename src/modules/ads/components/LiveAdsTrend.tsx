@@ -2,7 +2,7 @@
 
 import { humanize } from "../ads-detail.model";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelChip, DataTable, EmptyState, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, EmptyState, type Column, LoadingState, figure } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getAdsTrend, type AdsTrend, type GoogleCampaignType, type TrendChannel, type TrendDay } from "../ads-read.api";
@@ -89,22 +89,22 @@ export function LiveAdsTrend({ storeId, timeZone, currency }: { storeId: string;
       <p className="mx-note" style={{ margin: 0 }}>Conversions and values are each platform&apos;s own counting. They are not Shopify orders or revenue and can overlap across platforms.</p>
       {data.channels.map((ch) => (
         <Card key={ch.provider} title={<span className="mx-row"><ChannelChip channel={CHANNEL_KEY[ch.provider]}>{ch.displayLabel}</ChannelChip> <Badge tone="neutral">Reported by the platform</Badge></span>}>
-          <div className="mx-stack" data-testid={`trend-${ch.provider}`}>
+          {ch.daysWithData === 0 && !ch.daysInOtherCurrency ? <p className="mx-note" style={{ margin: 0 }} data-testid={`trend-${ch.provider}`}>No ad figures from {ch.displayLabel} in these dates.</p> : <div className="mx-stack" data-testid={`trend-${ch.provider}`}>
             {ch.totals ? (
               <dl className="mx-finding-meta" data-testid={`trend-totals-${ch.provider}`}>
                 <div><dt>Spend</dt><dd>{money(ch.totals.spend, cur)}</dd></div>
                 <div><dt>Impressions</dt><dd>{count(ch.totals.impressions)}</dd></div>
                 <div><dt>Clicks</dt><dd>{count(ch.totals.clicks)}</dd></div>
-                <div><dt>CTR</dt><dd>{orUnknown(ch.totals.ctr, percent)}</dd></div>
-                <div><dt>CPC</dt><dd>{orUnknown(ch.totals.cpc, (n) => money(n, cur))}</dd></div>
-                <div><dt>CPM</dt><dd>{orUnknown(ch.totals.cpm, (n) => money(n, cur))}</dd></div>
-                <div><dt>Conversions</dt><dd data-testid={`trend-conversions-${ch.provider}`}>{orUnknown(ch.totals.conversions, count)}</dd></div>
-                <div><dt>Conversion value</dt><dd>{orUnknown(ch.totals.conversionValue, (n) => money(n, cur))}</dd></div>
-                <div><dt>Cost per conversion</dt><dd>{orUnknown(ch.totals.costPerConversion, (n) => money(n, cur))}</dd></div>
-                <div><dt>ROAS</dt><dd>{orUnknown(ch.totals.roas, ratio)}</dd></div>
+                <div><dt>CTR</dt><dd>{figure(orUnknown(ch.totals.ctr, percent))}</dd></div>
+                <div><dt>CPC</dt><dd>{figure(orUnknown(ch.totals.cpc, (n) => money(n, cur)))}</dd></div>
+                <div><dt>CPM</dt><dd>{figure(orUnknown(ch.totals.cpm, (n) => money(n, cur)))}</dd></div>
+                <div><dt>Conversions</dt><dd data-testid={`trend-conversions-${ch.provider}`}>{figure(orUnknown(ch.totals.conversions, count))}</dd></div>
+                <div><dt>Conversion value</dt><dd>{figure(orUnknown(ch.totals.conversionValue, (n) => money(n, cur)))}</dd></div>
+                <div><dt>Cost per conversion</dt><dd>{figure(orUnknown(ch.totals.costPerConversion, (n) => money(n, cur)))}</dd></div>
+                <div><dt>ROAS</dt><dd>{figure(orUnknown(ch.totals.roas, ratio))}</dd></div>
               </dl>
-            ) : <p className="mx-note" style={{ margin: 0 }} data-testid={`trend-nototals-${ch.provider}`}>Nothing in your store currency in this period, so totals are Unknown.</p>}
-            <p className="mx-note" style={{ margin: 0 }}>{ch.daysWithData} of {ch.days.length} days have data.{ch.daysInOtherCurrency > 0 ? ` ${ch.daysInOtherCurrency} days are in another currency and are left out, not converted.` : ""}</p>
+            ) : <p className="mx-note" style={{ margin: 0 }} data-testid={`trend-nototals-${ch.provider}`}>No day of this period can be counted in your store currency, so there are no totals.</p>}
+            <p className="mx-note" style={{ margin: 0 }}>{ch.daysWithData} of {ch.days.length} days have data.{ch.daysInOtherCurrency > 0 ? ` ${ch.daysInOtherCurrency === 1 ? "1 day is in another currency with no exchange rate, and is" : `${ch.daysInOtherCurrency} days are in another currency with no exchange rate, and are`} left out.` : ""}</p>
             <AdPerformanceChart storeId={storeId} scope={{ provider: ch.provider }} title={`${ch.displayLabel} by day`} testid={`chart-${ch.provider}`} />
             <DayBars ch={ch} metric={metric} timeZone={timeZone} currency={cur} />
             {ch.gaps.length ? <ul className="mx-plain" aria-label={`Not available from ${ch.displayLabel}`}>{ch.gaps.map((g) => <li key={g.metric} className="mx-note"><strong>{humanize(g.metric)}:</strong> {g.reason}</li>)}</ul> : null}
@@ -112,7 +112,7 @@ export function LiveAdsTrend({ storeId, timeZone, currency }: { storeId: string;
               <summary>Every day</summary>
               <DataTable caption={`${ch.displayLabel} by day`} rows={ch.days} rowKey={(d) => d.date} columns={dayCols} />
             </details>
-          </div>
+          </div>}
         </Card>
       ))}
       {data.googleCampaignTypes && data.googleCampaignTypes.items.length ? (
@@ -124,7 +124,7 @@ export function LiveAdsTrend({ storeId, timeZone, currency }: { storeId: string;
         </Card>
       ) : null}
       <Card title="By device">
-        <p style={{ margin: 0 }} data-testid="trend-device"><Badge tone="neutral">Unknown</Badge> {data.unavailable.device.reason}</p>
+        <p style={{ margin: 0 }} data-testid="trend-device">{data.unavailable.device.reason}</p>
       </Card>
     </div>
   );

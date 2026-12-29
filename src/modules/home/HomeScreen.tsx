@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, BarList, Card, ChannelMark, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, LoadingState } from "@/shared/design-system";
+import { Badge, BarList, Card, ChannelMark, Donut, DsPageHeader, EmptyState, KpiTile, PerformanceChart, LoadingState, UnknownValue } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { LiveHomeCreatives } from "./LiveHomeCreatives";
 import { HowItAddsUp } from "./HowItAddsUp";
@@ -96,21 +96,22 @@ export function HomeScreen() {
           </Card>
           )}
   </>);
+  const spendText = (c: AdsData["byChannel"][number]) => (c.known === false ? "Unknown" : fmt(c.spend));
   const adSpend = !data ? null : (
             <Card money title="Ad spend by channel" actions={<Link className="mx-card-link" href={link("/app/ads")}>See ad spend</Link>}>
               {ads.data && ads.data.byChannel.length === 0 ? <EmptyState title="No ad account connected" description="Connect Meta, TikTok or Google Ads to see ad spend by channel." action={<Link className="mx-card-link" href={link("/app/integrations")}>Open Connections</Link>} /> : ads.data ? (
                 <>
                 <Donut
-                  ariaLabel={`Ad spend this week by channel: ${ads.data.byChannel.map((c) => `${c.channel} ${fmt(c.spend)}`).join(", ")}`}
-                  centerValue={`${data.currency ?? "EGP"} ${Math.round(ads.data.totals.spend / 1000)}k`}
+                  ariaLabel={`Ad spend this week by channel: ${ads.data.byChannel.map((c) => `${c.channel} ${spendText(c)}`).join(", ")}`}
+                  centerValue={ads.data.totals.known === false ? "—" : ads.data.totals.spend >= 1000 ? `${data.currency ?? "EGP"} ${Math.round(ads.data.totals.spend / 1000)}k` : fmt(ads.data.totals.spend)}
                   centerLabel="last 7 days"
-                  segments={ads.data.byChannel.map((c) => ({ label: c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads", value: c.spend, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", display: fmt(c.spend) }))}
+                  segments={ads.data.byChannel.map((c) => ({ label: c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads", value: c.spend, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", display: spendText(c) }))}
                 />
                 <div style={{ marginBlockStart: "var(--mx-space-4)" }}>
                   <BarList
                     ariaLabel="Platform-reported ROAS by channel"
                     max={5}
-                    items={ads.data.byChannel.map((c) => { const given = c.roas !== undefined; const r = given ? (c.roas ?? 0) : c.spend > 0 ? c.reportedRevenue / c.spend : 0; const unknownRoas = given && c.roas === null; return { key: c.channel, label: `${c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads"} platform ROAS`, value: r, display: unknownRoas ? "Unknown" : `${r.toFixed(1)}x`, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", leading: <ChannelMark channel={c.channel} size={24} /> }; })}
+                    items={ads.data.byChannel.map((c) => { const given = c.roas !== undefined; const r = given ? (c.roas ?? 0) : c.spend > 0 ? c.reportedRevenue / c.spend : 0; const unknownRoas = given && c.roas === null; return { key: c.channel, label: `${c.channel === "meta" ? "Meta" : c.channel === "tiktok" ? "TikTok" : "Google Ads"} platform ROAS`, value: r, display: unknownRoas ? <UnknownValue /> : `${r.toFixed(1)}x`, color: c.channel === "meta" ? "var(--mx-chart-1)" : c.channel === "tiktok" ? "var(--mx-chart-4)" : "var(--mx-chart-2)", leading: <ChannelMark channel={c.channel} size={24} /> }; })}
                   />
                 </div>
                 </>
@@ -151,7 +152,7 @@ export function HomeScreen() {
           ) : null}
           {useNew ? <ComparisonNote text={compareNote ?? (filters.compare === "year" ? "MER and orders have no change against last year here yet." : null)} /> : null}
           {useNew ? (
-            <ComparedPage><HomeOverview data={data} fmt={fmt} courier={bosta} compare={compareOn} timeZone={timeZone} link={link} liveHome={liveHome} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} /></ComparedPage>
+            <ComparedPage><HomeOverview live={!demoOn} data={data} fmt={fmt} courier={bosta} compare={compareOn} timeZone={timeZone} link={link} liveHome={liveHome} adSpend={adSpend} nextSteps={nextSteps} recommendations={recommendations} /></ComparedPage>
           ) : (
           <section aria-label="Key numbers">
             <div className="mx-grid mx-grid-kpis">

@@ -81,11 +81,10 @@ const health = (over = {}) => ({
   ...over,
 });
 
-test('sync summary and Supabase line never turn Unknown into zero', () => {
+test('sync summary', () => {
   assert.equal(model.syncSummary(health()).tone, 'warn');
   assert.equal(model.syncSummary(health({ alertCount: 0 })).tone, 'good');
   assert.equal(model.syncSummary(health({ integrations: [] })).headline, 'No integrations are connected yet.');
-  assert.match(model.supabaseLine(health()), /^Unknown/);
 });
 
 const { SyncHealthView } = load('src/modules/business-performance/components/SyncHealthPanel.tsx', {
@@ -99,12 +98,13 @@ const { SyncHealthView } = load('src/modules/business-performance/components/Syn
   '../business-performance.module.css': new Proxy({}, { get: (_t, k) => String(k) }),
 });
 
-test('sync health view lists alerts and shows Supabase usage as Unknown', () => {
+test('sync health view lists alerts', () => {
   const html = renderToStaticMarkup(React.createElement(SyncHealthView, { health: health() }));
   assert.match(html, /Shopify/);
   assert.match(html, /Paused until the daily read budget resets/);
   assert.match(html, /Needs attention/);
-  assert.match(html, /Database and storage usage: Unknown/);
+  // How much storage Metrico itself uses is not the merchant's to read.
+  assert.doesNotMatch(html, /storage/);
 });
 
 test('a day with only missing amounts reads Unknown, not zero', () => {

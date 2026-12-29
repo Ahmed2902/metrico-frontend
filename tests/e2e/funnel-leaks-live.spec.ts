@@ -41,7 +41,7 @@ test("unfinished checkouts, where orders are lost with the store rate, and sourc
   await expect(row("meta-VISIT_TO_CART")).toContainText("Meta: Visit to cart80");
   await expect(row("meta-VISIT_TO_CART")).toContainText("8% of 4,000 visits, store 10%");
   await expect(row("tiktok-CART_TO_CHECKOUT")).toContainText("Unknown");
-  await expect(row("tiktok-CART_TO_CHECKOUT")).toContainText("rate Unknown");
+  await expect(row("tiktok-CART_TO_CHECKOUT")).toContainText("no rate yet");
   await expect(board.getByTestId("leaks-hidden")).toContainText("2 sources have too few visits to judge");
   await expect(board.getByText(/^(Courier-confirmed|Assumed|Estimated)$/)).toHaveCount(0);
 });

@@ -65,7 +65,7 @@ test("when the split is unknown or does not add up nothing is split and it reads
   await openProducts(page, () => ({ json: list(unknown, []) }));
   const live = page.getByTestId("product-ads-live");
   await expect(live.getByTestId("reconciliation-problem")).toContainText("Total ad spend is not known");
-  await expect(live.getByTestId("unmapped-shared")).toHaveText("Unknown");
+  await expect(live.getByTestId("unmapped-shared")).toHaveCount(0);
   await expect(live.locator(".mx-kpi", { has: page.getByText("Mapped to a product", { exact: true }) })).toContainText("Unknown");
   await expect(live.getByText("No products with ad spend")).toBeVisible();
 });
@@ -74,7 +74,7 @@ test("a split that does not reconcile is not shown even if the server sent parts
   await openProducts(page, () => ({ json: list(reconciliation({ state: "UNKNOWN", reconciles: false }), [item("p1", "Linen shirt")]) }));
   const live = page.getByTestId("product-ads-live");
   await expect(live.getByTestId("reconciliation-problem")).toContainText("do not add up");
-  await expect(live.getByTestId("unmapped-shared")).toHaveText("Unknown");
+  await expect(live.getByTestId("unmapped-shared")).toHaveCount(0);
 });
 
 test("unknown contribution says what to do and the cost basis is explained", async ({ page }) => {

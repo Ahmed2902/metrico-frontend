@@ -53,7 +53,7 @@ export const isTrackingFinding = (f: FindingItem) => f.ruleId.startsWith("delive
 
 const CHANNEL: Record<string, Channel> = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" };
 export function adsOf(o: AdsOverview): AdsData {
-  const byChannel = o.channels.filter((c) => c.connected).map((c) => ({ channel: CHANNEL[c.provider]!, spend: c.spend.amount ?? c.spend.knownAmount, reportedRevenue: c.providerReported.purchaseValue ?? 0, purchases: c.providerReported.purchases ?? 0, roas: c.providerReported.roas }));
+  const byChannel = o.channels.filter((c) => c.connected).map((c) => ({ channel: CHANNEL[c.provider]!, spend: c.spend.amount ?? c.spend.knownAmount, known: c.spend.amount !== null || c.spend.knownAmount > 0, reportedRevenue: c.providerReported.purchaseValue ?? 0, purchases: c.providerReported.purchases ?? 0, roas: c.providerReported.roas }));
   const spend = o.spend.amount ?? o.spend.knownAmount;
-  return { totals: { spend, reportedRevenue: byChannel.reduce((s, c) => s + c.reportedRevenue, 0), purchases: byChannel.reduce((s, c) => s + c.purchases, 0), roas: { kind: "unknown" } }, byChannel, campaigns: [], creatives: [], topCreativesOfTheWeek: [] };
+  return { totals: { spend, known: o.spend.amount !== null || o.spend.knownAmount > 0, reportedRevenue: byChannel.reduce((s, c) => s + c.reportedRevenue, 0), purchases: byChannel.reduce((s, c) => s + c.purchases, 0), roas: { kind: "unknown" } }, byChannel, campaigns: [], creatives: [], topCreativesOfTheWeek: [] };
 }

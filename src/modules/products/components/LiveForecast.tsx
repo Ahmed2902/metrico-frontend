@@ -1,9 +1,10 @@
 "use client";
 
+import { dayText } from "@/modules/business-performance/ad-freshness.model";
 import { VariantCell } from "./VariantCell";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, DataTable, Drawer, EmptyState, type Column, LoadingState } from "@/shared/design-system";
-import { formatStoreDate } from "@/shared/lib/store-time";
+import { Badge, Button, Card, DataTable, Drawer, EmptyState, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
+import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { getForecast, getForecastItem, type ForecastDetail, type ForecastItem, type ForecastList, type ForecastSort } from "../forecast.api";
 import { CONFIDENCE, STATE, STATUS_FILTERS, days, filterCount, noDateText, perDay, rowBadge, units } from "../forecast.model";
 import { TIMING_LABEL } from "../demand.model";
@@ -11,7 +12,7 @@ import { variantName } from "../inventory.model";
 
 const PAGE_SIZE = 25;
 const SORTS: { value: ForecastSort; label: string }[] = [{ value: "urgency", label: "Most urgent first" }, { value: "days_of_cover_asc", label: "Fewest days of cover" }, { value: "units28_desc", label: "Most ordered, 28 days" }, { value: "title", label: "Product name" }];
-const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
+const unknown = (why: string | null) => <UnknownValue title={why ?? undefined} />;
 
 /* When each variant will run out and when to reorder. Built from your real sales speed (stock-out days left out) and the lead time that
    applies to it. The date counts available stock only: Shopify does not say when incoming units arrive. Not a promise: a level of confidence
@@ -36,7 +37,7 @@ export function LiveForecast({ storeId, timeZone, initialVariantId = null }: { s
     return () => { cancelled = true; };
   }, [storeId, page, query, status, sort, all, attempt]);
 
-  const date = (d: string | null, f: ForecastItem["forecast"]) => (d ? formatStoreDate(d, timeZone, { month: "short", day: "numeric" }) : <span className="mx-note" title={f.reason ?? undefined}>{noDateText(f)}</span>);
+  const date = (d: string | null, f: ForecastItem["forecast"]) => (d ? dayText(d, storeToday(timeZone)) : <span className="mx-note" title={f.reason ?? undefined}>{noDateText(f)}</span>);
   const cols: Column<ForecastItem>[] = [
     { key: "p", header: "Product", render: (i) => <VariantCell row={i} onOpen={() => setOpenId(i.variantId)} testId={`forecast-${i.variantId}`} /> },
     { key: "s", header: "Status", render: (i) => { const b = rowBadge(i.forecast); return <span><Badge tone={b.tone}>{b.label}</Badge>{i.forecast.stockOutBeforeRestock ? <span className="mx-note" role="note" data-testid={`before-restock-${i.variantId}`} style={{ display: "block", color: "var(--mx-danger)" }}>Runs out before a reorder could arrive</span> : null}</span>; } },
@@ -162,8 +163,8 @@ function ForecastPanel({ storeId, variantId, timeZone }: { storeId: string; vari
             { key: "s", header: "Status", render: (x) => (x.status ? rowBadge({ state: x.state, status: x.status }).label : STATE[x.state].label) },
             { key: "a", header: "Available", align: "end", render: (x) => (x.available === null ? unknown(null) : units(x.available)) },
             { key: "c", header: "Days of cover", align: "end", render: (x) => (x.daysOfCover === null ? unknown(null) : days(x.daysOfCover)) },
-            { key: "o", header: "Runs out", align: "end", render: (x) => (x.stockOutDate ? formatStoreDate(x.stockOutDate, timeZone, { month: "short", day: "numeric" }) : "") },
-            { key: "r", header: "Reorder by", align: "end", render: (x) => (x.reorderDate ? formatStoreDate(x.reorderDate, timeZone, { month: "short", day: "numeric" }) : "") },
+            { key: "o", header: "Runs out", align: "end", render: (x) => (x.stockOutDate ? dayText(x.stockOutDate, storeToday(timeZone)) : "") },
+            { key: "r", header: "Reorder by", align: "end", render: (x) => (x.reorderDate ? dayText(x.reorderDate, storeToday(timeZone)) : "") },
             { key: "f", header: "Confidence", render: (x) => x.confidence ?? "" },
           ]} />
         )}

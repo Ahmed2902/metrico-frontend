@@ -4,9 +4,9 @@ import { WhyMoved } from "@/modules/business-performance/WhyMoved";
 import "./home-overview.css";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
-import { Card, EmptyState, LoadingState, PerformanceChart } from "@/shared/design-system";
+import { Card, EmptyState, LoadingState, PerformanceChart, UnknownValue } from "@/shared/design-system";
 import {
-  ChangeChip, CollapsibleSection, CompareChart, GaugeCard, HeroTabStrip, MetricCard, MetricGrid, RankedList, TabbedCard, isUnknown, type HeroItem,
+  ChangeChip, CollapsibleSection, CompareChart, GaugeCard, HeroTabStrip, MetricCard, MetricGrid, RankedList, TabbedCard, isUnknown, type Metric, type HeroItem,
 } from "@/shared/design-system/kit";
 import { LAST_YEAR, useComparedTo } from "@/shared/design-system/kit/comparison";
 import { moneyAllowed } from "@/shared/lib/money-access";
@@ -15,6 +15,7 @@ import { SALES_WITHOUT_TAX_FLAG } from "@/shared/lib/vat";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import type { HomeData } from "@/modules/demo-data/types";
 import { rtoMetric, type LiveHome } from "./useLiveHome";
+import { ProfitGaps } from "@/modules/business-performance/components/ProfitGaps";
 import { grossToNetRows, hasNetProfitBreakdown, heroBreakdown, plainMetric, unavailableMetric, withoutComparison, type BreakdownRow } from "./home-metrics";
 
 /* Home: four key numbers, then a chosen headline number by day beside what every 100 of sales is spent on, orders by channel with the goal and what to do next,
@@ -36,7 +37,7 @@ function Breakdown({ rows, format, formatOf }: { rows: BreakdownRow[]; format: (
           <li key={r.key} data-sign={r.sign || undefined} data-key={r.key} data-value={r.metric.value ?? ""}>
             <span className="mx-breakdown-sign" aria-label={SIGN_TITLE[r.sign]}>{r.sign}</span>
             <span className="mx-breakdown-label">{r.label}</span>
-            <span className="mx-breakdown-value">{isUnknown(r.metric) ? "Unknown" : f(r.metric.value as number)}</span>
+            <span className="mx-breakdown-value">{isUnknown(r.metric) ? <UnknownValue /> : f(r.metric.value as number)}</span>
             {isUnknown(r.metric) ? <span /> : <ChangeChip metric={r.metric} format={f} />}
           </li>
         );
@@ -68,14 +69,14 @@ function MoneySplit({ rows, format, currency }: { rows: BreakdownRow[]; format: 
   return (
     <Card title={share !== null ? `Where each ${currency} 100 of sales goes` : "How net profit is worked out"} money>
       <div className="mx-kept">
-        {total ? <p className="mx-split-head">{isUnknown(total.metric) ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <strong>{share !== null ? `${currency} ${Number(share.toFixed(1))} kept` : format(total.metric.value as number)}</strong>}</p> : null}
+        {total ? <p className="mx-split-head">{isUnknown(total.metric) ? <UnknownValue /> : <strong>{share !== null ? `${currency} ${Number(share.toFixed(1))} kept` : format(total.metric.value as number)}</strong>}</p> : null}
         <ol className="mx-split-rows" data-testid="hero-breakdown" aria-label="How it is worked out">
           {rows.map((r) => {
             const s = r.metric.share;
             return (
               <li key={r.key} data-sign={r.sign || undefined} data-key={r.key} data-value={r.metric.value ?? ""}>
                 <span className="mx-split-label"><span className="mx-visually-hidden">{SIGN_TITLE[r.sign]}: </span>{r.label}</span>
-                <span className="mx-split-value">{isUnknown(r.metric) ? "Unknown" : format(r.metric.value as number)}</span>
+                <span className="mx-split-value">{isUnknown(r.metric) ? <UnknownValue /> : format(r.metric.value as number)}</span>
                 {isUnknown(r.metric) ? <span /> : <ChangeChip metric={r.metric} format={format} />}
                 {s !== null && !isUnknown(r.metric) ? <><span className="mx-split-track" aria-hidden="true"><span style={{ inlineSize: `${Math.max(0, Math.min(100, s))}%` }} /></span><span className="mx-split-share">{pct1(s)}</span></> : null}
               </li>
@@ -102,8 +103,8 @@ function hasNoSeriesData(metric: { value: number | null; series: { current: { va
   return known.every((p) => p.value === 0) && (metric.value === null || metric.value === 0);
 }
 
-export function HomeOverview({ data, fmt, courier, compare, timeZone, link, liveHome, adSpend, nextSteps, recommendations }: {
-  data: HomeData; compare: boolean; fmt: (n: number) => string; courier: boolean; timeZone: string; link: (href: string) => string;
+export function HomeOverview({ data, fmt, courier, compare, timeZone, link, liveHome, live = false, adSpend, nextSteps, recommendations }: {
+  /** Real data, where what is missing can be fixed. */ live?: boolean; data: HomeData; compare: boolean; fmt: (n: number) => string; courier: boolean; timeZone: string; link: (href: string) => string;
   /** The parts real data reads for this layout. */ liveHome?: LiveHome; /** Cards Home reads itself, placed in this layout. */ adSpend?: ReactNode; nextSteps?: ReactNode; recommendations?: ReactNode;
 }) {
   // Example figures do not follow the store's VAT rule, so it is said only beside real ones.
@@ -130,7 +131,9 @@ export function HomeOverview({ data, fmt, courier, compare, timeZone, link, live
   const daily = data.daily;
   // Today is not over: if it has no sales yet, the sales line has a gap there instead of a drop to 0.
   const today = storeToday(timeZone);
-  const salesValues = daily.map((d, i) => (i === daily.length - 1 && d.date === today && d.revenue === 0 ? null : d.revenue));
+  // A day that is not fully known is a gap, never its known part drawn as the whole.
+  const valuesOf = (metric: Metric | undefined, all: number[]) => (metric?.series?.current.length === all.length ? metric.series.current.map((p) => p.value) : all);
+  const salesValues = valuesOf(m.netRevenue, daily.map((d) => d.revenue)).map((v, i) => (i === daily.length - 1 && daily[i]!.date === today && daily[i]!.revenue === 0 ? null : v));
   const labels = daily.map((d) => formatStoreDate(d.date, timeZone, { month: "short", day: "numeric" }));
   const longLabels = daily.map((d) => formatStoreDate(d.date, timeZone, { weekday: "short", month: "short", day: "numeric" }));
 
@@ -153,6 +156,8 @@ export function HomeOverview({ data, fmt, courier, compare, timeZone, link, live
         </MetricGrid>
       </section>
 
+      {live && isUnknown(m.netProfit ?? unavailable) ? <ProfitGaps adWarnings={data.adFreshness?.warnings} /> : null}
+
       <section aria-labelledby={`${heroId}-hero`} data-testid="home-hero" className="mx-home-top" data-split={splitRows.length > 0 && moneyAllowed() ? "true" : undefined}>
         <h2 id={`${heroId}-hero`} className="mx-visually-hidden">Headline numbers</h2>
         <HeroTabStrip items={hero} param="hero" ariaLabel="Headline numbers" courierConnected={courier} variant="card">
@@ -162,17 +167,17 @@ export function HomeOverview({ data, fmt, courier, compare, timeZone, link, live
                 <span className="mx-perf-title">{item.label}</span>
                 {isUnknown(item.metric) ? null : <span className="mx-metric-line"><strong className="mx-home-hero-big">{item.format(item.metric.value as number)}</strong><ChangeChip metric={item.metric} format={item.format} />{item.metric.share !== null ? <span className="mx-metric-sub" data-testid="hero-share">{pct1(item.metric.share)} of net sales</span> : null}</span>}
               </div>
-              {isUnknown(item.metric) ? <EmptyState title="Unknown" description={item.id === "roas" ? "ROAS on delivered orders needs revenue counted on delivery and some ad spend." : item.id === "rto" ? "Some returned parcels have no amount yet, or none has finished in these dates, so the total is not known." : item.id === "cod" ? "Some collected parcels have no amount yet, or none was delivered in these dates, so the total is not known." : item.metric.sources.length || (m.netRevenue && !isUnknown(m.netRevenue)) ? "One or more costs are not known yet, so this cannot be worked out." : "Not enough data in this period."} />
+              {isUnknown(item.metric) ? <EmptyState title={`${item.label} is not known yet`} description={item.id === "roas" ? "ROAS on delivered orders needs revenue counted on delivery and some ad spend." : item.id === "rto" ? "Some returned parcels have no amount yet, or none has finished in these dates, so the total is not known." : item.id === "cod" ? "Some collected parcels have no amount yet, or none was delivered in these dates, so the total is not known." : item.metric.sources.length || (m.netRevenue && !isUnknown(m.netRevenue)) ? "One or more costs are not known yet, so this cannot be worked out." : "Not enough data in this period."} />
                 : !item.metric.series || hasNoSeriesData(item.metric) ? (m.orders?.value === 0
                     ? <EmptyState title="No orders in this range" description="Nothing was ordered on these dates. Older orders are not lost." action={<Link className="mx-card-link" href={link("/app/overview?days=90")} data-testid="widen-range">Show the last 90 days</Link>} />
                     : <EmptyState title="No data in this period" description="There are no daily figures to draw for these dates." />)
                 : <CompareChart series={item.metric.series} format={item.format} height={300} ariaLabel={`${item.label}, by day, against ${against}`} />}
-              {item.id === "profit" && data.adFreshness ? [data.adFreshness.note, ...data.adFreshness.warnings].filter(Boolean).map((text) => <p key={text} className="mx-note" style={{ margin: 0 }} data-testid="hero-ad-spend">{text}</p>) : null}
+              {item.id === "profit" && data.adFreshness ? [data.adFreshness.note, ...(live && isUnknown(item.metric) ? [] : data.adFreshness.warnings)].filter(Boolean).map((text) => <p key={text} className="mx-note" style={{ margin: 0 }} data-testid="hero-ad-spend">{text}</p>) : null}
               {item.id === "roas" ? <Breakdown rows={heroBreakdown("roas", m)} format={fmt} formatOf={{ roasOnDelivered: x2 }} />
                 : item.id === "per-order" ? <Breakdown rows={heroBreakdown("profitPerOrder", m)} format={fmt} formatOf={{ orders: n0 }} />
                 : null}
               {item.id === "rto" && !isUnknown(item.metric) ? <p className="mx-note" style={{ margin: 0 }}>Cash on delivery on parcels that came back: shipped, and not collected.</p> : null}
-              {item.id === "cod" && courier ? <p className="mx-note" style={{ margin: 0 }} data-testid="hero-cod-open">Not yet collected, on parcels still open: <strong>{cashOpen === null ? "Unknown" : fmt(cashOpen)}</strong></p> : null}
+              {item.id === "cod" && courier ? <p className="mx-note" style={{ margin: 0 }} data-testid="hero-cod-open">Not yet collected, on parcels still open: <strong>{cashOpen === null ? <UnknownValue /> : fmt(cashOpen)}</strong></p> : null}
             </div>
           )}
         </HeroTabStrip>
@@ -215,8 +220,8 @@ export function HomeOverview({ data, fmt, courier, compare, timeZone, link, live
               labels={labels}
               longLabels={longLabels}
               metrics={[
-                { key: "sales", money: true, label: "Sales", color: "var(--mx-chart-1)", values: salesValues, format: fmt, headline: m.netRevenue && !isUnknown(m.netRevenue) ? fmt(m.netRevenue.value as number) : undefined },
-                { key: "spend", money: true, label: "Ad spend", color: "var(--mx-chart-2)", values: daily.map((d) => d.adSpend), format: fmt, headline: m.adSpend && !isUnknown(m.adSpend) ? fmt(m.adSpend.value as number) : undefined },
+                { key: "sales", money: true, label: "Sales", color: "var(--mx-chart-1)", values: salesValues, format: fmt, headline: !m.netRevenue ? undefined : isUnknown(m.netRevenue) ? "—" : fmt(m.netRevenue.value as number) },
+                { key: "spend", money: true, label: "Ad spend", color: "var(--mx-chart-2)", values: valuesOf(m.adSpend, daily.map((d) => d.adSpend)), format: fmt, headline: !m.adSpend ? undefined : isUnknown(m.adSpend) ? "—" : fmt(m.adSpend.value as number) },
               ]}
             />
           </Card>

@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, DataTable, EmptyState, KpiTile, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, DataTable, EmptyState, KpiTile, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { BostaConnectionCard } from "@/modules/couriers/BostaConnectionCard";
 import { getDeliveryOverview, type CourierOutcomes, type DeliveryOverview, type GroupOutcome } from "../delivery.api";
 import { FUNNEL_COLOR, FUNNEL_LABEL, FUNNEL_ORDER, LOW_SAMPLE_NOTE, count, days, groupLabel, metricText, money, rateText, refusalFeeText } from "../delivery.model";
 
-const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
+const unknown = (why: string | null) => <UnknownValue title={why ?? undefined} />;
 
 /* Delivery on real data: what Shopify says was fulfilled, and what the courier says happened to each order. A rate is out of the orders that have a
    final outcome, and says so; with no final orders it is Unknown, never 0%. */
@@ -51,7 +51,7 @@ export function LiveDelivery({ storeId, timeZone }: { storeId: string; timeZone:
       {data.courierMode !== "bosta" || !o ? (
         <Card title="Courier outcomes">
           <div className="mx-stack" data-testid="delivery-needs-courier">
-            <p style={{ margin: 0 }}><strong>Connect a courier to see this.</strong> Delivery rate, returns, delivery time and cash at risk come from your courier, so without one they are Unknown, not 0. Until then Metrico treats an order as delivered once Shopify says it is fulfilled.</p>
+            <p style={{ margin: 0 }}><strong>Connect a courier to see this.</strong> Delivery rate, returns, delivery time and cash at risk come from your courier. Until then Metrico treats an order as delivered once Shopify says it is fulfilled.</p>
             <div><Link className="mx-card-link" href="/app/integrations#bosta">Open Bosta in Connections</Link></div>
           </div>
         </Card>

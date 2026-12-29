@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
-import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { Button, Card, EmptyState, LoadingState, UnknownValue } from "@/shared/design-system";
 import { PageControls, PageNotes, ReportPage } from "@/shared/design-system/kit";
 import { Drawer } from "@/shared/design-system/Interactive";
 import { can } from "@/modules/team/roles";
@@ -30,11 +30,11 @@ function Detail({ storeId, line, month, demo, near }: { storeId: string; line: P
   const returns = open > 0 ? <p className="mx-note" data-testid="pnl-open-returns">{open.toLocaleString("en-US")} returned {open === 1 ? "order has" : "orders have"} no answer yet. <Link className="mx-card-link" href={`/app/finance?tab=expenses&view=settings&part=returns&month=${month}`}>Check these returns</Link></p> : null;
   // No rows and no total: the server could not work it out (more orders than one read allows). That is not an empty month.
   if (d.rows.length === 0) return <div className="mx-stack">{d.total === null ? <p className="mx-note">What this line is made of is not known for {monthName(month)}.</p> : <p className="mx-note">Nothing in {monthName(month)}.</p>}{returns}</div>;
-  const decimals = decimalsOf([d.total, ...d.rows.map((r) => r.amount)]), text = (n: number | null) => (n === null ? "Unknown" : amount(n, decimals)), days = d.rows.some((r) => r.days !== undefined);
+  const decimals = decimalsOf([d.total, ...d.rows.map((r) => r.amount)]), text = (n: number | null) => (n === null ? <UnknownValue /> : amount(n, decimals)), days = d.rows.some((r) => r.days !== undefined);
   return (
     <div className="mx-stack">
       <p className="mx-note">{monthName(month)}, in {d.currency}</p>
-      {d.closed ? <p className="mx-note" data-testid="pnl-detail-closed">When the month was closed this line was {d.closed.amount === null ? "Unknown" : amount(d.closed.amount, decimalsOf([d.closed.amount]))}. The rows are as they are now.</p> : null}
+      {d.closed ? <p className="mx-note" data-testid="pnl-detail-closed">When the month was closed this line was {d.closed.amount === null ? <UnknownValue /> : amount(d.closed.amount, decimalsOf([d.closed.amount]))}. The rows are as they are now.</p> : null}
       {returns}
       <table className="mx-table mx-table-compact mx-pl-detail" data-testid="pnl-detail">
         <thead><tr><th scope="col">{byText(d.by)}</th>{days ? <th scope="col" data-align="end">Days</th> : null}<th scope="col" data-align="end">Amount</th></tr></thead>

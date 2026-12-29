@@ -177,8 +177,3 @@ export function syncSummary(health: SyncHealth): SyncSummary {
     headline: `${health.alertCount} ${health.alertCount === 1 ? "alert needs" : "alerts need"} attention.`,
   };
 }
-
-/** Supabase plan usage has no official telemetry yet, so it is always shown as Unknown, never zero. */
-export function supabaseLine(health: SyncHealth): string {
-  return health.supabase.status === "UNKNOWN" ? "Unknown. No official usage reading is available yet." : "Unknown";
-}

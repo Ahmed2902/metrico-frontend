@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/shared/design-system";
+import { Badge, UnknownValue, figure } from "@/shared/design-system";
 import type { EvidenceItem, FindingDecision, FindingOutcome } from "./advisor-feed.api";
 import type { StockLine } from "@/modules/products/stock-ads.model";
 import "./advisor.css";
@@ -22,7 +22,7 @@ export function DecisionBlock({ decision, currency, full = false, testid, outcom
       {stake ? (
         <p className="mx-decision-stake" data-testid="decision-stake" data-known={stake.known}>
           <span className="mx-note">Money at stake: </span>
-          {stake.known ? <strong>{stake.text}</strong> : <span className="mx-unknown" data-value-state="unknown">{stake.text}</span>}
+          {stake.known ? <strong>{figure(stake.text)}</strong> : <span className="mx-unknown" data-value-state="unknown">{figure(stake.text)}</span>}
           {stake.range ? <span className="mx-note" data-testid="decision-range"> (between {stake.range})</span> : null}
           {full && decision.moneyAtStake.basis ? <small className="mx-note" style={{ display: "block" }} data-testid="decision-basis">{decision.moneyAtStake.basis}</small> : null}
         </p>
@@ -31,7 +31,7 @@ export function DecisionBlock({ decision, currency, full = false, testid, outcom
       {result ? <p className="mx-decision-outcome" style={{ margin: 0 }} data-testid="decision-outcome" data-verdict={outcome!.verdict}><Badge tone={result.tone}>{result.label}</Badge> {result.text}</p> : null}
       {stock && stock.length ? (
         <dl className="mx-kv-grid" aria-label="The stock behind this" data-testid="decision-stock">
-          {stock.map((l) => <div key={l.key}><dt>{l.label}</dt><dd>{l.unknown ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : l.text}</dd></div>)}
+          {stock.map((l) => <div key={l.key}><dt>{l.label}</dt><dd>{l.unknown ? <UnknownValue /> : l.text}</dd></div>)}
         </dl>
       ) : null}
       {decision.blockedBy.length ? (

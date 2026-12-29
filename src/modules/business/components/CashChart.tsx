@@ -1,5 +1,6 @@
 "use client";
 
+import { UnknownValue } from "@/shared/design-system";
 import { useState } from "react";
 import { useWidth } from "@/shared/design-system/kit/useWidth";
 import type { CashWeek } from "../cash-forecast.api";
@@ -23,7 +24,7 @@ export function CashChart({ weeks, currency, lowLevel, firstLow }: { weeks: Cash
   const barW = Math.max(3, Math.min(16, slot * 0.34)), every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 62))));
   let line = "", open = false;
   weeks.forEach((w, i) => { if (!known(w.closing)) { open = false; return; } line += `${open ? "L" : "M"}${x(i).toFixed(1)},${y(w.closing).toFixed(1)}`; open = true; });
-  const week = at === null ? undefined : weeks[at], said = (v: number | null) => (known(v) ? cashAmount(v, currency) : "Unknown");
+  const week = at === null ? undefined : weeks[at], said = (v: number | null) => (known(v) ? cashAmount(v, currency) : <UnknownValue />);
   const point = (e: React.PointerEvent<SVGSVGElement>) => { const i = Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left - padL) / slot); setAt(i >= 0 && i < n ? i : null); };
   const key = (e: React.KeyboardEvent) => {
     const to = { ArrowRight: Math.min(n - 1, (at ?? -1) + 1), ArrowLeft: Math.max(0, (at ?? n) - 1), Home: 0, End: n - 1 }[e.key];

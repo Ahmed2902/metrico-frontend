@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/shared/design-system";
+import { Button, UnknownValue } from "@/shared/design-system";
 import { FormErrors } from "@/modules/settings/components/form-kit";
 import { setPurchasePayments, type Purchase } from "../buying-plan.api";
 import { NO_SUPPLIER, checkPayments, draftFromPurchase, isUnsure, money, refusedText, totalReason } from "../buying-plan.model";
@@ -36,7 +36,7 @@ export function PaymentsForm({ storeId, purchase: p, panel, onSaved, onUnsure }:
       <fieldset className="mx-stack mx-buy-lock" disabled={busy}>
         <div data-testid="payments-of">
           <p style={{ margin: 0 }}><strong>{p.supplierName ?? NO_SUPPLIER}</strong> · {p.lines.map((l) => `${l.units.toLocaleString("en-US")} × ${l.title}`).join(", ")}</p>
-          <p style={{ margin: 0 }}>Total: {p.total === null ? <><span className="mx-unknown" data-value-state="unknown">Unknown</span>. <span className="mx-note">{totalReason(p)}</span></> : <strong>{money(p.total, p.currency)}</strong>}</p>
+          <p style={{ margin: 0 }}>Total: {p.total === null ? <><UnknownValue />. <span className="mx-note">{totalReason(p)}</span></> : <strong>{money(p.total, p.currency)}</strong>}</p>
           <p className="mx-note">This purchase is received, so its items and dates can no longer change. You can still change what is owed.</p>
         </div>
         <fieldset className="mx-status-box"><legend>Payments</legend><PaymentFields currency={p.currency} {...d} canBeNone onChange={(v) => { setD(v); panel.dirty(); }} />

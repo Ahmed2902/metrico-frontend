@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, Card, ChannelMark, EmptyState } from "@/shared/design-system";
+import { Button, Card, ChannelMark, EmptyState, figure } from "@/shared/design-system";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { formatDateTime } from "@/shared/lib/format";
 import { getAdFunds, type AdFunds } from "../ad-funds.api";
@@ -59,7 +59,7 @@ export function AdFundsCard({ storeId, demo = false }: { storeId: string; demo?:
           <li key={a.id} data-status={a.status}>
             <ChannelMark channel={CHANNEL[a.provider]} size={28} />
             <div><strong>{a.name}</strong><span className="mx-note">{fundsDetail(a)}</span>{needsFunds(a) ? <span className="mx-funds-fix">{fundsFix(a)}</span> : null}</div>
-            <strong className={a.status === "UNKNOWN" ? "mx-unknown" : undefined} data-value-state={a.status === "UNKNOWN" ? "unknown" : undefined}>{daysText(a)}</strong>
+            <strong className={a.status === "UNKNOWN" ? "mx-unknown" : undefined} data-value-state={a.status === "UNKNOWN" ? "unknown" : undefined}>{figure(daysText(a))}</strong>
           </li>
         ))}
       </ul>

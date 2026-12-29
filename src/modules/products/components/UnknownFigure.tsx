@@ -1,3 +1,4 @@
+import { UnknownValue } from "@/shared/design-system";
 import Link from "next/link";
 import { breakEvenWhy, fixedByCost, reasonText } from "../unknown-reason";
 
@@ -9,7 +10,7 @@ export function UnknownFigure({ reason, lines, fallback, note = true, addCost = 
   const text = reasonText(reason, lines) ?? fallback, again = reason === "RECALCULATING";
   return (
     <span>
-      <span className="mx-unknown" data-value-state="unknown" data-reason={reason ?? undefined} title={text}>{again ? "Being recalculated" : "Unknown"}</span>
+      <span className="mx-unknown" data-value-state="unknown" data-reason={reason ?? undefined} title={text}>{again ? "Being recalculated" : <UnknownValue />}</span>
       {addCost && (fixedByCost(reason) || !reasonText(reason)) ? <> <Link className="mx-card-link" href="/app/settings?tab=costs">Add cost</Link></> : null}
       {note && reason === "UNREADABLE_LINES" ? <span className="mx-note" style={{ display: "block" }}>{lines ? `${lines.toLocaleString("en-US")} order ${lines === 1 ? "line" : "lines"} not readable` : "Some order lines not readable"}</span> : null}
     </span>

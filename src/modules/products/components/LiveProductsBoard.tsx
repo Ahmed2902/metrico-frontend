@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Button, Card, DataTable, EmptyState, ProductCell, StatusDot, type Column, LoadingState } from "@/shared/design-system";
+import { Button, Card, DataTable, EmptyState, ProductCell, StatusDot, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
 import { CompareBars, FilterChips, MetricCard, TabbedCard, type Metric } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
@@ -55,7 +55,7 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
   const money = useMemo(() => guardMoney((v: number) => `${cur} ${Math.round(v).toLocaleString("en-US")}`), [cur]);
   const rows = (data?.items ?? []).filter((i) => chip !== "NEXT_STEP" || !!i.advice).filter((i) => i.product.title.toLowerCase().includes(query.trim().toLowerCase()));
   const dash = (why: string) => <span className="mx-note" title={why} data-testid="no-sales-dash">—</span>;
-  const unknown = (why?: string) => <span className="mx-unknown" data-value-state="unknown" title={why}>Unknown</span>;
+  const unknown = (why?: string) => <UnknownValue title={why} />;
   const columns: Column<ProductListItem>[] = [
     { key: "t", header: "Product", render: (i) => <button type="button" className="mx-link-button" aria-label={`Open ${i.product.title}`} onClick={() => onOpen(i.product.id)}><ProductCell productId={i.product.id} title={i.product.title} src={i.product.imageUrl ?? null} /></button> },
     { key: "u", header: "Units", align: "end", render: (i) => <>{n0(i.current.soldUnits)}<DeliveryUnits delivery={i.current.delivery} /></> },

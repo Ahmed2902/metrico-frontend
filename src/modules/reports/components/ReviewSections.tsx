@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/shared/design-system";
+import { Badge, UnknownValue } from "@/shared/design-system";
 import { dayText, itemText } from "@/modules/business-performance/ad-freshness.model";
 import { MoneyGate } from "@/shared/components/MoneyGate";
 import { displayCurrency, egp } from "@/shared/lib/display-currency";
@@ -28,7 +28,7 @@ export type ReviewContent = { /** Missing on reports saved before it existed. */
 export const hasReview = (content: unknown): content is { review: ReviewContent } => !!content && typeof content === "object" && typeof (content as { review?: unknown }).review === "object" && (content as { review?: unknown }).review !== null;
 
 const isUnavailable = (x: unknown): x is Unavailable => !!x && typeof x === "object" && !Array.isArray(x) && "unavailable" in (x as object);
-const unknown = (why?: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
+const unknown = (why?: string | null) => <UnknownValue title={why ?? undefined} />;
 const NOT_WORKED_OUT = "This part could not be worked out.";
 const ISSUE_TEXT: Record<Watch["issue"], { text: string; tone: "danger" | "warning" | "neutral" }> = {
   OUT_OF_STOCK: { text: "Out of stock", tone: "danger" }, LOW_STOCK: { text: "Low stock", tone: "warning" }, HIGH_RETURNS: { text: "High returns", tone: "warning" },

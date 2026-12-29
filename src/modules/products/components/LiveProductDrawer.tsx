@@ -4,7 +4,7 @@ import { DeliveredNote } from "./DeliveredBasis";
 import { NOTHING_DELIVERED, deliveryText, nothingDelivered } from "../product-delivery.model";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, DataTable, EmptyState, KpiTile, ProductCell, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, EmptyState, KpiTile, ProductCell, LoadingState, UnknownValue } from "@/shared/design-system";
 import { getProductAnalyticsDetail } from "@/modules/analytics/analytics.api";
 import type { ProductAnalyticsDetail } from "@/modules/analytics/analytics.types";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
@@ -105,7 +105,7 @@ function ProductTop({ data, storeId, productId, currency, canMoney }: PartProps)
                   <li key={v.variantId} data-variant={v.variantId}>
                     <span className="mx-evidence-label">{v.variant.displayName || v.variant.title || v.variant.sku || "Variant"}</span>
                     <span className="mx-evidence-value">
-                      {v.unitCost.amount === null ? <><span className="mx-unknown" data-value-state="unknown">Unknown</span> <Link className="mx-card-link" href={SET_COST_HREF}>Add cost</Link></> : <span>{money(v.unitCost.amount, v.unitCost.currency ?? currency)}</span>}
+                      {v.unitCost.amount === null ? <><UnknownValue /> <Link className="mx-card-link" href={SET_COST_HREF}>Add cost</Link></> : <span>{money(v.unitCost.amount, v.unitCost.currency ?? currency)}</span>}
                       {costBreakdown(v.unitCost, currency).length > 1 ? <span className="mx-note"> · {costBreakdown(v.unitCost, currency).map((l) => `${l.label} ${l.text}`).join(" + ")}</span> : null}
                     </span>
                   </li>

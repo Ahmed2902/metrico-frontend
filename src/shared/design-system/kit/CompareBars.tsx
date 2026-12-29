@@ -1,3 +1,4 @@
+import { UnknownValue } from "../ValueStates";
 import { ChangeChip } from "./ChangeChip";
 import { isUnknown, type Metric } from "./metric";
 
@@ -8,7 +9,7 @@ export function CompareBars({ rows, format, ariaLabel = "Compared amounts" }: { 
     <ul className="mx-comparebars" aria-label={ariaLabel}>
       {rows.map((r) => (
         <li key={r.key} data-key={r.key}>
-          <span className="mx-comparebars-top"><span>{r.label}</span><strong>{isUnknown(r.metric) ? "Unknown" : format(r.metric.value as number)}</strong></span>
+          <span className="mx-comparebars-top"><span>{r.label}</span><strong>{isUnknown(r.metric) ? <UnknownValue /> : format(r.metric.value as number)}</strong></span>
           <span className="mx-comparebars-track" aria-hidden="true"><span style={{ inlineSize: isUnknown(r.metric) ? "0%" : `${Math.max(2, ((r.metric.value as number) / top) * 100)}%` }} /></span>
           <ChangeChip metric={r.metric} format={format} />
         </li>

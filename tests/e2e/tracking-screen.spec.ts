@@ -15,11 +15,11 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(screen.getByTestId("preview-data-badge")).toBeVisible();
     await page.getByLabel("Data shown").selectOption(scenario);
 
-    // Event delivery per platform. An unreported metric is Unknown, never 0.
+    // Event delivery per platform. A platform that is not set up says so and has no figures.
     for (const name of ["Meta", "TikTok", "Google Ads"]) await expect(screen.getByRole("region", { name, exact: true })).toBeVisible();
     const tiktok = screen.getByRole("region", { name: "TikTok", exact: true });
     await expect(tiktok).toContainText(/Accepted\s*\d+/);
-    await expect(screen.getByRole("region", { name: "Meta", exact: true }).getByText("Unknown").first()).toBeVisible();
+    await expect(screen.getByRole("region", { name: "Meta", exact: true }).getByText("Nothing is sent to this platform yet.")).toBeVisible();
     await expect(screen.getByText("Purchase events sent per day")).toBeVisible();
 
     // Funnel by device and source, then a session with its detail.

@@ -20,7 +20,7 @@ export function LiveLostCard({ storeId, leaks, error, onRetry }: { storeId: stri
           name: `${l.source.label}: ${l.stepLabel}`,
           label: `${l.source.label}: ${l.stepLabel}`,
           metric: { value: l.ordersLost, knownValue: l.ordersLost, state: l.ordersLost === null ? "UNKNOWN" : "MEASURED", previous: l.ordersLost === null || l.ordersLostVsPrevious === null ? null : l.ordersLost - l.ordersLostVsPrevious, change: null, goodWhen: "down", series: null, share: null, sources: ["SHOPIFY"], coverage: null },
-          detail: <span data-leak={`${l.source.key}-${l.step}`}>{l.rate === null ? "rate Unknown" : `${pct(l.rate)} of ${n0(l.visits)} visits`}{l.storeRate !== null ? `, store ${pct(l.storeRate)}` : ""}</span>,
+          detail: <span data-leak={`${l.source.key}-${l.step}`}>{l.rate === null ? "no rate yet" : `${pct(l.rate)} of ${n0(l.visits)} visits`}{l.storeRate !== null ? `, store ${pct(l.storeRate)}` : ""}</span>,
         }))} />
       )}
       {leaks.hiddenForTooFewVisits > 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="leaks-hidden">{n0(leaks.hiddenForTooFewVisits)} {leaks.hiddenForTooFewVisits === 1 ? "source has" : "sources have"} too few visits to judge.</p> : null}

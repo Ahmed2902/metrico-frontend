@@ -1,3 +1,4 @@
+import { UnknownValue } from "../ValueStates";
 import { useId, useState } from "react";
 import type { Formatter } from "./metric";
 import { useWidth } from "./useWidth";
@@ -18,7 +19,7 @@ export function AreaPairChart({ points, labelA, labelB, colorA = "var(--mx-chart
   const x = (i: number) => (n === 1 ? padL + plotW / 2 : padL + (plotW * i) / (n - 1)), y = (v: number) => padT + (1 - (v - bottom) / (top - bottom)) * plotH;
   const runs = (pick: (p: PairPoint) => number | null) => { const out: { i: number; v: number }[][] = []; let cur: { i: number; v: number }[] = []; points.forEach((p, i) => { const v = pick(p); if (v === null) { if (cur.length) out.push(cur); cur = []; } else cur.push({ i, v }); }); if (cur.length) out.push(cur); return out; };
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 84))));
-  const said = (v: number | null, part = false) => (v === null ? "Unknown" : `${part ? "At least " : ""}${format(v)}`);
+  const said = (v: number | null, part = false) => (v === null ? <UnknownValue /> : `${part ? "At least " : ""}${format(v)}`);
   const point = hover === null ? null : points[hover]!;
   // The band starts halfway to the point before, so a single last day is still a band.
   const bandX = !waiting ? 0 : waiting.from === 0 ? padL : (x(waiting.from) + x(waiting.from - 1)) / 2;

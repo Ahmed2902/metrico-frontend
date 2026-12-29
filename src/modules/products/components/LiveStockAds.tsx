@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Card, KpiTile, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, KpiTile, LoadingState, UnknownValue } from "@/shared/design-system";
 import { getUnifiedProductAdsDetail } from "@/modules/analytics/analytics.api";
 import type { UnifiedProductAdsDetail } from "@/modules/analytics/unified-analytics.types";
 import { DecisionBlock } from "@/modules/advisor/DecisionBlock";
@@ -111,7 +111,7 @@ export function LiveStockAds({ storeId, productId, variants, currency, demo = fa
             : campaigns.length === 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="stock-ads-none">No ad is mapped to this product, so Metrico cannot say which campaigns push it. <Link className="mx-card-link" href={MAPPING_HREF}>Map ads to products</Link></p>
             : (
               <>
-                <p style={{ margin: 0 }} data-testid="stock-ads-spend">Mapped ad spend {spend === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <strong>{money(spend, cur)}</strong>}{share !== null ? <span className="mx-note"> · {percent(share)} of the spend mapped to products</span> : null}</p>
+                <p style={{ margin: 0 }} data-testid="stock-ads-spend">Mapped ad spend {spend === null ? <UnknownValue /> : <strong>{money(spend, cur)}</strong>}{share !== null ? <span className="mx-note"> · {percent(share)} of the spend mapped to products</span> : null}</p>
                 <ul className="mx-plain" data-testid="stock-campaigns">
                   {campaigns.map((c) => <li key={`${c.provider}:${c.id}`}><Link className="mx-card-link" href={CAMPAIGNS_HREF}>{c.name}</Link> <span className="mx-note">· {c.ads} {c.ads === 1 ? "ad" : "ads"} mapped</span></li>)}
                 </ul>

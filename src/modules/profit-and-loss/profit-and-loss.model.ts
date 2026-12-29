@@ -56,7 +56,7 @@ const MISSING: Record<string, { text: (n: number | null) => string; short: strin
   ADS_STOPPED: { text: () => "Ad spend has not been read for several days.", short: "ad spend", fix: "Check your ad accounts", path: "/app/integrations" },
   ADS_BEFORE_FIRST_READ: { text: () => "Ad spend of the first days was never read by Metrico.", short: "ad spend", fix: "", path: null },
   ADS_NOT_AVAILABLE: { text: () => "Your plan needs you to choose an ad channel first.", short: "ad spend", fix: "Open your plan", path: "/app/settings?tab=billing" },
-  ADS_OTHER_CURRENCY: { text: (n) => `${many(n, "ad account is", "ad accounts are", "Some ad accounts are")} in another currency.`, short: "ad spend", fix: "Check your ad accounts", path: "/app/integrations" },
+  ADS_OTHER_CURRENCY: { text: (n) => `${many(n, "ad account is", "ad accounts are", "Some ad accounts are")} in another currency, and some days have no exchange rate.`, short: "ad spend", fix: "Check your ad accounts", path: "/app/integrations" },
   TOO_MANY_ORDERS: { text: () => "This month has more orders than Metrico can add up at once, so no line from your orders is shown.", short: "your orders", fix: "", path: null },
 };
 /** The ad codes can come once per channel. The server's path says which one. */
@@ -67,7 +67,7 @@ export function missingView({ code, count, fixPath }: Missing): MissingView {
   const m = Object.hasOwn(MISSING, code) ? MISSING[code]! : { text: () => "Something this line needs is missing.", short: "some details", fix: "See what to do", path: null };
   const href = fixPath && /^\/app\/[^/]/.test(fixPath) ? fixPath : m.path;
   const channel = code.startsWith("ADS_") && href?.includes("#") ? CHANNEL[href.slice(href.indexOf("#"))] : undefined;
-  const text = channel ? (code === "ADS_OTHER_CURRENCY" ? `The ${channel} ad account is in another currency.` : code === "ADS_BEFORE_FIRST_READ" ? `${channel} spend of the first days was never read by Metrico.` : `${channel} spend has not been read for several days.`) : m.text(count);
+  const text = channel ? (code === "ADS_OTHER_CURRENCY" ? `The ${channel} ad account is in another currency, and some days have no exchange rate.` : code === "ADS_BEFORE_FIRST_READ" ? `${channel} spend of the first days was never read by Metrico.` : `${channel} spend has not been read for several days.`) : m.text(count);
   // Days from before a channel was connected cannot be read any more: the path only says which channel it is.
   const canFix = href !== null && code !== "ADS_BEFORE_FIRST_READ";
   return { code, id: `${code} ${fixPath ?? ""}`, text, short: channel ? `${channel} spend` : m.short, fix: canFix ? { label: channel ? `Check ${channel}` : m.fix || "See what to do", href } : null };

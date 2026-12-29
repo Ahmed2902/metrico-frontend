@@ -58,7 +58,7 @@ test("trend: a day with no data is a gap, not zero, and unreported conversions a
   const google = page.getByTestId("trend-GOOGLE_ADS");
   await expect(google).toContainText("Google Ads");
   await expect(google.getByTestId("trend-conversions-GOOGLE_ADS")).toHaveText("Unknown");
-  await expect(google).toContainText("1 days are in another currency and are left out, not converted");
+  await expect(google).toContainText("1 day is in another currency with no exchange rate, and is left out");
   await expect(google).toContainText("Frequency: Google Ads does not report frequency.");
   await expect(live.getByText("Reported by the platform").first()).toBeVisible();
   await page.getByLabel("Trend metric").selectOption("conversions");

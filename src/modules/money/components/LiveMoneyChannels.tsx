@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelMark, EmptyState, KpiTile, StackedBar, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelMark, EmptyState, KpiTile, StackedBar, LoadingState, figure } from "@/shared/design-system";
 import { CH_COLOR } from "@/modules/tracking/tracking-views.model";
 import { getMoneyStatement, type MoneyResponse } from "@/modules/business-performance/money-statement.api";
 import { useDemoShown } from "@/shared/design-system/demo-shown";
@@ -17,7 +17,7 @@ const MARK = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
 const TONE: Record<PlatformState, "success" | "neutral" | "warning" | "danger" | "info"> = { CONNECTED: "success", NOT_CONNECTED: "neutral", STALE: "warning", PARTIAL: "warning", UNSUPPORTED: "info", UNKNOWN: "neutral" };
 
 function Amount({ amount, currency }: { amount: ChannelAmount; currency: string }) {
-  return <span data-value-state={amount.kind === "number" ? (amount.atLeast ? "partial" : "known") : amount.kind}>{amountText(amount, currency)}</span>;
+  return <span data-value-state={amount.kind === "number" ? (amount.atLeast ? "partial" : "known") : amount.kind}>{figure(amountText(amount, currency))}</span>;
 }
 
 export function LiveMoneyChannels({ storeId }: { storeId: string }) {
@@ -85,7 +85,7 @@ export function LiveMoneyChannels({ storeId }: { storeId: string }) {
             );
           })}
         </ul>
-        <p className="mx-note" style={{ margin: 0 }}>Spend is in {cur}. An ad account in another currency is left out and counted as Unknown; nothing is converted or added across currencies. Ad platforms report their own results, which are not shown here.</p>
+        <p className="mx-note" style={{ margin: 0 }}>Spend is in {cur}. Ad platforms report their own results, which are not shown here.</p>
       </div>
       <div className="mx-table-wrap">
         <table className="mx-table mx-table-numeric" data-testid="channel-periods">

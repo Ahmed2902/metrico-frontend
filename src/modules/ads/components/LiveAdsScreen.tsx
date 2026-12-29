@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import type { CampaignCounts } from "../no-campaigns";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Card, DsPageHeader, EmbedPage, Tabs } from "@/shared/design-system";
 import { DoFirst } from "@/modules/advisor/DoFirst";
@@ -31,6 +33,7 @@ export function LiveAdsScreen({ storeId, currency }: { storeId: string; currency
   const params = useSearchParams();
   const { timeZone } = useSharedFilters();
   const tab: TabId = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as TabId) : "overview"; /* campaigns and ad groups now sit inside Overview and Creatives */
+  const [campaigns, setCampaigns] = useState<CampaignCounts>(null);
   const setTab = (id: string) => {
     const next = new URLSearchParams(params.toString());
     if (id === "overview") next.delete("tab"); else next.set("tab", id);
@@ -44,7 +47,7 @@ export function LiveAdsScreen({ storeId, currency }: { storeId: string; currency
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: "overview", label: "Overview", content: <div className="mx-stack"><LiveAdsOverview storeId={storeId} timeZone={timeZone} manager={<LiveAdManager key={storeId} storeId={storeId} currency={currency} />} onCreatives={() => setTab("creatives")} more={<><LiveAdsTrend storeId={storeId} timeZone={timeZone} currency={currency} /><section aria-label="All campaigns by day" data-testid="all-campaigns-chart"><Card title="All campaigns by day"><AdPerformanceChart storeId={storeId} scope={{ provider: "ALL" }} title="All campaigns by day" testid="chart-all" /></Card></section><CampaignExplorer storeId={storeId} currency={currency} /></>} /></div> },
+          { id: "overview", label: "Overview", content: <div className="mx-stack"><LiveAdsOverview storeId={storeId} timeZone={timeZone} campaigns={campaigns} manager={<LiveAdManager key={storeId} storeId={storeId} currency={currency} onCampaigns={setCampaigns} />} onCreatives={() => setTab("creatives")} more={<><LiveAdsTrend storeId={storeId} timeZone={timeZone} currency={currency} /><section aria-label="All campaigns by day" data-testid="all-campaigns-chart"><Card title="All campaigns by day"><AdPerformanceChart storeId={storeId} scope={{ provider: "ALL" }} title="All campaigns by day" testid="chart-all" /></Card></section><CampaignExplorer storeId={storeId} currency={currency} /></>} /></div> },
           { id: "creatives", label: "Creatives", content: <ProOnly what="Ads and creatives"><div className="mx-stack"><LiveCreativesBoard key={storeId} storeId={storeId} currency={currency} /><CollapsibleSection id="ads-creatives-more" index={9} title="More about your creatives" defaultOpen={false} lazy><div className="mx-stack" data-testid="creatives-more"><LiveTopCreatives storeId={storeId} currency={currency} timeZone={timeZone} full /><LiveCreativeReads storeId={storeId} currency={currency} /><LiveCreativeAnalysis storeId={storeId} currency={currency} /><OpenableAdsList storeId={storeId} kind="groups" currency={currency} /><OpenableAdsList storeId={storeId} kind="ads" currency={currency} /></div></CollapsibleSection></div></ProOnly> },
           { id: "regions", label: "Regions", content: <LiveAdsRegions storeId={storeId} /> },
         ]}

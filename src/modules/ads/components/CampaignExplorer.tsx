@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
 import { getUnifiedPaidEntities } from "@/modules/analytics/analytics.api";
 import type { UnifiedPaidEntityItem } from "@/modules/analytics/unified-analytics.types";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -77,7 +77,7 @@ function CampaignCreatives({ storeId, currency, campaignId, groupId, onOpen }: {
   const columns: Column<AdsEntityItem>[] = [
     { key: "n", header: "Creative", render: (i) => <button type="button" className="mx-link-button" aria-label={`Open ${i.entity.name}`} onClick={() => onOpen(i)} data-testid={`open-${i.entity.id}`}>{i.entity.name}</button> },
     { key: "c", header: "Channel", render: (i) => <ChannelChip channel={CHANNEL_KEY[i.channel.provider]}>{i.channel.displayLabel}</ChannelChip> },
-    { key: "s", header: "Status", render: (i) => ((i.entity.effectiveStatus ?? i.entity.status) ? <Badge tone="neutral">{(i.entity.effectiveStatus ?? i.entity.status ?? "").toLowerCase()}</Badge> : "Unknown") },
+    { key: "s", header: "Status", render: (i) => ((i.entity.effectiveStatus ?? i.entity.status) ? <Badge tone="neutral">{(i.entity.effectiveStatus ?? i.entity.status ?? "").toLowerCase()}</Badge> : <UnknownValue />) },
     { key: "sp", header: "Spend", align: "end", render: (i) => orUnknown(i.current.spend, (n) => money(n, i.currency ?? currency)) },
     { key: "cl", header: "Clicks", align: "end", render: (i) => orUnknown(i.current.clicks, count) },
     { key: "pp", header: "Platform purchases", align: "end", render: (i) => orUnknown(i.current.providerConversions, count) },

@@ -32,3 +32,8 @@ test('a stopped channel makes days unknown, a disconnected one does not; both ke
   assert.equal(itemText({ code: 'AD_SPEND_STOPPED', message: 'Never read.', provider: 'META', date: null }, '2026-12-25'), 'Never read.');
   assert.equal(dayText('soon', '2026-12-25'), 'an unknown day');
 });
+
+test('a server sentence does not call a missing figure Unknown: the page shows a dash', () => {
+  assert.equal(itemText({ message: 'Meta is connected, but its spend was never read, so it is Unknown, not zero.' }, '2026-12-25'), 'Meta is connected, but its spend was never read.');
+  assert.equal(itemText({ message: 'Spend is Unknown for one day, so check it.' }, '2026-12-25'), 'Spend is Unknown for one day, so check it.');
+});

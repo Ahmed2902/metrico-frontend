@@ -20,4 +20,4 @@ export { useUrlChoice } from "./useUrlChoice";
 export { MetricGrid, METRIC_GRID_MAX } from "./MetricGrid";
 export { CollapsibleSection } from "./CollapsibleSection";
 export { CompareBars } from "./CompareBars";
-export { ReportPage, PageControls, KpiRow, FigureCard, RowSheet, PageNotes, MonthPairCard } from "./ReportPage";
+export { ReportPage, PageControls, KpiRow, FigureCard, FixBox, RowSheet, PageNotes, MonthPairCard, type FixLine } from "./ReportPage";

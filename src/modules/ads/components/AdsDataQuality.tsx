@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Card, ChannelChip, DataTable, EmptyState, StatusDot } from "@/shared/design-system";
+import { Badge, Card, ChannelChip, DataTable, EmptyState, StatusDot, UnknownValue } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getDeliveryHealth, type DeliveryHealth } from "@/modules/tracking/delivery-health.api";
@@ -10,7 +10,7 @@ import type { AdsChannel } from "../ads-read.api";
 import { FRESHNESS_LABEL } from "../ads-read.model";
 
 const CHANNEL_KEY = { META: "meta", TIKTOK: "tiktok", GOOGLE_ADS: "google" } as const;
-const unknown = (why: string) => <span className="mx-unknown" data-value-state="unknown" title={why}>Unknown</span>;
+const unknown = (why: string) => <UnknownValue title={why} />;
 
 /** One line per platform: whether the purchases reach it and how fresh its numbers are. What a platform cannot report, and its notes, are under More. */
 export function AdsDataQuality({ storeId, channels, timeZone }: { storeId: string; channels: AdsChannel[]; timeZone: string }) {

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { buildDemoOvercharges, buildDemoRateCard } from "@/modules/demo-data/courier-fees";
 import type { Scenario } from "@/modules/demo-data/types";
 import { addDays, buildWorld } from "@/modules/demo-data/world";
-import { Button, Card, EmptyState } from "@/shared/design-system";
+import { Button, Card, EmptyState, UnknownValue, figure } from "@/shared/design-system";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { EG_REGIONS, regionName } from "../costs-live.model";
 import { getOvercharges, getRateCard, putRateCard, type Overcharges, type RateCard } from "../courier-fees.api";
@@ -66,7 +66,7 @@ export function FeeCheckView({ card, overcharges, overchargesError, currency, ti
           ) : (
             <>
               <p className="mx-note" style={{ margin: 0 }}>{card.note}</p>
-              {card.current ? <p style={{ margin: 0 }} data-testid="rate-card-current">In force since <strong>{fmtFrom(card.current.effectiveFrom)}</strong> ({card.current.currencyCode}).</p> : <p style={{ margin: 0 }} data-testid="rate-card-missing"><strong>No expected fees yet.</strong> <span className="mx-note">Add what the courier should charge, and Metrico flags parcels charged above it.</span></p>}
+              {card.current ? <p style={{ margin: 0 }} data-testid="rate-card-current">In force since <strong>{figure(fmtFrom(card.current.effectiveFrom))}</strong> ({card.current.currencyCode}).</p> : <p style={{ margin: 0 }} data-testid="rate-card-missing"><strong>No expected fees yet.</strong> <span className="mx-note">Add what the courier should charge, and Metrico flags parcels charged above it.</span></p>}
               {readOnlyNote ? <p className="mx-note" style={{ margin: 0 }} role="status">{readOnlyNote}</p> : !canEdit ? <p className="mx-note" style={{ margin: 0 }}>Only owners and admins can change the expected fees.</p> : null}
               <h3 className="mx-section-title" style={{ margin: 0 }}>Fees for every governorate</h3>
               <FeeFields d={d.defaults} onChange={(next) => setD({ ...d, defaults: next })} currency={cur} label="Default fees" disabled={!editable} />
@@ -119,7 +119,7 @@ function ChargedAbove({ o, timeZone }: { o: Overcharges; timeZone: string }) {
     <>
       {rows.length === 0 ? <p style={{ margin: 0 }} data-testid="overcharges-none"><strong>No parcel was charged above your fees</strong> <span className="mx-note">in the last 30 days, among the parcels that could be checked.</span></p> : (
         <>
-          <ul className="mx-plain" data-testid="overcharge-totals">{totals.map((t) => <li key={t.currencyCode} data-currency={t.currencyCode}><strong>{t.text}</strong></li>)}</ul>
+          <ul className="mx-plain" data-testid="overcharge-totals">{totals.map((t) => <li key={t.currencyCode} data-currency={t.currencyCode}><strong>{figure(t.text)}</strong></li>)}</ul>
           <div className="mx-table-wrap">
             <table className="mx-table" data-testid="overcharge-flags">
               <caption className="mx-visually-hidden">Parcels charged above your expected fees</caption>
@@ -130,7 +130,7 @@ function ChargedAbove({ o, timeZone }: { o: Overcharges; timeZone: string }) {
                     <th scope="row">{r.parcel}<span className="mx-note" style={{ display: "block", fontWeight: 400, textTransform: "none" }}>{dateOf(r.id)}</span></th>
                     <td>{r.order}</td><td>{r.region}</td>
                     <td>{r.type}<span className="mx-note" style={{ display: "block", textTransform: "none" }}>{r.message}</span></td>
-                    <td data-align="end">{r.expected === "Unknown" ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : r.expected}</td>
+                    <td data-align="end">{r.expected === "Unknown" ? <UnknownValue /> : r.expected}</td>
                     <td data-align="end">{r.charged}</td><td data-align="end">{r.difference}</td>
                   </tr>
                 ))}

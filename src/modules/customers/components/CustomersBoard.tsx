@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Card } from "@/shared/design-system";
+import { Card, UnknownValue } from "@/shared/design-system";
 import { ChangeChip, CollapsibleSection, CompareChart, DonutCard, FilterChips, MetricCard, TabbedCard, isUnknown, useUrlChoice, type TabbedCardTab } from "@/shared/design-system/kit";
 import { useComparedTo } from "@/shared/design-system/kit/comparison";
 import type { CustomersBoard as Board } from "@/modules/demo-data/types";
@@ -30,7 +30,7 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
         <Card title="Customer value against what it costs to win one" money>
           <div data-testid="customers-value">
             <div className="mx-costs-head">
-              <strong className="mx-costs-value" data-testid="customers-ratio">{isUnknown(v.ratio) ? "Unknown" : x1(v.ratio.value as number)}</strong>
+              <strong className="mx-costs-value" data-testid="customers-ratio">{isUnknown(v.ratio) ? <UnknownValue /> : x1(v.ratio.value as number)}</strong>
               <ChangeChip metric={v.ratio} format={x1} showEmpty />
               <span className="mx-note">earned per customer before ads for each {displayCurrency()} spent to win a new one</span>
             </div>
@@ -61,7 +61,7 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
           <span className="mx-note" data-testid="customers-first-time">{isUnknown(nvr.firstTime) ? "First-time customers Unknown" : <>First-time customers: <strong>{n1(nvr.firstTime.value as number)}</strong> <ChangeChip metric={nvr.firstTime} format={n1} /></>}</span>
         </div>
         <div className="mx-costs-head" style={{ marginBlockStart: 14 }} data-testid="customers-nvr-total">
-          <strong className="mx-costs-value">{isUnknown(chosen) ? "Unknown" : egp(chosen.value as number)}</strong>
+          <strong className="mx-costs-value">{isUnknown(chosen) ? <UnknownValue /> : egp(chosen.value as number)}</strong>
           <ChangeChip metric={chosen} format={egp} showEmpty />
           <span className="mx-note">sales from {side === "new" ? "first orders" : "returning orders"}</span>
         </div>
@@ -73,7 +73,7 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
           <ol className="mx-cohortbars" aria-label="Share who bought again, by first-order month">
             {board.cohorts.map((c) => (
               <li key={c.cohort} data-cohort={c.cohort} data-size={c.size}>
-                <span className="mx-cohortbars-value">{isUnknown(c.boughtAgain) ? "Unknown" : pct1(c.boughtAgain.value as number)}</span>
+                <span className="mx-cohortbars-value">{isUnknown(c.boughtAgain) ? <UnknownValue /> : pct1(c.boughtAgain.value as number)}</span>
                 <span className="mx-cohortbars-bar" aria-hidden="true"><span style={{ blockSize: isUnknown(c.boughtAgain) ? "0%" : `${Math.max(3, c.boughtAgain.value as number)}%` }} /></span>
                 <span className="mx-cohortbars-label">{monthLabel(c.cohort)}</span>
                 <span className="mx-note">{c.size} customers</span>
