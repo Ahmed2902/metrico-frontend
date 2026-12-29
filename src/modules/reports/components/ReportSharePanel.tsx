@@ -8,7 +8,7 @@ import { COPY_ONCE, EXPIRY_CHOICES, LINK_STATUS, expiryText, linkBody, viewsText
 
 /* Share one report with someone outside the store. The link shows the numbers only: no order, customer or shipment. The full link is shown once, when it
    is made, and cannot be shown again. Anyone with the link can read it until it expires or is revoked. */
-export function ReportSharePanel({ storeId, reportId, canManage, timeZone }: { storeId: string; reportId: string; canManage: boolean; timeZone: string }) {
+export function ReportSharePanel({ storeId, reportId, canManage, timeZone, demo = false }: { demo?: boolean; storeId: string; reportId: string; canManage: boolean; timeZone: string }) {
   const [links, setLinks] = useState<ReportLink[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [expiry, setExpiry] = useState("30");
@@ -54,9 +54,9 @@ export function ReportSharePanel({ storeId, reportId, canManage, timeZone }: { s
       {canManage ? (
         <div className="mx-row">
           <label className="mx-filter-field"><span>Link expires after</span>
-            <select aria-label="Link expiry" value={expiry} onChange={(e) => setExpiry(e.target.value)} disabled={busy}>{EXPIRY_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
+            <select aria-label="Link expiry" value={expiry} onChange={(e) => setExpiry(e.target.value)} disabled={demo || busy}>{EXPIRY_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
           </label>
-          <Button variant="primary" onClick={() => void create()} disabled={busy}>{busy ? "Working…" : "Create a link"}</Button>
+          <Button variant="primary" onClick={() => void create()} disabled={demo || busy}>{busy ? "Working…" : "Create a link"}</Button>{demo ? <span className="mx-note">Demo data cannot be changed.</span> : null}
         </div>
       ) : <p className="mx-note" style={{ margin: 0 }} data-testid="share-readonly">Only owners and admins can create or revoke a link. You can see the links that exist.</p>}
 
@@ -78,7 +78,7 @@ export function ReportSharePanel({ storeId, reportId, canManage, timeZone }: { s
               <div className="mx-row"><span data-testid={`views-${l.id}`}>{viewsText(l)}</span>{l.lastViewedAt ? <span className="mx-note">last viewed {formatStoreDate(l.lastViewedAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span> : <span className="mx-note">never viewed</span>}</div>
               {canManage ? (
                 <div className="mx-row">
-                  {l.status === "ACTIVE" ? <Button variant="ghost" disabled={busy} onClick={() => void revoke(l)} aria-label={`Revoke the link made ${l.createdAt.slice(0, 10)}`}>Revoke</Button> : null}
+                  {l.status === "ACTIVE" ? <Button variant="ghost" disabled={demo || busy} onClick={() => void revoke(l)} aria-label={`Revoke the link made ${l.createdAt.slice(0, 10)}`}>Revoke</Button> : null}
                   <Button variant="ghost" onClick={() => void showAccess(l)} aria-expanded={access?.id === l.id}>{access?.id === l.id ? "Hide access log" : "Who opened it"}</Button>
                 </div>
               ) : null}

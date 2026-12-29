@@ -44,7 +44,7 @@ const scenarios = ['no-courier', 'bosta'];
 test('the examples left in the browser are only for the pages the server has no demo for, and load for both stores', async () => {
   for (const scenario of scenarios) {
     const c = createDemoClient(scenario, TODAY);
-    assert.deepEqual(Object.keys(c).sort(), ['aiClients', 'connections', 'dataQuality', 'reportLibrary', 'savedViews', 'schedules', 'settingsDetail']);
+    assert.deepEqual(Object.keys(c).sort(), ['aiClients', 'connections', 'settingsDetail']);
     for (const read of Object.values(c)) {
       const { data, meta } = await read();
       assert.ok(data);

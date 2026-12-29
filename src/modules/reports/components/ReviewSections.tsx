@@ -61,7 +61,7 @@ const datesText = (c: { from: string; to: string }) => (c.from === c.to ? dayTex
 
 const Change = ({ line, quiet }: { line: ReviewLine; /** Nothing is compared in the whole report, which is said once. */ quiet: boolean }) => {
   const tone = changeTone(line.goodWhen, line.changePct);
-  return line.changePct === null ? (quiet ? <span /> : <span className="mx-note">No comparison</span>) : <span className="mx-note" data-tone={tone} style={{ color: tone === "good" ? "var(--mx-success)" : tone === "bad" ? "var(--mx-danger)" : undefined }}>{pctText(line.changePct)}</span>;
+  return quiet ? <span /> : line.changePct === null ? <span className="mx-note">No comparison</span> : <span className="mx-note" data-tone={tone} style={{ color: tone === "good" ? "var(--mx-success)" : tone === "bad" ? "var(--mx-danger)" : undefined }}>{pctText(line.changePct)}</span>;
 };
 
 /** What to do next: at most three, each with why and a way to it. No link on a public page. */
@@ -86,12 +86,30 @@ function Actions({ actions, links }: { actions: ReviewAction[] | Unavailable; li
   );
 }
 
+/** The same figures as `content.money` of the money summary and the weekly business review. */
+export type ReportMoney = Pick<ReviewProfit, "lines" | "netProfit" | "marginPct" | "notes"> & { currency: string; comparison: ReviewComparison };
+export function MoneyKept({ data }: { data: ReportMoney }) {
+  const { comparison: c } = data, quiet = !c.complete;
+  return (
+    <div data-testid="report-money">
+      {quiet && c.note ? <p className="mx-note" style={{ margin: 0 }}>{c.note}</p> : null}
+      <ProfitLines profit={{ ...data, comparedWith: { from: c.from, to: c.to } }} money={(n) => (moneyAllowed() ? `${data.currency} ${plain(n)}` : plain(n))} quiet={quiet} />
+    </div>
+  );
+}
+
 function Profit({ profit, money, quiet }: { profit: ReviewProfit | Unavailable; money: Money; quiet: boolean }) {
-  const missing = isUnavailable(profit) ? [] : profit.lines.filter((l) => l.value === null).map((l) => l.label.replace(/^Less /, "").toLowerCase());
   return (
     <section aria-label="What you kept" data-testid="review-profit">
       <h3 className="mx-section-title">What you kept</h3>
-      {isUnavailable(profit) ? <Missing name="profit" why={profit.unavailable} /> : (
+      {isUnavailable(profit) ? <Missing name="profit" why={profit.unavailable} /> : <ProfitLines profit={profit} money={money} quiet={quiet} />}
+    </section>
+  );
+}
+
+function ProfitLines({ profit, money, quiet }: { profit: ReviewProfit; money: Money; quiet: boolean }) {
+  const missing = profit.lines.filter((l) => l.value === null).map((l) => l.label.replace(/^Less /, "").toLowerCase());
+  return (
         <>
           <ul className="mx-review-profit" aria-label={quiet ? "What you kept" : `What you kept, compared with ${datesText(profit.comparedWith)}`}>
             {[...profit.lines, profit.netProfit].map((l) => <li key={l.key} data-net={l === profit.netProfit || undefined} data-testid={`review-profit-${l.key}`}><span>{l.label}</span><span>{l.value === null ? unknown() : money(l.value)}</span><Change line={l} quiet={quiet} /></li>)}
@@ -101,14 +119,14 @@ function Profit({ profit, money, quiet }: { profit: ReviewProfit | Unavailable; 
           {profit.notes.map((n) => <p key={n} className="mx-note">{n}</p>)}
           {quiet ? null : <p className="mx-note">Changes are against {datesText(profit.comparedWith)}.</p>}
         </>
-      )}
-    </section>
   );
 }
 
 export function ReviewSections({ review, links = true }: { review: ReviewContent; /** Off on a public link: no paths into the app. */ links?: boolean }) {
   const headline = review.headline, top = review.topProducts, watch = review.watchlist, goals = review.goals, decisions = review.decisions, delivery = review.delivery, { money, code } = moneyOf(review, links);
   const compared = review.comparison, quiet = compared?.complete === false;
+  // Only the store itself can set a goal, so an outside reader is not told where.
+  const notSet = links ? "Not set. Set one in Brain." : "Not set.";
   // With something to do above and no product to look at, an empty list says nothing.
   const hideWatch = Array.isArray(watch) && watch.length === 0 && Array.isArray(review.actions) && review.actions.length > 0;
   return (
@@ -185,8 +203,8 @@ export function ReviewSections({ review, links = true }: { review: ReviewContent
         <h3 className="mx-section-title">Goals</h3>
         {!goals || isUnavailable(goals) ? <Missing name="goals" why={goals && isUnavailable(goals) ? goals.unavailable : null} /> : (
           <ul className="mx-plain">
-            <li>Target ROAS: {goals.targetRoas === null ? <span className="mx-note">Not set. Set one in Brain.</span> : <>{goals.targetRoas.toFixed(2)}x, now {goals.roas === null ? unknown() : `${goals.roas.toFixed(2)}x`}{goals.roasMet === null ? "" : goals.roasMet ? " (met)" : " (not met)"}</>}</li>
-            <li>Monthly revenue target: {goals.monthlyRevenueTarget === null ? <span className="mx-note">Not set. Set one in Brain.</span> : <MoneyGate title="Monthly target" what="Revenue against the target."><>{money(goals.monthlyRevenueTarget)}{goals.revenueShareOfMonthlyTargetPct !== null ? `, ${goals.revenueShareOfMonthlyTargetPct}% reached` : ""}</></MoneyGate>}</li>
+            <li>Target ROAS: {goals.targetRoas === null ? <span className="mx-note">{notSet}</span> : <>{goals.targetRoas.toFixed(2)}x, now {goals.roas === null ? unknown() : `${goals.roas.toFixed(2)}x`}{goals.roasMet === null ? "" : goals.roasMet ? " (met)" : " (not met)"}</>}</li>
+            <li>Monthly revenue target: {goals.monthlyRevenueTarget === null ? <span className="mx-note">{notSet}</span> : <MoneyGate title="Monthly target" what="Revenue against the target."><>{money(goals.monthlyRevenueTarget)}{goals.revenueShareOfMonthlyTargetPct !== null ? `, ${goals.revenueShareOfMonthlyTargetPct}% reached` : ""}</></MoneyGate>}</li>
             {goals.revenueTargetNote ? <li className="mx-note">{goals.revenueTargetNote}</li> : null}
           </ul>
         )}
@@ -227,7 +245,7 @@ function DeliveryNumbers({ d }: { d: DeliveryPart }) {
   const rows = Object.entries(DELIVERY_LABEL).map(([k, label]) => ({ k, label, v: d[k] as { state?: string; value?: number | null; message?: string } | undefined })).filter((r) => r.v);
   if (rows.length === 0) return <p className="mx-note" style={{ margin: 0 }}>No delivery figures in this report.</p>;
   return (
-    <dl className="mx-finding-meta">
+    <dl className="mx-finding-meta mx-rep-meta">
       {rows.map((r) => <div key={r.k}><dt>{r.label}</dt><dd>{typeof r.v!.value === "number" ? (r.k === "averageDeliveryDays" ? `${r.v!.value.toFixed(1)} days` : `${Math.round(r.v!.value * 100)}%`) : unknown(r.v!.message)}</dd></div>)}
     </dl>
   );

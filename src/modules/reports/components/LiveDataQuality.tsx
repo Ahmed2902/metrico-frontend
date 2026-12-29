@@ -67,7 +67,7 @@ export function LiveDataQuality({ storeId }: { storeId: string }) {
                 <li key={i.id} data-testid={`dq-${i.id}`} data-severity={i.severity} data-area={i.area}>
                   <div className="mx-finding-head"><Badge tone={SEVERITY[i.severity].tone}>{SEVERITY[i.severity].label}</Badge><strong>{i.title}</strong><span className="mx-note">{AREA_LABEL[i.area]}</span></div>
                   <p>{i.message}</p>
-                  <dl className="mx-finding-meta">
+                  <dl className="mx-finding-meta mx-rep-meta">
                     {n ? <div><dt>Affects</dt><dd>{n}</dd></div> : null}
                     <div><dt>Money affected</dt><dd data-testid={`dq-money-${i.id}`}>{i.moneyAffected === null ? unknown("Metrico cannot work out the amount from the data it has") : moneyText(i.moneyAffected)}</dd></div>
                   </dl>

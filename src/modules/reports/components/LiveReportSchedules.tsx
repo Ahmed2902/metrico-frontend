@@ -10,13 +10,13 @@ import {
 } from "../report-schedules.api";
 import { FORMAT_LABEL, FREQUENCY_LABEL, MAX_EXTERNAL, PERIOD_NOTE, WEEKDAYS, attemptsText, deliveryStatus, emptyForm, formOf, inputOf, isViewer, VIEWER_SKIPPED, parseEmails, recipientLabel, recipientSummary, resultView, validateForm, whenText, type FormState } from "../report-schedules.model";
 import { ReportTemplates } from "./ReportTemplates";
-import { MONTH_REPORT, TYPE_LABEL, typeLabel } from "../report-snapshots.model";
+import { MONTH_REPORT, TYPE_LABEL, periodText, typeLabel } from "../report-snapshots.model";
 import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
 import { PROFIT_AND_LOSS_FLAG } from "@/modules/shell/route-map";
 
 /* Reports emailed on a schedule. Anyone in the store can read; owners and admins change. Send time is store time. A partial report is still sent and says
    what is missing; if nothing can be made, nobody is emailed and the owners are told. */
-export function LiveReportSchedules({ storeId, canManage, timeZone }: { storeId: string; canManage: boolean; timeZone: string }) {
+export function LiveReportSchedules({ storeId, canManage, timeZone, demo = false }: { demo?: boolean; storeId: string; canManage: boolean; timeZone: string }) {
   const [schedules, setSchedules] = useState<Schedule[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Schedule | "new" | null>(null);
@@ -45,14 +45,16 @@ export function LiveReportSchedules({ storeId, canManage, timeZone }: { storeId:
   const tz = timezoneLabel(timeZone);
   // Who is a Viewer is known from the team list. When that cannot be read, nothing is said about anyone.
   const [viewers, setViewers] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => { let off = false; listStoreMembers(storeId).then((m) => { if (!off && m) setViewers(new Set(m.filter((x) => isViewer(x.role)).map((x) => x.userId))); }).catch(() => undefined); return () => { off = true; }; }, [storeId]);
+  // The demo store has no team.
+  useEffect(() => { if (demo) return; let off = false; listStoreMembers(storeId).then((m) => { if (!off && m) setViewers(new Set(m.filter((x) => isViewer(x.role)).map((x) => x.userId))); }).catch(() => undefined); return () => { off = true; }; }, [storeId, demo]);
 
   return (
     <div className="mx-stack" data-testid="schedules-live">
-      <ReportTemplates storeId={storeId} canManage={canManage} onTurnedOn={load} />
-      <Card title="Scheduled reports" actions={canManage ? <Button variant="primary" onClick={() => { setNotice(null); setEditing("new"); }}>New schedule</Button> : undefined} padded={false}>
+      <ReportTemplates storeId={storeId} demo={demo} canManage={canManage} onTurnedOn={load} />
+      <Card title="Scheduled reports" actions={canManage ? <Button variant="primary" disabled={demo} onClick={() => { setNotice(null); setEditing("new"); }}>New schedule</Button> : undefined} padded={false}>
         <div style={{ padding: "var(--mx-space-3) var(--mx-space-4)" }}>
           <p className="mx-note" style={{ margin: 0 }}>Reports are emailed on a schedule, made from whole finished days in store time ({tz}). A partial report is still sent and says what is missing. If nothing can be made, nobody is emailed and the owners are told why.</p>
+          {demo && canManage ? <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }}>Demo data cannot be changed.</p> : null}
           {!canManage ? <p className="mx-note" data-testid="schedules-readonly" style={{ margin: "var(--mx-space-2) 0 0" }}>Only owners and admins can add or change schedules.</p> : null}
           {notice ? <p role={notice.tone === "danger" ? "alert" : "status"} data-tone={notice.tone} data-testid="schedules-notice" style={{ margin: "var(--mx-space-2) 0 0" }}>{notice.text}</p> : null}
         </div>
@@ -82,10 +84,10 @@ export function LiveReportSchedules({ storeId, canManage, timeZone }: { storeId:
                       <div className="mx-row">
                         {canManage ? (
                           <>
-                            <Button onClick={() => { setNotice(null); setEditing(s); }}>Edit</Button>
-                            <Button onClick={() => void act(s.id, "toggle", () => updateSchedule(storeId, s.id, { enabled: !s.enabled }), s.enabled ? "Paused. Nothing will be sent until you resume it." : "Resumed.")} disabled={busy !== null}>{s.enabled ? "Pause" : "Resume"}</Button>
-                            <Button onClick={() => void act(s.id, "run", () => runScheduleNow(storeId, s.id), "Queued. It is sent in a moment and appears in the history.")} disabled={busy !== null} aria-label={`Send ${s.title} now`}>Send now</Button>
-                            <Button variant="ghost" onClick={() => { if (window.confirm(`Delete the scheduled ${s.title}? Its history and outside addresses are removed.`)) void act(s.id, "delete", () => deleteSchedule(storeId, s.id), "Deleted."); }} disabled={busy !== null} aria-label={`Delete ${s.title}`}>Delete</Button>
+                            <Button disabled={demo} onClick={() => { setNotice(null); setEditing(s); }}>Edit</Button>
+                            <Button onClick={() => void act(s.id, "toggle", () => updateSchedule(storeId, s.id, { enabled: !s.enabled }), s.enabled ? "Paused. Nothing will be sent until you resume it." : "Resumed.")} disabled={demo || busy !== null}>{s.enabled ? "Pause" : "Resume"}</Button>
+                            <Button onClick={() => void act(s.id, "run", () => runScheduleNow(storeId, s.id), "Queued. It is sent in a moment and appears in the history.")} disabled={demo || busy !== null} aria-label={`Send ${s.title} now`}>Send now</Button>
+                            <Button variant="ghost" onClick={() => { if (window.confirm(`Delete the scheduled ${s.title}? Its history and outside addresses are removed.`)) void act(s.id, "delete", () => deleteSchedule(storeId, s.id), "Deleted."); }} disabled={demo || busy !== null} aria-label={`Delete ${s.title}`}>Delete</Button>
                           </>
                         ) : null}
                         <Button variant="ghost" onClick={() => void showHistory(s)} aria-expanded={history?.id === s.id}>{history?.id === s.id ? "Hide history" : "History"}</Button>
@@ -98,7 +100,7 @@ export function LiveReportSchedules({ storeId, canManage, timeZone }: { storeId:
                               return (
                                 <li key={d.id} data-testid={`delivery-${d.id}`} className="mx-note">
                                   {formatStoreDate(d.dueAt, timeZone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · {deliveryStatus(d)}{dr ? ` · ${dr.text}` : ""} · {attemptsText(d.attempts)}
-                                  {d.periodFrom && d.periodTo ? ` · covers ${d.periodFrom === d.periodTo ? d.periodFrom : `${d.periodFrom} to ${d.periodTo}`}` : ""}
+                                  {d.periodFrom && d.periodTo ? ` · covers ${periodText({ from: d.periodFrom, to: d.periodTo })}` : ""}
                                   {d.lastError ? ` · ${plainMessage(d.lastError, "The reason was not recorded.")}` : ""}
                                 </li>
                               );

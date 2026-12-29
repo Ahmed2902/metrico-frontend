@@ -21,7 +21,7 @@ export function parseOutsideEmails(text: string): { emails: string[]; problem: s
 }
 
 /* Ready-made scheduled reports (AHM-294): turn one on in a click, or email yourself a sample first. One that needs a courier says so and stays off until one is connected. */
-export function ReportTemplates({ storeId, canManage, onTurnedOn }: { storeId: string; canManage: boolean; onTurnedOn?: () => void }) {
+export function ReportTemplates({ storeId, canManage, onTurnedOn, demo = false }: { demo?: boolean; storeId: string; canManage: boolean; onTurnedOn?: () => void }) {
   const [templates, setTemplates] = useState<ReportTemplate[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -71,9 +71,9 @@ export function ReportTemplates({ storeId, canManage, onTurnedOn }: { storeId: s
                     const set = (patch: Partial<Pick>) => setPicks({ ...picks, [t.key]: { ...p, ...patch } });
                     return (
                       <span className="mx-row" style={{ flexWrap: "wrap", gap: "var(--mx-space-3)" }} data-testid={`template-when-${t.key}`}>
-                        {t.frequency === "WEEKLY" ? <label className="mx-filter-field"><span>Day</span><select aria-label={`${t.title} day`} value={p.weekday} onChange={(e) => set({ weekday: Number(e.target.value) })}>{WEEK.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select></label> : null}
-                        {t.frequency === "MONTHLY" ? <label className="mx-filter-field"><span>Day of the month</span><select aria-label={`${t.title} day of the month`} value={p.dayOfMonth} onChange={(e) => set({ dayOfMonth: Number(e.target.value) })}>{Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}</select></label> : null}
-                        <label className="mx-filter-field"><span>Time</span><input type="time" aria-label={`${t.title} time`} value={p.sendTime} onChange={(e) => set({ sendTime: e.target.value })} /></label>
+                        {t.frequency === "WEEKLY" ? <label className="mx-filter-field"><span>Day</span><select aria-label={`${t.title} day`} disabled={demo} value={p.weekday} onChange={(e) => set({ weekday: Number(e.target.value) })}>{WEEK.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select></label> : null}
+                        {t.frequency === "MONTHLY" ? <label className="mx-filter-field"><span>Day of the month</span><select aria-label={`${t.title} day of the month`} disabled={demo} value={p.dayOfMonth} onChange={(e) => set({ dayOfMonth: Number(e.target.value) })}>{Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}</select></label> : null}
+                        <label className="mx-filter-field"><span>Time</span><input type="time" aria-label={`${t.title} time`} disabled={demo} value={p.sendTime} onChange={(e) => set({ sendTime: e.target.value })} /></label>
                       </span>
                     );
                   })() : null}
@@ -81,20 +81,21 @@ export function ReportTemplates({ storeId, canManage, onTurnedOn }: { storeId: s
                   {canManage && t.available && RECOMMENDED.includes(t.key) ? (
                     <label className="mx-filter-field" data-testid={`template-outside-${t.key}`}>
                       <span>Also send to people outside your team (optional)</span>
-                      <input aria-label={`${t.title} outside recipients`} placeholder="accountant@example.com, agency@example.com" value={outside[t.key] ?? ""} onChange={(e) => setOutside({ ...outside, [t.key]: e.target.value })} />
+                      <input aria-label={`${t.title} outside recipients`} disabled={demo} placeholder="accountant@example.com, agency@example.com" value={outside[t.key] ?? ""} onChange={(e) => setOutside({ ...outside, [t.key]: e.target.value })} />
                       <span className="mx-note">Up to {MAX_OUTSIDE}. Each gets an unsubscribe link in every email.</span>
                     </label>
                   ) : null}
                   {canManage ? (
                     <span style={{ display: "flex", gap: "var(--mx-space-2)", flexWrap: "wrap" }}>
-                      <Button variant="primary" disabled={!t.available || busy !== null} onClick={() => act(t.key, "on")}>Turn on</Button>
-                      <Button disabled={busy !== null} onClick={() => act(t.key, "sample")}>Email me a sample</Button>
+                      <Button variant="primary" disabled={demo || !t.available || busy !== null} onClick={() => act(t.key, "on")}>Turn on</Button>
+                      <Button disabled={demo || busy !== null} onClick={() => act(t.key, "sample")}>Email me a sample</Button>
                     </span>
                   ) : null}
                 </li>
               ))}
             </ul>
           )}
+        {demo && canManage ? <p className="mx-note" style={{ margin: 0 }}>Demo data cannot be changed.</p> : null}
         {!canManage ? <p className="mx-note" style={{ margin: 0 }}>Only owners and admins can turn these on.</p> : null}
       </div>
     </Card>

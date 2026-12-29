@@ -24,11 +24,13 @@ test('while demo data is on, every read of store figures asks for the demo store
 
 test('what belongs to the account is read as it is, whichever data is on', () => {
   store.set('metrico:data-source:s1', 'demo');
-  for (const p of ['', '?x=1', '/feature-flags', '/feature-flags/expenses', '/billing/status', '/members', '/team', '/audit?page=1', '/ai-connections', '/saved-views', '/urgent-alerts/settings', '/report-schedules', '/report-schedules?page=1', '/integrations/shopify', '/integrations/shopify/development-store', '/integrations/shopify/status', '/integrations/bosta', '/integrations/meta/beta-access', '/integrations/tiktok/status']) {
+  for (const p of ['', '?x=1', '/feature-flags', '/feature-flags/expenses', '/billing/status', '/members', '/team', '/audit?page=1', '/ai-connections', '/saved-views', '/urgent-alerts/settings', '/integrations/shopify', '/integrations/shopify/development-store', '/integrations/shopify/status', '/integrations/bosta', '/integrations/meta/beta-access', '/integrations/tiktok/status']) {
     assert.equal(isAccountPath(S + p), true, p);
     assert.equal(requestDataMode(S + p), 'live', p);
   }
   for (const p of ['/v1/stores', '/v1/auth/context']) assert.equal(requestDataMode(p), 'live', p);
+  // Reports and their schedules are part of the demo store.
+  for (const p of ['/reports', '/report-links?reportId=1', '/report-schedules', '/report-schedules/templates', '/data-quality?days=7', '/exports/orders?format=csv']) assert.equal(requestDataMode(S + p), 'demo', p);
   // A name that only starts like an account one is not one.
   for (const p of ['/billing-report', '/teamwork', '/feature-flagsx', '/memberships']) assert.equal(isAccountPath(S + p), false, p);
 });

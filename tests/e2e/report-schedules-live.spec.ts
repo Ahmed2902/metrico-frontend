@@ -144,7 +144,7 @@ test("Send now queues one delivery, Delete asks first, and the history lists eac
   await expect(page.getByTestId("schedules-notice")).toContainText("Queued");
   expect(calls).toEqual(["run"]);
   await page.getByRole("button", { name: "History" }).click();
-  await expect(page.getByTestId("delivery-d1")).toContainText("Failed · Failed · 5 attempts · covers 2026-11-30 to 2026-12-06 · Provider refused");
+  await expect(page.getByTestId("delivery-d1")).toContainText("Failed · Failed · 5 attempts · covers Nov 30 to Dec 6, 2026 · Provider refused");
   await expect(page.getByTestId("delivery-d2")).toContainText("1 attempt");
   page.once("dialog", (d) => void d.dismiss());
   await page.getByRole("button", { name: "Delete Weekly business review" }).click();

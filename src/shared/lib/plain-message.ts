@@ -2,9 +2,12 @@
 const CODE = /\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/;
 const CODE_IN_BRACKETS = /\s*[([][A-Z][A-Z0-9]*_[A-Z0-9_]+[)\]]/g;
 
+/** A stored reason starts with its code: "EMAIL_DELIVERY_FAILED: Email delivery failed". */
+const CODE_FIRST = /^[A-Z][A-Z0-9]*_[A-Z0-9_]+:\s+/;
+
 /** A message the server wrote, shown only when it reads like a sentence for a person. A code or a path is replaced by the fallback. */
 export function plainMessage(message: string | null | undefined, fallback: string): string {
-  const text = message?.replace(CODE_IN_BRACKETS, "").trim();
+  const text = message?.trim().replace(CODE_FIRST, "").replace(CODE_IN_BRACKETS, "").trim();
   if (!text || /^[A-Z0-9_]+$/.test(text) || text.includes("/v1/") || CODE.test(text)) return fallback;
   return text;
 }

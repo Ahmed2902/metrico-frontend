@@ -2,25 +2,23 @@
 
 import { moneyAllowed } from "@/shared/lib/money-access";
 import { MoneyGate } from "@/shared/components/MoneyGate";
-import { Badge, BarList, DataTable, KpiTile, UnknownValue } from "@/shared/design-system";
+import { Badge, BarList, DataTable, UnknownValue } from "@/shared/design-system";
 import type { BusinessPerformance } from "@/modules/business-performance/business-performance.api";
-import { dataQualityNotes, readExpected, stateRows, unknownCaveat } from "@/modules/business-performance/business-performance.model";
 import type { CourierOutcomes, DeliveryOverview, GroupOutcome } from "@/modules/orders/delivery.api";
 import { FUNNEL_COLOR, FUNNEL_LABEL, FUNNEL_ORDER, LOW_SAMPLE_NOTE, count, days, groupLabel, metricText, money as deliveryMoney, rateText } from "@/modules/orders/delivery.model";
 import type { DataQuality } from "../data-quality.api";
 import { AREA_LABEL, SEVERITY, countText, moneyText, scoreText } from "../data-quality.model";
 import type { Missing, ReportContent } from "../report-snapshots.api";
-import { ReviewSections, hasReview } from "./ReviewSections";
+import { MoneyKept, ReviewSections, hasReview, type ReportMoney } from "./ReviewSections";
 import { PendingOrders, RevenueNote } from "@/modules/profit-and-loss/RevenueNote";
 import { Result, Statement, ToFix } from "@/modules/profit-and-loss/Statement";
 import type { ProfitAndLoss } from "@/modules/profit-and-loss/profit-and-loss.api";
-import { closedDay, ordersText } from "@/modules/profit-and-loss/profit-and-loss.model";
+import { closedDay, ordersText as countedText } from "@/modules/profit-and-loss/profit-and-loss.model";
 import "@/modules/profit-and-loss/profit-and-loss.css";
 import { KvTable, ScoreBar, Tile, Tiles } from "./report-layout";
 import { SEVERITY_TEXT, sectionLabel, sectionStatus } from "../report-snapshots.model";
 
 const unknown = (why?: string | null) => <UnknownValue title={why ?? undefined} />;
-const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div><dt>{label}</dt><dd>{children}</dd></div>;
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const n0 = (v: unknown) => { const x = num(v); return x === null ? unknown() : count(x); };
 
@@ -37,9 +35,10 @@ export function ReportSections({ content, missing, links = true }: { content: Re
       {status.map((s) => (
         <section key={s.name} aria-label={sectionLabel(s.name)} data-testid={`section-${s.name}`} data-present={s.present} className="mx-rep-section">
           <h3 className="mx-section-title">{sectionLabel(s.name)}</h3>
-          {s.name === "commerce" && !s.present && !moneyAllowed() ? <MoneyGate title="Money" what="Revenue, orders and the revenue by state for the period."><span /></MoneyGate>
+          {s.name === "commerce" && !s.present && !moneyAllowed() ? <MoneyGate title="Orders placed" what="The orders of the period and what customers pay for them."><span /></MoneyGate>
             : !s.present ? <p style={{ margin: 0 }} data-testid={`not-included-${s.name}`}><Badge tone="warning">Not included</Badge> {s.reason ?? "This section is not in the report."} <span className="mx-note">It is not shown as 0.</span></p>
-            : s.name === "commerce" ? <MoneyGate title="Money" what="Revenue, orders and the revenue by state for the period."><Commerce data={content.commerce as BusinessPerformance} /></MoneyGate>
+            : s.name === "money" ? <MoneyGate title="What you kept" what="Sales, costs and net profit of the period."><MoneyKept data={content.money as ReportMoney} /></MoneyGate>
+            : s.name === "commerce" ? <MoneyGate title="Orders placed" what="The orders of the period and what customers pay for them."><Commerce data={content.commerce as BusinessPerformance} /></MoneyGate>
             : s.name === "fulfilment" ? <Fulfilment data={content.fulfilment as DeliveryOverview["shopify"]} />
             : s.name === "profitAndLoss" ? <MoneyGate title="Profit and loss" what="Sales, costs and net profit of the month."><Pnl data={content.profitAndLoss as ProfitAndLoss} links={links} /></MoneyGate>
             : s.name === "courierOutcomes" ? <Courier data={content.courierOutcomes as DeliveryOverview["courier"]} />
@@ -62,31 +61,31 @@ function Pnl({ data, links }: { data: ProfitAndLoss; links: boolean }) {
       <div className="mx-table-wrap mx-pl-wrap"><Statement p={data} links={links} /></div>
       <RevenueNote revenue={data.revenue} />
       <PendingOrders revenue={data.revenue} currency={data.currency} />
-      {data.orders ? <p className="mx-note" style={{ margin: 0 }}>{ordersText(data.orders)}</p> : null}
+      {data.orders ? <p className="mx-note" style={{ margin: 0 }}>{countedText(data.orders)}</p> : null}
     </div>
   );
 }
 
+/** Where the orders of the period stand, in the words of the email and the PDF (backend section-view.ts). */
+const ORDER_STATES = [["DELIVERED", "Delivered"], ["ASSUMED", "Counted when placed"], ["PENDING_UNVERIFIED", "Still on the way"], ["EXCLUDED", "Cancelled or came back"], ["UNKNOWN", "Not known"]] as const;
+const ordersText = (n: number) => `${count(n)} ${n === 1 ? "order" : "orders"}`;
+/** What customers pay has shipping and tax in it, so it is not called sales: those stand under "What you kept". */
 function Commerce({ data }: { data: BusinessPerformance }) {
   const cur = data.currency ?? "";
   const fmt = (n: number) => `${cur} ${n.toLocaleString("en-US", { maximumFractionDigits: Math.abs(n) < 100 ? 2 : 0 })}`.trim();
-  const expected = data.revenue?.expected ? readExpected(data.revenue.expected, fmt) : null;
-  const rows = data.revenue?.byState ? stateRows(data, fmt) : [];
-  const notes = data.orders && data.revenue?.byState ? dataQualityNotes(data) : [];
+  const byState = (data.revenue?.byState ?? {}) as Partial<Record<string, { orders: number; amount: number | null; unknownAmountOrders?: number }>>;
+  const states = ORDER_STATES.flatMap(([key, label]) => { const s = byState[key]; return s?.orders ? [{ key, label, ...s }] : []; });
+  const onlyPlaced = states.every((s) => s.key === "ASSUMED"), otherCurrency = num(data.orders?.otherCurrency) ?? 0, tests = num(data.orders?.excludedTest) ?? 0;
+  const paid = (s: (typeof states)[number]) => (s.amount === null || s.unknownAmountOrders ? unknown("Some of these orders have no amount") : fmt(s.amount));
   return (
     <div className="mx-stack" data-testid="commerce-section">
-      <div className="mx-grid">
-        <KpiTile label="Orders" state={num(data.orders?.total) === null ? { kind: "unknown" } : { kind: "number", value: data.orders.total }} />
-        <KpiTile label="Expected revenue" state={expected === null || !expected.known ? { kind: "unknown" } : { kind: "number", value: data.revenue.expected.amount }} format={fmt} hint={expected?.unknownOrders ? unknownCaveat(expected.unknownOrders) ?? undefined : undefined} />
-      </div>
-      <KvTable caption="Order counts" rows={[
-        { label: "Orders counted as demand", value: n0(data.orders?.demandEligible) },
-        { label: "Orders that could not be classified", value: n0(data.orders?.demandUnknown) },
-        { label: "Test orders left out", value: n0(data.orders?.excludedTest) },
-        { label: "Orders in another currency (left out)", value: n0(data.orders?.otherCurrency) },
-      ]} />
-      {rows.length ? <ul className="mx-plain" aria-label="Revenue by state">{rows.map((r) => <li key={r.state}><strong>{r.label}</strong>: {r.money.known ? r.money.text : unknown(r.help)} <span className="mx-note">· {r.orders} {r.orders === 1 ? "order" : "orders"} · {r.help}{r.money.unknownOrders ? ` ${unknownCaveat(r.money.unknownOrders)}` : ""}</span></li>)}</ul> : null}
-      {notes.length ? <ul className="mx-plain" aria-label="About these numbers">{notes.map((x) => <li key={x.id} className="mx-note">{x.text}</li>)}</ul> : null}
+      <Tiles>
+        <Tile label="Orders">{n0(data.orders?.total)}</Tile>
+        {states.map((s) => <Tile key={s.key} label={onlyPlaced ? "What customers pay for them" : s.label} hint={onlyPlaced ? undefined : ordersText(s.orders)}>{paid(s)}</Tile>)}
+      </Tiles>
+      {states.length ? <p className="mx-note" style={{ margin: 0 }}>Amounts are what customers pay, shipping and tax included.</p> : null}
+      {otherCurrency ? <p className="mx-note" style={{ margin: 0 }}>{ordersText(otherCurrency)} in another currency {otherCurrency === 1 ? "is" : "are"} not in the amounts.</p> : null}
+      {tests ? <p className="mx-note" style={{ margin: 0 }}>{tests === 1 ? "1 test order is" : `${count(tests)} test orders are`} left out.</p> : null}
     </div>
   );
 }
@@ -100,10 +99,10 @@ function Fulfilment({ data }: { data: DeliveryOverview["shopify"] }) {
         <Tile label="Fulfilled">{n0(data.fulfilled)}</Tile>
         <Tile label="Not fulfilled yet">{n0(data.unfulfilled)}</Tile>
         <Tile label="Cancelled">{n0(data.cancelled)}</Tile>
-        <Tile label="Refunded">{n0(data.refunded)}</Tile>
+        <Tile label="Refunded in full">{n0(data.refunded)}</Tile>
         <Tile label="Time to fulfil">{tf?.known ? tf.text : unknown(tf?.note)}</Tile>
       </Tiles>
-      <KvTable caption="More fulfilment counts" rows={[{ label: "Partly fulfilled", value: n0(data.partiallyFulfilled) }, { label: "Partly refunded", value: n0(data.partiallyRefunded) }]} />
+      <KvTable caption="More fulfilment counts" rows={[{ label: "Partly fulfilled", value: n0(data.partiallyFulfilled) }, { label: "Refunded in part", value: n0(data.partiallyRefunded) }]} />
       {tf && !tf.known && tf.note ? <p className="mx-note" style={{ margin: 0 }}>{tf.note}</p> : null}
     </div>
   );
@@ -115,8 +114,8 @@ function Group({ rows, title, suppressed }: { rows: GroupOutcome[]; title: strin
       <DataTable caption={`Delivery by ${title.toLowerCase()}`} rows={rows} rowKey={(g) => g.key} columns={[
         { key: "l", header: title, render: (g) => <span>{groupLabel(g)}{g.lowSample ? <span className="mx-note" style={{ display: "block" }}>{LOW_SAMPLE_NOTE}</span> : null}</span> },
         { key: "o", header: "Orders", align: "end", render: (g) => count(g.orders) },
-        { key: "d", header: "Delivery rate", align: "end", render: (g) => { const r = g.deliveryRate ? rateText(g.deliveryRate) : null; return r?.known ? r.text : unknown("No order here has a final outcome yet"); } },
-        { key: "r", header: "Return rate", align: "end", render: (g) => { const r = g.returnToOriginRate ? rateText(g.returnToOriginRate) : null; return r?.known ? r.text : unknown("No order here has a final outcome yet"); } },
+        { key: "d", header: "Delivered", align: "end", render: (g) => { const r = g.deliveryRate ? rateText(g.deliveryRate) : null; return r?.known ? r.text : unknown("No order here has a final outcome yet"); } },
+        { key: "r", header: "Came back", align: "end", render: (g) => { const r = g.returnToOriginRate ? rateText(g.returnToOriginRate) : null; return r?.known ? r.text : unknown("No order here has a final outcome yet"); } },
       ]} />
       <Suppressed n={suppressed} />
     </div>
@@ -131,8 +130,8 @@ function Courier({ data }: { data: DeliveryOverview["courier"] }) {
   return (
     <div className="mx-stack" data-testid="courier-section">
       <Tiles>
-        <Tile label="Delivery rate" hint={dr?.known ? dr.note : undefined}>{dr?.known ? dr.text : unknown(dr?.note)}</Tile>
-        <Tile label="Returned to you" hint={rr?.known ? rr.note : undefined}>{rr?.known ? rr.text : unknown(rr?.note)}</Tile>
+        <Tile label="Delivered and kept" hint={dr?.known ? dr.note : undefined}>{dr?.known ? dr.text : unknown(dr?.note)}</Tile>
+        <Tile label="Came back undelivered" hint={rr?.known ? rr.note : undefined}>{rr?.known ? rr.text : unknown(rr?.note)}</Tile>
         <Tile label="Average delivery time" hint={ad?.known ? ad.note : undefined}>{ad?.known ? ad.text : unknown(ad?.note)}</Tile>
       </Tiles>
       {!dr?.known && dr?.note ? <p className="mx-note" style={{ margin: 0 }}>{dr.note}</p> : null}

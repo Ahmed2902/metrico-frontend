@@ -131,11 +131,13 @@ export type ApiFile = { blob: Blob; filename: string | null; total: number | nul
 
 /** A file download (CSV, Excel, PDF): the same sign-in and error handling as `api`, but the body is a file, not JSON. */
 export async function apiFile(path: string, init: RequestInit = {}): Promise<ApiFile> {
-  // A file is made from the real store, so there is none while the demo store is on screen.
-  if (requestDataMode(path) === "demo") throw new ApiRequestError("Files are made from your real data. Switch to Real data to download one.", 409, "DEMO_UNSUPPORTED_SURFACE");
+  // The server makes the files of the demo store too. Any other download is made from the real store, so there is none while the demo is on screen.
+  const demo = requestDataMode(path) === "demo", storeId = /^\/v1\/stores\/([^/?]+)/.exec(path)?.[1];
+  if (demo && !/^\/v1\/stores\/[^/]+\/exports\//.test(path)) throw new ApiRequestError("Files are made from your real data. Switch to Real data to download one.", 409, "DEMO_UNSUPPORTED_SURFACE");
   const run = async (token: string | null) => {
     const headers = new Headers(init.headers);
     if (token) headers.set("Authorization", `Bearer ${token}`);
+    if (demo) { headers.set("X-Metrico-Data-Mode", "demo"); if (isDemoSource(storeId)) headers.set("X-Metrico-Demo-Scenario", demoScenario(storeId)); }
     return fetch(apiRequestUrl(path), { ...init, headers, credentials: "omit" }).catch((error: unknown) => {
       throw error instanceof TypeError ? new Error(UNREACHABLE_TEXT, { cause: error }) : error;
     });

@@ -15,3 +15,7 @@
 .mx-rep-score-track > span[data-level="good"] { background: var(--mx-success); }
 .mx-rep-score-track > span[data-level="low"] { background: var(--mx-danger); }
 .mx-rep-section { display: grid; gap: var(--mx-space-3); padding: var(--mx-space-4); border: 1px solid var(--mx-border); border-radius: var(--mx-radius-lg); background: var(--mx-surface); }
+/* The panel is narrower than a page: its tables fit it, so no column is cut off. */
+html body .stride-workspace .mx-rep-panel .mx-table-wrap .mx-table { min-inline-size: 0; }
+.mx-rep-panel .mx-table :is(th, td) { white-space: normal; overflow-wrap: break-word; }
+@media (max-width: 720px) { html body .stride-workspace .mx-rep-panel .mx-table:not(.mx-pl-table) :is(th, td) { padding-inline: 7px; } }

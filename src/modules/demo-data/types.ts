@@ -10,7 +10,7 @@ import type { MoneyFlow, RevenueBasisInfo, RevenueBasisKey } from "@/modules/bus
 export type Scenario = "no-courier" | "bosta";
 export type Range = { from: string; to: string };
 export type Channel = "meta" | "tiktok" | "google";
-export type AreaKey = "home" | "ads" | "money" | "reports" | "connections" | "settings";
+export type AreaKey = "home" | "ads" | "money" | "connections" | "settings";
 
 export type DemoMeta = { dataMode: "DEMO" | "LIVE"; scenario: Scenario; currency: string; timezone: string; range: Range };
 export type ApiResult<T> = { data: T; meta: DemoMeta };
@@ -263,20 +263,6 @@ export type DeliveryBoard = {
   returns: { returned: import("@/shared/design-system/kit").Metric; costPerReturn: import("@/shared/design-system/kit").Metric; byProduct: { key: string; label: string; rate: import("@/shared/design-system/kit").Metric }[] } | null;
   areas: { key: string; label: string; rate: import("@/shared/design-system/kit").Metric }[] | null;
 };
-export type ReportItem = {
-  id: string; name: string; period: Range; createdAt: string;
-  revenue: Num; orders: number; adSpend: number;
-  completeness: "complete" | "partial" | "estimated";
-  completenessNote?: string;
-  /** Past reports never change: a correction adds a version. */
-  versions: { version: number; date: string; note: string }[];
-};
-export type SavedView = { id: string; name: string; scope: "personal" | "team"; href: string; owner: string };
-export type ScheduleRow = {
-  id: string; name: string; reportId: string; recipients: string[]; frequency: "daily" | "weekly" | "monthly"; day: number; hour: number;
-  lastResult: { status: "sent" | "failed"; at: string; reason?: string };
-};
-export type DataQualityGap = { id: string; kind: "Missing cost" | "Stale sync" | "Unmatched shipments" | "Unknown values" | "FX unavailable" | "Missing source"; severity: "high" | "medium" | "low"; title: string; detail: string; fixLabel: string; fixHref: string };
 export type ConnectionRow = {
   id: string; name: string; kind: "store" | "ads" | "courier" | "gateway" | "ai"; status: "connected" | "not-connected"; note?: string;
   /** ISO time of the last successful sync; null when none. */
@@ -316,10 +302,6 @@ export interface LiveClient {
 }
 /** The examples built in the browser, for the pages the server's demo store has nothing for. */
 export interface SampleClient {
-  reportLibrary(): Promise<ApiResult<ReportItem[]>>;
-  savedViews(): Promise<ApiResult<SavedView[]>>;
-  schedules(): Promise<ApiResult<ScheduleRow[]>>;
-  dataQuality(): Promise<ApiResult<DataQualityGap[]>>;
   connections(): Promise<ApiResult<ConnectionsData>>;
   aiClients(): Promise<ApiResult<AiClientRow[]>>;
   settingsDetail(): Promise<ApiResult<SettingsDetail>>;
