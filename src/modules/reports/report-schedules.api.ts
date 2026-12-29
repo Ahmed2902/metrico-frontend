@@ -41,6 +41,8 @@ export const scheduleErrorText = (e: unknown): string => {
   if (x.status === 403) return "Only owners and admins can change scheduled reports.";
   if (x.code === "REPORT_SCHEDULE_LIMIT") return x.message || "This store already has the most scheduled reports it can have.";
   if (x.code === "REPORT_TEMPLATE_NEEDS_COURIER") return "Connect a courier first, then turn this on.";
+  if (x.code === "REPORT_TEMPLATE_NEEDS_ADS") return "Connect an ad account first, then turn this on.";
+  if (x.code === "REPORT_TEMPLATE_NEEDS_PROFIT_AND_LOSS") return "This report needs the profit and loss, which is not on for this store.";
   if (x.code === "REPORT_BLOCKED") return "A sample cannot be made yet because some data is not connected.";
   if (x.code === "REPORT_SCHEDULE_INVALID") return x.message || "That schedule is not valid.";
   if (x.status === 429) return "Too many requests. Try again in a little while.";

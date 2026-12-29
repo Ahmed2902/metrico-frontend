@@ -16,7 +16,11 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(page.getByTestId("report-create")).toContainText("Demo data cannot be changed.");
     await expect(page.getByRole("button", { name: "Make the report" })).toBeDisabled();
 
+    // Every newer type has an example, and the ready-made ones stand under their headings.
+    for (const name of ["Ads report", "Stock and reorder", "Product profit", "Customers", "Month-end pack"]) await expect(cards.getByRole("button", { name, exact: true }).first()).toBeVisible();
+
     await page.goto("/app/reports?tab=scheduled");
+    await expect(page.getByTestId("report-templates").getByRole("heading", { level: 3 })).toHaveText(["Your business", "Money", "Ads", "Stock and products", "Customers", "Delivery"]);
     await expect(page.getByTestId("schedule-list").locator("li[data-enabled]").first()).toBeVisible();
     for (const name of ["New schedule", "Edit", "Turn on", "Email me a sample"]) await expect(page.getByRole("button", { name, exact: true }).first()).toBeDisabled();
 

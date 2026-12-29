@@ -513,6 +513,7 @@ const sheet = (over: Record<string, unknown> = {}) => ({
   tables: [
     { key: "campaigns", title: "Campaigns", empty: "No campaign ran.", more: 4, columns: [{ label: "Spend", unit: "MONEY" }, { label: "Orders", unit: "COUNT" }, { label: "Share", unit: "PERCENT" }, { label: "Started", unit: "DATE" }, { label: "What to do", unit: "TEXT" }], rows: [{ label: "Winter drop", detail: "Meta", values: [900, 12, 12.3, "2026-11-01", "Keep it"] }, { label: "Old winners", detail: null, values: [334, null, "-", null, "Look at it"] }] },
     { key: "groups", title: "Ad groups", empty: "No ad group ran.", more: 0, columns: [{ label: "Spend", unit: "MONEY" }], rows: [] },
+    { key: "look", title: "To look at", empty: "", more: 0, rowsSuppressedRows: 2, columns: [], rows: [{ label: "Old winners", detail: "At least EGP 151 without a sale.", values: [], lowSample: true }] },
   ],
   notes: ["Ad platforms count their own sales."], ...over,
 });
@@ -534,6 +535,7 @@ test("any newer report is a sheet: units, at least, what is not known, changes, 
   await expect(table.getByRole("row").nth(2).getByRole("cell")).toContainText(["EGP 334", "Unknown", "-", "Unknown", "Look at it"]);
   await expect(part.getByTestId("sheet-table-campaigns")).toContainText("4 more not shown.");
   await expect(part.getByTestId("sheet-table-groups")).toContainText("No ad group ran.");
+  await expect(part.getByTestId("sheet-table-look")).toHaveText("To look atNameOld winnersAt least EGP 151 without a sale.2 small groups are hidden for privacy.");
   await expect(part).toContainText("Ad platforms count their own sales.");
   // The period before is not whole: one sentence, no change beside a figure.
   content = { adsReport: sheet({ comparison: { from: "2026-11-16", to: "2026-11-22", complete: false, note: "The week before is not complete." } }) };
@@ -544,6 +546,11 @@ test("any newer report is a sheet: units, at least, what is not known, changes, 
   content = { stockReport: sheet({ title: "Stock and reorder", asOf: "2026-11-30", comparison: null }) };
   await page.reload();
   await expect(page.getByTestId("section-stockReport")).toContainText("As it was on Nov 30, 2026.");
+  // Not twice, when a note of the server says it.
+  content = { stockReport: sheet({ title: "Stock and reorder", asOf: "2026-11-30", comparison: null, notes: ["Stock is as it was on 2026-11-30."] }) };
+  await page.reload();
+  await expect(page.getByText("Stock is as it was on Nov 30, 2026.")).toBeVisible();
+  await expect(page.getByText(/^As it was on/)).toHaveCount(0);
   await expect(page.getByTestId("sheet-comparison")).toHaveCount(0);
   await expect(page.getByText("No comparison")).toHaveCount(0);
 });

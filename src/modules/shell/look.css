@@ -216,6 +216,8 @@ html body .mx-report-templates > li > * { margin-block: 0; }
 html body .mx-report-templates label.mx-filter-field[data-testid] { flex-direction: column; align-items: stretch; }
 .mx-report-group { display: grid; gap: 10px; }
 .mx-report-group + .mx-report-group { margin-block-start: 8px; }
+/* A report that stands alone under its heading keeps the width of the others. */
+html body .mx-report-group > .mx-report-templates { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
 .mx-report-group > h3 { margin: 0; font: 600 var(--mx-text-base)/1.35 var(--mx-font); }
 /* The source marks only show on hover, so they never take room from the label. */
 html body .mx-metric .mx-sources { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; }

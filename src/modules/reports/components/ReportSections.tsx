@@ -15,7 +15,7 @@ import { Result, Statement, ToFix } from "@/modules/profit-and-loss/Statement";
 import type { ProfitAndLoss } from "@/modules/profit-and-loss/profit-and-loss.api";
 import { closedDay, ordersText as countedText } from "@/modules/profit-and-loss/profit-and-loss.model";
 import "@/modules/profit-and-loss/profit-and-loss.css";
-import { isSheet } from "../sheet.model";
+import { hiddenText, isSheet } from "../sheet.model";
 import { SheetSection } from "./SheetSection";
 import { KvTable, ScoreBar, Tile, Tiles } from "./report-layout";
 import { SEVERITY_TEXT, sectionLabel, sectionStatus } from "../report-snapshots.model";
@@ -25,7 +25,7 @@ const num = (v: unknown): number | null => (typeof v === "number" && Number.isFi
 const n0 = (v: unknown) => { const x = num(v); return x === null ? unknown() : count(x); };
 
 /** A breakdown's rows with the note when the server left small groups out for privacy. */
-const Suppressed = ({ n }: { n: unknown }) => (typeof n === "number" && n > 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="suppressed-rows">{n} small {n === 1 ? "group is" : "groups are"} hidden for privacy.</p> : null);
+const Suppressed = ({ n }: { n: unknown }) => (typeof n === "number" && n > 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="suppressed-rows">{hiddenText(n)}</p> : null);
 
 /** A Viewer gets null for these: the reason is their role, and not that the report has no such part. */
 const MONEY_SECTIONS = ["adsReport", "stockReport", "productReport", "customerReport", "monthCosts", "owedMoney"];
