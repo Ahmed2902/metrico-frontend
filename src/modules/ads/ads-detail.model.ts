@@ -1,5 +1,5 @@
 import type { UnifiedMetrics, UnifiedPaidEntityItem } from "@/modules/analytics/unified-analytics.types";
-import type { AdvertisingDailyPoint } from "./advertising-daily.api";
+import type { AdvertisingDailyPoint, AdvertisingDailyResponse } from "./advertising-daily.api";
 import type { BreakEven } from "./ads-read.api";
 import { count, money, percent, ratio } from "./ads-read.model";
 
@@ -70,6 +70,17 @@ export function dailySeries(points: AdvertisingDailyPoint[]): DailySeries | null
     purchases: any((p) => p.purchases) ? sorted.map((p) => p.purchases ?? 0) : null, purchaseValue: any((p) => p.purchaseValue) ? sorted.map((p) => p.purchaseValue ?? 0) : null,
     otherCurrencyDays: points.length - mine.length,
   };
+}
+
+/** The days to draw. A chart of a channel, or of all, is in the store currency when the server converted it, like the cards above it. One campaign, ad group or ad stays in its account's own currency, like its panel. */
+export function chartDays(r: Pick<AdvertisingDailyResponse, "points" | "converted">, one: boolean): { series: DailySeries | null; note: string | null } {
+  if (r.converted && !one) {
+    const none = r.converted.leftOut.includes("UNKNOWN"), named = r.converted.leftOut.filter((c) => c !== "UNKNOWN");
+    const parts = [named.length ? `Some spend in ${named.join(" and ")} has no exchange rate, so it is not in this chart.` : null, none ? "Some spend has no known currency, so it is not in this chart." : null].filter(Boolean);
+    return { series: dailySeries(r.converted.points), note: parts.join(" ") || null };
+  }
+  const series = dailySeries(r.points), n = series?.otherCurrencyDays ?? 0;
+  return { series, note: n > 0 ? `This chart is in ${series!.currency} only. Spend in another currency, on ${n} ${n === 1 ? "day" : "days"}, is not in it.` : null };
 }
 
 /* ---- Break-even: is this spending more than it earns, on Metrico's own numbers? ---- */
