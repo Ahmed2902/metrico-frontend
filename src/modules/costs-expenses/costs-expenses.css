@@ -9,6 +9,7 @@
 .mx-costs-add button strong { font: 600 var(--mx-text-base)/1.3 var(--mx-font); }
 .mx-costs-add button span { color: var(--mx-text-secondary); }
 .mx-costs-add button:hover { border-color: var(--mx-border-strong); background: var(--mx-surface-muted); }
+.mx-costs-fix { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: var(--mx-text-sm); }
 .mx-costs-parts { display: flex; flex-wrap: wrap; gap: 8px; }
 .mx-costs-parts a { display: inline-flex; align-items: center; min-block-size: 36px; padding-inline: 14px; border: 1px solid var(--mx-border); border-radius: 999px; background: var(--mx-surface); color: var(--mx-text); font: 500 var(--mx-text-sm)/1 var(--mx-font); text-decoration: none; }
 .mx-costs-parts a[aria-current] { border-color: var(--mx-text); background: var(--mx-text); color: var(--mx-canvas); }

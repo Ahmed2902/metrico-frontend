@@ -100,3 +100,11 @@ test('spend from before a channel was first read is named, with nothing to fix',
   assert.deepEqual([view.text, view.short, view.fix], ['TikTok spend of the first days was never read by Metrico.', 'TikTok spend', null]);
   assert.equal(x.missingView({ code: 'ADS_BEFORE_FIRST_READ', count: null, fixPath: null }).text, 'Ad spend of the first days was never read by Metrico.');
 });
+
+test('a category of expenses is named once, and a note every ad channel has is said once', () => {
+  const l = (key, category, kind = 'LINE') => line({ key, category, kind, section: 'EXPENSES' });
+  const [s] = x.sectionsOf([l('a', 'OPERATIONS'), l('b', 'OTHER'), l('c', 'OPERATIONS'), l('t', null, 'TOTAL')]);
+  assert.deepEqual(s.lines.map((i) => i.key), ['a', 'c', 'b', 't']);
+  const note = { code: 'ADS_KNOWN_UP_TO', date: '2026-03-29' };
+  assert.equal(x.noteTexts({ notes: [note, note, note] }, 'EGP', '2026-03-31').length, 1);
+});

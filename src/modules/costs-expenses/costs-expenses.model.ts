@@ -1,10 +1,11 @@
-import type { CostKind, CostMonth, CostPayment, CostRow } from "./costs-expenses.api";
+import { parseAmount } from "@/modules/settings/costs-live.model";
+import type { CostKind, CostMonth, CostPayment, CostRow, CostWarning, LossReason, StockLossInput } from "./costs-expenses.api";
 
 /* Words for the Costs and expenses page. Nothing here adds money up. */
 
 export const KIND_LABEL: Record<CostKind, string> = {
   STOCK: "Stock order", SALARY: "Salary", RENT: "Rent", UTILITIES: "Bills", SOFTWARE: "Apps and tools", MARKETING: "Marketing", OTHER: "Other", NOT_A_COST: "Not a cost",
-  PRODUCT_COST: "Products sold", ADS: "Ads", SHIPPING: "Shipping", PAYMENT_FEES: "Payment fees", RETURNS: "Returns", ORDER_COSTS: "Order costs",
+  PRODUCT_COST: "Products sold", ADS: "Ads", SHIPPING: "Shipping", PAYMENT_FEES: "Payment fees", RETURNS: "Returns", ORDER_COSTS: "Order costs", STOCK_LOSS: "Lost or damaged stock",
 };
 export const kindLabel = (kind: string) => KIND_LABEL[kind as CostKind] ?? "Other";
 
@@ -16,6 +17,7 @@ export const FILTERS: { id: string; label: string; kinds: CostKind[] }[] = [
   { id: "apps", label: "Apps and tools", kinds: ["SOFTWARE"] },
   { id: "ads", label: "Ads and marketing", kinds: ["ADS", "MARKETING"] },
   { id: "products", label: "Products sold", kinds: ["PRODUCT_COST"] },
+  { id: "losses", label: "Lost or damaged stock", kinds: ["STOCK_LOSS"] },
   { id: "shipping", label: "Shipping", kinds: ["SHIPPING"] },
   { id: "fees", label: "Payment fees", kinds: ["PAYMENT_FEES"] },
   { id: "other", label: "Other", kinds: ["OTHER", "NOT_A_COST", "RETURNS", "ORDER_COSTS"] },
@@ -65,6 +67,7 @@ export function billsText(b: CostMonth["totals"]["bills"], money: (n: number) =>
 /** Why the cost of a month and its payments are not the same, for the row that is open. */
 export function profitNote(r: Pick<CostRow, "source" | "kind" | "repeat">): string {
   if (r.source === "STOCK_ORDER") return "Stock is not a cost when you buy it. Each piece becomes a cost on the day it sells.";
+  if (r.source === "STOCK_LOSS") return "You paid for this when you bought it and it was never sold, so its cost counts on this day. It is no payment.";
   if (r.kind === "NOT_A_COST") return "This lowers your cash and never your profit.";
   if (r.source === "AUTOMATIC") return "Metrico works this out from your orders and connected accounts.";
   return r.repeat === "ONCE" ? "This is what it puts into the profit of this month." : "This is the part that belongs to this month. A yearly payment is spread over its 12 months.";
@@ -79,3 +82,27 @@ export const AUTOMATIC_LINK: Partial<Record<CostKind, { href: string; label: str
   RETURNS: { href: "/app/finance?tab=expenses&view=settings&part=returns", label: "Check your returns" },
   ORDER_COSTS: { href: "/app/finance?tab=expenses&view=settings", label: "Set the costs of each order" },
 };
+
+/** What is probably wrong with the packaging costs of the month. Nothing for a warning this app does not know. */
+export function warningText(w: CostWarning): string | null {
+  const rows = w.rows.map((r) => r.name).join(", ");
+  if (!rows) return null;
+  if (w.key === "PACKAGING_COUNTED_TWICE") return `Packaging is a cost of each order${w.items.length ? ` (${w.items.join(", ")})` : ""} and an expense too (${rows}). Your profit is probably too low. Keep one of them.`;
+  if (w.key === "PACKAGING_NOT_IN_PROFIT") return `You bought packaging as a stock order (${rows}). It is in no cost, so your profit is probably too high. Add it as an expense or as a cost of each order.`;
+  return null;
+}
+
+/* ---- Lost or damaged stock ---- */
+export type LossDraft = { variantId: string; units: string; reason: LossReason; date: string; unitCost: string; notes: string };
+export const blankLoss = (today: string): LossDraft => ({ variantId: "", units: "", reason: "DAMAGED", date: today, unitCost: "", notes: "" });
+export const productName = (v: { productTitle: string; variantTitle: string | null }) => (v.variantTitle && !["Default Title", "Default"].includes(v.variantTitle) ? `${v.productTitle} (${v.variantTitle})` : v.productTitle);
+/** An empty cost is left out, so the server uses the product cost of that day. It is never sent as 0. */
+export function buildLoss(d: LossDraft, today: string): { value: StockLossInput; errors?: undefined } | { errors: string[]; value?: undefined } {
+  const errors: string[] = [], units = parseAmount(d.units), unitCost = parseAmount(d.unitCost);
+  if (!d.variantId) errors.push("Choose a product.");
+  if (units === null || !Number.isInteger(units) || units < 1) errors.push("Pieces must be a whole number, 1 or more.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) errors.push("Choose the day.");
+  else if (d.date > today) errors.push("The day must be today or earlier.");
+  if (d.unitCost.trim() && unitCost === null) errors.push("The cost of one piece must be a number, like 12.50.");
+  return errors.length ? { errors } : { value: { date: d.date, variantId: d.variantId, units: units!, reason: d.reason, ...(unitCost === null ? {} : { unitCost }), notes: d.notes.trim() || null } };
+}

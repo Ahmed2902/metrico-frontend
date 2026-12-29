@@ -293,5 +293,6 @@ html body .mx-card .mx-variant-costs .mx-table-wrap { margin: 0; }
 .mx-fix { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--mx-warning-bg); color: var(--mx-text); }
 .mx-fix h3 { margin: 0; font: 600 var(--mx-text-base)/1.3 var(--mx-font); }
 .mx-fix ul { display: grid; gap: 6px; margin: 0; padding-inline-start: 18px; list-style: disc; }
-html body .mx-fix .mx-card-link { text-decoration: underline; }
-@media (max-width: 720px) { .mx-fix .mx-card-link { display: inline-flex; align-items: center; min-block-size: 44px; } }
+.mx-fix p { margin: 0; }
+html body .mx-fix .mx-card-link, .mx-fix .mx-link-button { text-decoration: underline; }
+@media (max-width: 720px) { .mx-fix :is(.mx-card-link, .mx-link-button) { display: inline-flex; align-items: center; min-block-size: 44px; } }

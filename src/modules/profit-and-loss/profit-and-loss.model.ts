@@ -34,7 +34,12 @@ export function sectionsOf(lines: PnlLine[]): Section[] {
     const id = line.kind === "INFO" ? "outside" : line.section.toLowerCase(), last = out.at(-1);
     if (last?.id === id) last.lines.push(line); else out.push({ id, title: Object.hasOwn(SECTIONS, id) ? SECTIONS[id]! : null, lines: [line] });
   }
-  return out;
+  return out.map((s) => ({ ...s, lines: byCategory(s.lines) }));
+}
+/** The server sorts expenses by amount, so a category can start twice. Each is named once here, in the order they first appear; what has no category, such as a total, keeps its place. */
+function byCategory(lines: PnlLine[]): PnlLine[] {
+  const has = lines.filter((l) => l.category), order = [...new Set(has.map((l) => l.category))], sorted = order.flatMap((c) => has.filter((l) => l.category === c));
+  return lines.map((l) => (l.category ? sorted.shift()! : l));
 }
 export const CATEGORY = { OPERATIONS: "Operations", MARKETING: "Marketing", OTHER: "Other" } as const;
 /** The name above an expense line when its category starts there. */
@@ -80,14 +85,15 @@ export function missingWords(missing: Missing[]): string | null {
 
 /* ---- Notes: true, and the line is still known ---- */
 export function noteTexts(l: Pick<PnlLine, "notes">, currency: string, near: string): string[] {
-  return l.notes.flatMap((n) => {
+  // A total carries the note of every ad channel: the same sentence is said once.
+  return [...new Set(l.notes.flatMap((n) => {
     if (n.code === "RETURNS_NOT_CONFIRMED") return [n.amount == null ? "Some return costs are not confirmed yet, so they are not counted." : `${currency} ${amount(n.amount, decimalsOf([n.amount]))} of return costs is not confirmed yet, so it is not counted.`];
     if (n.code === "ADS_KNOWN_UP_TO" && n.date) return [`Ad spend known up to ${dayText(n.date, near)}.`];
     if (n.code === "RETURNS_BY_SETTING" && n.count) return [`${n.count.toLocaleString("en-US")} returned ${n.count === 1 ? "order counts" : "orders count"} as back in stock because of your setting, not because anyone checked.`];
     if (n.code === "VAT_IN_SALES") return [`${n.amount == null ? "VAT" : `VAT of ${n.atLeast ? "at least " : ""}${currency} ${amount(n.amount, decimalsOf([n.amount]))}`} is still inside sales and profit${n.count ? `, on ${n.count.toLocaleString("en-US")} ${n.count === 1 ? "order" : "orders"}` : ""}, because your prices include it.`];
     if (n.code === "ADS_DISCONNECTED" && n.date) return [`This channel was disconnected. Spend after ${dayText(n.date, near)} is not counted.`];
     return [];
-  });
+  }))];
 }
 
 /* ---- Closing a month ---- */

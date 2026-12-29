@@ -80,6 +80,7 @@ const HINTS: Record<string, string> = {
   COURIER_ALREADY_COUNTED: "Is this a courier fee? Metrico already counts shipping costs on your orders, so adding it here would count it twice.",
   PAYMENT_FEES_ALREADY_COUNTED: "Is this a payment fee? Metrico already counts payment fees on your orders, so adding it here would count it twice.",
   STOCK_ALREADY_PLANNED: "Is this a stock purchase? Product costs already count it when a product sells. Add it as a stock order instead.",
+  PACKAGING_ALREADY_COUNTED: "Packaging is already a cost of each order, so this would count it twice.",
   SAME_NAME_EXISTS: "You already have an expense with this name.",
 };
 /** Only warnings this app knows. A new key is not shown as a code. */

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
-const load = (p) => { const m = { exports: {} }; new Function('require', 'module', 'exports', ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(() => ({}), m, m.exports); return m.exports; };
-const c = load('src/modules/costs-expenses/costs-expenses.model.ts'), links = load('src/modules/business/finance-links.ts');
+const load = (p, deps = {}) => { const m = { exports: {} }; new Function('require', 'module', 'exports', ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)((id) => deps[id] ?? {}, m, m.exports); return m.exports; };
+const c = load('src/modules/costs-expenses/costs-expenses.model.ts', { '@/modules/settings/costs-live.model': load('src/modules/settings/costs-live.model.ts', { '@/shared/lib/money-access': load('src/shared/lib/money-access.ts') }) }), links = load('src/modules/business/finance-links.ts');
 const egp = (n) => `EGP ${n}`;
 const pay = (...statuses) => ({ payments: statuses.map((status) => ({ status })) });
 
@@ -58,4 +58,19 @@ test('an address goes to its place and back, and keeps the dates', () => {
     assert.equal(links.financeHref(links.financePlace(new URLSearchParams(q))), `/app/finance${q ? `?${q}` : ''}`);
   assert.equal(links.financeHref({ tab: 'money' }, '?days=7&tab=expenses&view=settings&part=vat&month=2026-03'), '/app/finance?days=7');
   assert.equal(links.financeHref({ tab: 'expenses', view: 'settings', part: 'returns' }, '?tab=returns&month=2026-03'), '/app/finance?month=2026-03&tab=expenses&view=settings&part=returns');
+});
+
+test('a loss: an empty cost is left out, never 0, and everything that is wrong is named', () => {
+  const d = { ...c.blankLoss('2027-01-10'), variantId: 'v1', units: '2' };
+  assert.deepEqual(c.buildLoss(d, '2027-01-10').value, { date: '2027-01-10', variantId: 'v1', units: 2, reason: 'DAMAGED', notes: null });
+  assert.equal(c.buildLoss({ ...d, unitCost: '0' }, '2027-01-10').value.unitCost, 0);
+  assert.deepEqual(c.buildLoss({ ...d, variantId: '', units: '1.5', date: '2027-01-11', unitCost: 'x' }, '2027-01-10').errors, ['Choose a product.', 'Pieces must be a whole number, 1 or more.', 'The day must be today or earlier.', 'The cost of one piece must be a number, like 12.50.']);
+});
+
+test('a packaging warning names what it is about; one this app does not know says nothing', () => {
+  const rows = [{ key: 'expense:e1', name: 'Boxes and tape' }];
+  assert.equal(c.warningText({ key: 'PACKAGING_COUNTED_TWICE', items: ['Printed box'], rows }), 'Packaging is a cost of each order (Printed box) and an expense too (Boxes and tape). Your profit is probably too low. Keep one of them.');
+  assert.match(c.warningText({ key: 'PACKAGING_NOT_IN_PROFIT', items: [], rows }), /stock order \(Boxes and tape\).+probably too high/);
+  assert.equal(c.warningText({ key: 'SOMETHING_NEW', items: [], rows }), null);
+  assert.equal(c.warningText({ key: 'PACKAGING_NOT_IN_PROFIT', items: [], rows: [] }), null);
 });
