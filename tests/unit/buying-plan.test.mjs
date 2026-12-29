@@ -196,6 +196,8 @@ test('what an order does to the profit is said only once it arrived and the serv
   assert.deepEqual(m.profitUse(p({}), day), [used]);
   assert.deepEqual(m.profitUse(p({ setsProductCost: false, lines: [l(null)] }), day), [add]);
   assert.deepEqual(m.profitUse(p({ lines: [l(5), l(null)] }), day), [used, add]);
+  assert.deepEqual(m.profitUse(p({ setsProductCost: false, canSetProductCost: true, lines: [l(null)] }), day), [add]);
+  assert.deepEqual(m.profitUse(p({ setsProductCost: false, canSetProductCost: false, lines: [l(null)] }), day), []);
   // Boxes without a price matter only when there is freight to share.
   assert.deepEqual(m.profitUse(p({ lines: [l(5), l(null, null)] }), day), [used]);
   assert.deepEqual(m.profitUse(p({ setsProductCost: false, freightAmount: 10, lines: [l(5), l(null, null)] }), day), [add]);

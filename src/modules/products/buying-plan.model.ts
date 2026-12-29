@@ -165,10 +165,10 @@ const hasExtras = (p: Pick<Purchase, "freightAmount" | "customsAmount">) => Bool
 /** What the cost of one unit includes. */
 export const unitCostLabel = (p: Pick<Purchase, "freightAmount" | "customsAmount">) => (hasExtras(p) ? "Cost per unit with freight and customs" : "Cost per unit");
 /** What an order that arrived does to the profit, in words. Nothing for one that is on its way, and nothing on an older server. */
-export function profitUse(p: Pick<Purchase, "status" | "lines" | "receivedDate" | "setsProductCost" | "freightAmount" | "customsAmount">, day: (d: string) => string): string[] {
+export function profitUse(p: Pick<Purchase, "status" | "lines" | "receivedDate" | "setsProductCost" | "canSetProductCost" | "freightAmount" | "customsAmount">, day: (d: string) => string): string[] {
   if (p.status !== "RECEIVED" || p.setsProductCost === undefined) return [];
   // With freight or customs, one missing price leaves the share of every line unknown.
-  const missing = p.lines.some((l) => l.variantId) && p.lines.some((l) => l.unitCost === null && (l.variantId !== null || hasExtras(p)));
+  const missing = p.canSetProductCost !== false && p.lines.some((l) => l.variantId) && p.lines.some((l) => l.unitCost === null && (l.variantId !== null || hasExtras(p)));
   return [...(p.setsProductCost && p.receivedDate ? [`Used in your profit since ${day(p.receivedDate)}, averaged with the stock you had left.`] : []), ...(missing ? ["Add the price so your profit can use it."] : [])];
 }
 
