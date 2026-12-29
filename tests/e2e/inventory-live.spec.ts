@@ -119,11 +119,11 @@ test("a variant opens a panel with every field, per-location stock, the oversold
   await expect(d.getByTestId("variant-location-rules")).toContainText("Needs your choice");
 });
 
-test("an untracked variant says Unknown with the reason and has no history", async ({ page }) => {
+test("an untracked variant says the reason and has no history", async ({ page }) => {
   await open(page, { [`GET ${scope}/inventory/v3`]: { json: { ...detail("v3", "Gift card", [], { tracked: false, byLocation: [], stock: ITEMS[2]!.stock }), history: { state: "UNTRACKED", note: "Shopify does not track inventory for this variant, so there is no history.", days: [] } } } });
   await page.getByTestId("variant-v3").click();
   const d = page.getByTestId("variant-drawer");
-  await expect(d.getByTestId("stock-reason")).toContainText("Unknown: Shopify does not track inventory");
+  await expect(d.getByTestId("stock-reason")).toContainText(/^Shopify does not track inventory/);
   await expect(d.getByTestId("variant-locations")).toContainText("nothing to break down");
   await expect(d.getByTestId("variant-history")).toContainText("no history");
   await expect(d.getByTestId("stock-history")).toHaveCount(0);

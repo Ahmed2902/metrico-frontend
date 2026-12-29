@@ -62,7 +62,7 @@ export function LiveTopCreatives({ storeId, currency, timeZone, full = false, on
             ) : data.state === "NO_AD_ACCOUNT" ? (
               <EmptyState title="No ad account connected" description="Connect Meta, TikTok or Google Ads to see your top creatives." action={<Link className="mx-card-link" href="/app/integrations">Open Connections</Link>} />
             ) : data.state === "NO_RESULTS" ? (
-              <EmptyState title="No ads with a result this week" description={`${data.excluded.withoutResult} ads reported no purchases and ${data.excluded.belowImpressions} had fewer than ${data.basis.minimumImpressionsToRank} impressions, so none are ranked.`} />
+              <EmptyState title="No ads with a result this week" description={data.excluded.withoutResult + data.excluded.belowImpressions === 0 ? "No ad ran in this week." : `${data.excluded.withoutResult} ads reported no purchases and ${data.excluded.belowImpressions} had fewer than ${data.basis.minimumImpressionsToRank} impressions, so none are ranked.`} />
             ) : (
               <>
                 {data.mixedBasis ? <p className="mx-note" role="status" data-testid="creatives-mixed-basis" style={{ margin: 0 }}>These purchase counts come from different sources: some are Shopify purchases tied to the ad (Metrico Pixel), the rest are what the ad platform says. Compare them with care.</p> : null}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Card } from "@/shared/design-system";
+import { Badge, Card, UnknownValue, figure } from "@/shared/design-system";
 import { getUnifiedProductAdsDetail } from "@/modules/analytics/analytics.api";
 import { useBillingAccess } from "@/modules/billing/BillingAccess";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -11,7 +11,7 @@ import { addsUp, breakdownOf, MARGIN_DEFINITION, marginOf, marginText, type Line
 import type { PerformanceRow } from "../product-performance.model";
 
 const TONE: Record<LineState, "success" | "warning" | "neutral"> = { KNOWN: "success", PARTIAL: "warning", UNKNOWN: "neutral" };
-const STATE_LABEL: Record<LineState, string> = { KNOWN: "Known", PARTIAL: "Partly known", UNKNOWN: "Unknown" };
+const STATE_LABEL: Record<LineState, string> = { KNOWN: "Known", PARTIAL: "Partly known", UNKNOWN: "Not known yet" };
 
 /* From sales to contribution for one product: net revenue, minus product cost, equals contribution before ads; minus the ad spend mapped to it, equals contribution after ads.
    Every line has its own state and, when something is missing, says what to add and where. A result is known only when everything feeding it is. */
@@ -40,14 +40,14 @@ export function ProductBreakdown({ storeId, productId, row, currency, demo = fal
             <li key={l.key} data-testid={`breakdown-${l.key}`} data-state={l.state}>
               <span className="mx-evidence-label">{l.sign} {l.label}</span>
               <span className="mx-evidence-value">
-                {l.state === "UNKNOWN" ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <span>{l.state === "PARTIAL" ? "At least " : ""}{l.text.replace(/^At least /, "")}</span>}
+                {l.state === "UNKNOWN" ? <UnknownValue /> : <span>{l.state === "PARTIAL" ? "At least " : ""}{l.text.replace(/^At least /, "")}</span>}
                 <Badge tone={TONE[l.state]}>{STATE_LABEL[l.state]}</Badge>
                 {l.key === "adSpend" && !adLevel ? <span className="mx-note" data-testid="breakdown-ads-pro">Which ads run on a product is included in Pro.</span> : l.note ? <span className="mx-note">{l.note}{l.fixHref ? <> <Link className="mx-card-link" href={l.fixHref}>Add cost</Link></> : null}</span> : null}
               </span>
             </li>
           ))}
         </ul>
-        <p className="mx-note" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }} data-testid="breakdown-margin">Margin before ads: {margin === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <strong>{marginText(margin)}</strong>}. {MARGIN_DEFINITION}</p>
+        <p className="mx-note" style={{ margin: 0, padding: "var(--mx-space-3) var(--mx-space-4)" }} data-testid="breakdown-margin">Margin before ads: {margin === null ? <UnknownValue /> : <strong>{figure(marginText(margin))}</strong>}. {MARGIN_DEFINITION}</p>
       </div>
     </Card>
   );

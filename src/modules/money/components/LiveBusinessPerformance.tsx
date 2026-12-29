@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BarList, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { BarList, Button, Card, EmptyState, LoadingState, UnknownValue } from "@/shared/design-system";
 import { getBusinessPerformance, type BusinessPerformance } from "@/modules/business-performance/business-performance.api";
 import { stateLabel, stateRows, unknownCaveat } from "@/modules/business-performance/business-performance.model";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -56,7 +56,7 @@ export function LiveBusinessPerformance({ storeId }: { storeId: string }) {
                 <tr key={r.state} data-state={r.state}>
                   <th scope="row">{r.label}</th>
                   <td data-align="end">{r.orders.toLocaleString("en-US")}</td>
-                  <td data-align="end">{r.money.known ? r.money.text : <span className="mx-unknown" data-value-state="unknown">Unknown</span>}{r.money.known && r.money.unknownOrders > 0 ? <span className="mx-note"> · {unknownCaveat(r.money.unknownOrders)}</span> : null}</td>
+                  <td data-align="end">{r.money.known ? r.money.text : <UnknownValue />}{r.money.known && r.money.unknownOrders > 0 ? <span className="mx-note"> · {unknownCaveat(r.money.unknownOrders)}</span> : null}</td>
                   <td>{r.help}</td>
                 </tr>
               ))}

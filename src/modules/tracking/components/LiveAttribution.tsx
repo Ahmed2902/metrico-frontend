@@ -62,14 +62,14 @@ export function LiveAttribution({ storeId }: { storeId: string }) {
         <p className="mx-note" style={{ margin: 0 }}>{data.platformReported.note}</p>
         {data.platformReported.channels.map((c) => {
           const pr = c.providerReported, fc = c.firstPartyCredited, [tone, text] = CRED[fc.state];
-          const ch = CH[c.provider];
+          const ch = CH[c.provider], said = [pr.purchases, pr.purchaseValue, pr.roas, pr.clicks, pr.impressions].some((v) => v !== null);
           return (
             <Card key={c.provider} title={<span className="mx-row">{ch ? <ChannelChip channel={ch}>{c.displayLabel}</ChannelChip> : c.displayLabel} {!c.connected ? <Badge tone="neutral">Not connected</Badge> : null}</span>}>
               <div className="mx-stack" data-testid={`platform-${c.provider}`}>
                 <div>
                   <h4 style={{ margin: 0 }}>{pr.label}</h4>
                   <p className="mx-note" style={{ margin: 0 }}>{pr.note}</p>
-                  <StatGrid label={pr.label} items={[
+                  {!said ? <p className="mx-note" style={{ margin: 0 }}>{c.connected ? "No figures from this platform in these dates." : "Connect it to see what it reports."}</p> : <StatGrid label={pr.label} items={[
                     { label: "Purchases", value: orUnknown(pr.purchases, count) },
                     { label: "Purchase value", value: orUnknown(pr.purchaseValue, (n) => money(n, cur)) },
                     { label: "ROAS", value: orUnknown(pr.roas, (n) => n.toFixed(2)) },
@@ -77,15 +77,15 @@ export function LiveAttribution({ storeId }: { storeId: string }) {
                     { label: "Impressions", value: orUnknown(pr.impressions, count) },
                     { label: "CTR", value: orUnknown(pr.ctr, percent) },
                     { label: "CPC", value: orUnknown(pr.cpc, (n) => money(n, cur)) },
-                  ]} />
+                  ]} />}
                 </div>
-                <div>
+                {fc.state === "UNKNOWN" ? null : <div>
                   <h4 style={{ margin: 0 }}>{fc.label} <Badge tone={tone}>{text}</Badge></h4>
                   <StatGrid label={fc.label} items={[
                     { label: "Orders", value: orUnknown(fc.orders, (n) => (fc.state === "PARTIAL" ? `At least ${count(n)}` : count(n))) },
                     { label: "Revenue", value: orUnknown(fc.revenue, (n) => (fc.state === "PARTIAL" ? `At least ${money(n, cur)}` : money(n, cur))) },
                   ]} />
-                </div>
+                </div>}
               </div>
             </Card>
           );

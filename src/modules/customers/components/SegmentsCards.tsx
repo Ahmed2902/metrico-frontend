@@ -1,6 +1,6 @@
 "use client";
 
-import { BarList, Card } from "@/shared/design-system";
+import { BarList, Card, UnknownValue } from "@/shared/design-system";
 import type { CustomerSegments } from "../customers.api";
 import { money } from "../customers.model";
 
@@ -12,7 +12,7 @@ const LABEL: Record<CustomerSegments["segments"][number]["key"], { label: string
   LOYAL: { label: "Loyal", help: "Ordered four times or more" },
 };
 const COLOR = { ONE_TIME: "var(--mx-chart-4)", REPEAT: "var(--mx-chart-1)", LOYAL: "var(--mx-chart-2)" } as const;
-const unknown = <span className="mx-unknown" data-value-state="unknown">Unknown</span>;
+const unknown = <UnknownValue />;
 const n0 = (n: number) => n.toLocaleString("en-US");
 
 export function SegmentsCards({ segments, currency }: { segments: CustomerSegments; currency: string }) {

@@ -10,7 +10,6 @@ import {
   ALERT_LABEL,
   PROVIDER_LABEL,
   formatBytes,
-  supabaseLine,
   syncSummary,
 } from "../business-performance.model";
 import styles from "../business-performance.module.css";
@@ -52,7 +51,6 @@ export function SyncHealthView({ health }: { health: SyncHealth }) {
         </div>
       ) : null}
 
-      <p className={styles.syncMeta}>Database and storage usage: {supabaseLine(health)}</p>
     </section>
   );
 }

@@ -64,7 +64,8 @@ test('region delivery: needs a courier, counts only for a low sample, rates only
 
 test('data quality words say what is wrong in plain language', () => {
   assert.equal(model.FRESHNESS_LABEL.STALE, 'Stale: no sync for 48 hours');
-  assert.match(model.FX_LABEL.NOT_CONVERTED, /not converted, left out of spend/);
+  assert.match(model.FX_LABEL.CONVERTED, /converted at each day's rate/);
+  assert.match(model.FX_LABEL.NOT_CONVERTED, /no exchange rate: left out of spend/);
 });
 
 test('trend request, group kinds and a day without data', async () => {

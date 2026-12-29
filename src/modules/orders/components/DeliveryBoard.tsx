@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Card, ConnectCourierPrompt, EmptyState, HideInEmbed } from "@/shared/design-system";
+import { Card, ConnectCourierPrompt, EmptyState, HideInEmbed, UnknownValue } from "@/shared/design-system";
 import { RestrictedValue } from "@/shared/design-system/Restricted";
 import { CostPerOrderCard } from "@/modules/business-performance/components/CostPerOrder";
 import { ChangeChip, CompareBars, GaugeCard, LineIcon, MetricCard, RankedList, isUnknown, type Metric } from "@/shared/design-system/kit";
@@ -40,7 +40,7 @@ export function DeliveryBoard({ board, link, live = false }: { board: Board; lin
             <div className="mx-metric" data-testid="delivery-days">
               <span className="mx-metric-icon" aria-hidden="true"><LineIcon name="clock" /></span>
               <span className="mx-metric-label">Average time to the door</span>
-              <strong className="mx-metric-value">{isUnknown(board.avgDays) ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : daysText(board.avgDays.value as number)}</strong>
+              <strong className="mx-metric-value">{isUnknown(board.avgDays) ? <UnknownValue /> : daysText(board.avgDays.value as number)}</strong>
               <span className="mx-metric-sub">From pickup to door</span>
             </div>
           ) : <p className="mx-note" style={{ margin: 0 }} data-testid="delivery-shopify-note">From Shopify fulfilment. Delivery to the door needs a courier.</p>}

@@ -123,7 +123,7 @@ test("data quality shows freshness, currency, what the platform cannot give and 
   await expect(table.getByTestId("freshness-META")).toContainText("Up to date");
   await expect(table.getByTestId("freshness-TIKTOK")).toContainText("Stale: no sync for 48 hours");
   const tiktok = page.getByRole("table", { name: "What each platform cannot report" }).getByRole("row", { name: /TikTok/ });
-  await expect(tiktok).toContainText("Another currency: not converted, left out of spend");
+  await expect(tiktok).toContainText("Another currency, with no exchange rate: left out of spend");
   await expect(tiktok).toContainText("TikTok does not report frequency.");
   await expect(tiktok).toContainText("Two days of spend are missing.");
 });

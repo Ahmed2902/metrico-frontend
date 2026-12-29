@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, UnknownValue } from "@/shared/design-system";
 import { api } from "@/shared/lib/api";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { guardMoney } from "@/shared/lib/money-access";
@@ -94,13 +94,13 @@ export function GoalProgressCard({ storeId, demo = false }: { storeId: string; /
             <p style={{ margin: 0 }} data-testid="goal-no-target">No sales target is set. <Link className="mx-card-link" href="/app/brain">Set a monthly revenue target in Brain</Link> to see how the month is going.</p>
           ) : (
             <div className="mx-goal">
-              <p className="mx-goal-head">{pct !== null ? <strong>{Math.round(pct)}%</strong> : <span className="mx-unknown" data-value-state="unknown">Unknown</span>} <Badge tone={STATUS[t.status].tone}>{STATUS[t.status].text}</Badge></p>
+              <p className="mx-goal-head">{pct !== null ? <strong>{Math.round(pct)}%</strong> : <UnknownValue />} <Badge tone={STATUS[t.status].tone}>{STATUS[t.status].text}</Badge></p>
               {pct !== null ? (
                 <div className="mx-goal-track" role="progressbar" aria-label="Projected sales against the monthly target" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(pct))} data-status={t.status}><span style={{ inlineSize: `${Math.min(100, pct)}%` }} /></div>
               ) : null}
-              <p className="mx-note" style={{ margin: 0 }}><span data-testid="goal-line">{projected === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(projected)} projected against a target of {money(t.target)}</span>{pct !== null && t.gap !== null && t.status !== "ON_PACE" ? `, ${money(Math.abs(t.gap))} ${t.status === "AHEAD" ? "over" : "short"}` : ""}. This is a projection, not a result.</p>
+              <p className="mx-note" style={{ margin: 0 }}><span data-testid="goal-line">{projected === null ? <UnknownValue /> : money(projected)} projected against a target of {money(t.target)}</span>{pct !== null && t.gap !== null && t.status !== "ON_PACE" ? `, ${money(Math.abs(t.gap))} ${t.status === "AHEAD" ? "over" : "short"}` : ""}. This is a projection, not a result.</p>
               <dl className="mx-tiles">
-                <div><dt>Sold so far</dt><dd>{data.sales.actual === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(data.sales.actual)}</dd></div>
+                <div><dt>Sold so far</dt><dd>{data.sales.actual === null ? <UnknownValue /> : money(data.sales.actual)}</dd></div>
                 <div><dt>Days left</dt><dd>{data.daysLeft}</dd></div>
               </dl>
             </div>

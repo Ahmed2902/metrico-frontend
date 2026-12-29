@@ -35,7 +35,7 @@ export function statementFlow(steps: WaterfallStep[], format: (n: number) => str
   if (profit !== null && profit < 0) inflows.push({ key: "loss", label: "Loss", value: -profit, display: format(-profit), share: undefined, color: "var(--mx-danger)" });
   const sum = (list: FlowPart[]) => list.reduce((t, p) => t + Math.max(0, p.value), 0);
   const rest = sum(inflows) - sum(outflows);
-  if (unknown.length > 0 && rest > 0) outflows.push({ key: "open", label: "Not known yet", value: rest, display: "Unknown", color: "var(--mx-border-strong)", open: true });
+  if (unknown.length > 0 && rest > 0) outflows.push({ key: "open", label: "Not known yet", value: rest, display: "—", color: "var(--mx-border-strong)", open: true });
   return { inflows, outflows, unknown, loss: profit !== null && profit < 0 ? -profit : null };
 }
 

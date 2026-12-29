@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { BarList, Card, ChannelChip, DataTable, EmptyState } from "@/shared/design-system";
+import { BarList, Card, ChannelChip, DataTable, EmptyState, UnknownValue } from "@/shared/design-system";
 import { ChangeChip, ComboChart, FilterChips, MetricCard, MetricGrid, TabbedCard, isUnknown, useUrlChoice, type Metric } from "@/shared/design-system/kit";
 import type { AdsBoard, AdsBoardView, AdsPlatformKey, Channel } from "@/modules/demo-data/types";
 import { egp, egp2 } from "@/shared/lib/display-currency";
@@ -19,16 +19,18 @@ const cell = (m: Metric, f: (n: number) => string) => (isUnknown(m) ? <span clas
 
 /* Ads, top: ad spend and the platform's ROAS in one chart with the platform switch, beside spend by channel; driver tiles; the campaigns table; then what moved ROAS, the by-platform table and the drill-downs.
    The whole screen reads one view per platform tab. Platform-reported numbers stay apart from Shopify numbers. */
-export function AdsPerformance({ board, channels, manager, fatigueLabel = "Ads above the fatigue line" }: {
+export function AdsPerformance({ board, channels, manager, quiet = false, fatigueLabel = "Ads above the fatigue line" }: {
   /** Real data has a view only for the platforms that are connected, and a tab only for those. */ board: Partial<AdsBoard> & Pick<AdsBoard, "all">;
   /** Spend by channel, drawn beside the chart. */ channels?: ReactNode;
   /** The campaigns and ads table, drawn under the driver tiles. */ manager?: ReactNode;
   fatigueLabel?: string;
+  /** No connected platform has a campaign: the page says so once, so nothing here is called "not reported". */ quiet?: boolean;
 }) {
   const platforms = PLATFORMS.filter((p) => board[p.id]);
   const [platform, setPlatform] = useUrlChoice("platform", platforms.map((p) => p.id), "all");
   const v = board[platform as AdsPlatformKey] ?? board.all;
-  const roasNow = isUnknown(v.roas) ? "Unknown" : x2(v.roas.value as number);
+  const why = quiet ? undefined : NOT_REPORTED, show: typeof cell = (m, f) => (quiet && isUnknown(m) ? <UnknownValue /> : cell(m, f));
+  const roasNow = isUnknown(v.roas) ? <UnknownValue /> : x2(v.roas.value as number);
   return (
     <div className="mx-stack" data-testid="ads-performance">
     <div className="mx-stack" data-testid="ads-board" data-platform={platform}>
@@ -38,11 +40,11 @@ export function AdsPerformance({ board, channels, manager, fatigueLabel = "Ads a
             <div className="mx-ads-head">
               <div>
                 <h2 className="mx-perf-title">Ad spend and ROAS</h2>
-                <span className="mx-metric-line" data-testid="ads-spend">{v.spend && !isUnknown(v.spend) ? <><strong className="mx-ads-big">{egp(v.spend.value as number)}</strong><ChangeChip metric={v.spend} format={egp} /></> : <strong className="mx-ads-big mx-unknown" data-value-state="unknown">Unknown</strong>}</span>
+                <span className="mx-metric-line" data-testid="ads-spend">{v.spend && !isUnknown(v.spend) ? <><strong className="mx-ads-big">{egp(v.spend.value as number)}</strong><ChangeChip metric={v.spend} format={egp} /></> : <strong className="mx-ads-big"><UnknownValue /></strong>}</span>
               </div>
               <FilterChips ariaLabel="Platform" value={platform} onChange={setPlatform} chips={platforms.map((p) => ({ id: p.id, label: p.label, count: null }))} />
             </div>
-            {v.spend?.series || v.roas.series ? (
+            {quiet ? <EmptyState title="No ad spend yet" description="The chart fills in once a campaign spends." /> : v.spend?.series || v.roas.series ? (
               <ComboChart
                 bars={v.spend?.series?.current ?? []} line={v.roas.series?.current ?? []} linePrevious={v.roas.series?.previous ?? []}
                 barLabel="Ad spend" lineLabel="ROAS" formatBar={egp} formatLine={x2} ariaLabel="Ad spend and platform-reported ROAS by day" height={320}
@@ -50,7 +52,7 @@ export function AdsPerformance({ board, channels, manager, fatigueLabel = "Ads a
             ) : <EmptyState title="No daily figures" description="There are no daily figures to draw for these dates." />}
             <dl className="mx-tiles">
               <div data-testid="ads-roas"><dt>ROAS reported by the platform</dt><dd><span className="mx-metric-line"><span>{roasNow}</span><ChangeChip metric={v.roas} format={x2} showEmpty />{!isUnknown(v.roas) && v.roas.previous !== null ? <span className="mx-note">was {x2(v.roas.previous)}</span> : null}</span></dd></div>
-              {v.roasDelivered ? <div data-testid="ads-roas-delivered"><dt>ROAS on delivered orders (Shopify, apart from the platform number)</dt><dd><span className="mx-metric-line"><span>{isUnknown(v.roasDelivered) ? "Unknown" : x2(v.roasDelivered.value as number)}</span><ChangeChip metric={v.roasDelivered} format={x2} /></span></dd></div>
+              {v.roasDelivered ? <div data-testid="ads-roas-delivered"><dt>ROAS on delivered orders (Shopify, apart from the platform number)</dt><dd><span className="mx-metric-line"><span>{isUnknown(v.roasDelivered) ? <UnknownValue /> : x2(v.roasDelivered.value as number)}</span><ChangeChip metric={v.roasDelivered} format={x2} /></span></dd></div>
                 : platform === "all" ? <div data-testid="ads-roas-delivered"><dt>ROAS on delivered orders</dt><dd className="mx-tiles-soft">This needs a courier.</dd></div> : null}
             </dl>
           </div>
@@ -59,12 +61,12 @@ export function AdsPerformance({ board, channels, manager, fatigueLabel = "Ads a
       </div>
 
       <MetricGrid ariaLabel="Ad driver numbers" max={4}>
-        <MetricCard comparison label="Ad cost per sale" metric={v.tiles.costPerSale} format={egp2} money unknownReason={NOT_REPORTED} />
-        <MetricCard comparison label="CPM (cost per 1,000 views)" metric={v.tiles.cpm} format={egp2} money unknownReason={NOT_REPORTED} />
-        <MetricCard comparison label="Click rate" metric={v.tiles.clickRate} format={pct2} unknownReason={NOT_REPORTED} />
-        <MetricCard comparison label="Click to purchase" metric={v.tiles.clickToPurchase} format={pct2} unknownReason={NOT_REPORTED} />
-        <MetricCard comparison label="Cost per click" metric={v.tiles.costPerClick} format={egp2} money unknownReason={NOT_REPORTED} />
-        <MetricCard comparison label="Order value reported by the platform" metric={v.tiles.orderValue} format={egp} money unknownReason={NOT_REPORTED} />
+        <MetricCard comparison label="Ad cost per sale" metric={v.tiles.costPerSale} format={egp2} money unknownReason={why} />
+        <MetricCard comparison label="CPM (cost per 1,000 views)" metric={v.tiles.cpm} format={egp2} money unknownReason={why} />
+        <MetricCard comparison label="Click rate" metric={v.tiles.clickRate} format={pct2} unknownReason={why} />
+        <MetricCard comparison label="Click to purchase" metric={v.tiles.clickToPurchase} format={pct2} unknownReason={why} />
+        <MetricCard comparison label="Cost per click" metric={v.tiles.costPerClick} format={egp2} money unknownReason={why} />
+        <MetricCard comparison label="Order value reported by the platform" metric={v.tiles.orderValue} format={egp} money unknownReason={why} />
       </MetricGrid>
     </div>
     {manager}
@@ -72,7 +74,7 @@ export function AdsPerformance({ board, channels, manager, fatigueLabel = "Ads a
       {v.drivers ? (
         <Card title="What moved ROAS">
           <ul className="mx-plain" data-testid="ads-drivers">
-            {v.drivers.map((d) => <li key={d.key}>{d.label}: {isUnknown(d.contribution) ? "Unknown" : `${d.contribution.value}`}</li>)}
+            {v.drivers.map((d) => <li key={d.key}>{d.label}: {isUnknown(d.contribution) ? <UnknownValue /> : `${d.contribution.value}`}</li>)}
           </ul>
         </Card>
       ) : null}
@@ -84,11 +86,11 @@ export function AdsPerformance({ board, channels, manager, fatigueLabel = "Ads a
           rowKey={(r) => r.channel}
           columns={[
             { key: "p", header: "Platform", render: (r) => <ChannelChip channel={r.channel}>{LABEL[r.channel]}</ChannelChip> },
-            { key: "s", header: "Spend", align: "end", render: (r) => cell(r.spend, egp) },
-            { key: "r", header: "ROAS", align: "end", render: (r) => cell(r.roas, x2) },
-            { key: "c", header: "Cost per sale", align: "end", render: (r) => cell(r.costPerSale, egp2) },
-            { key: "t", header: "Click to purchase", align: "end", render: (r) => cell(r.clickToPurchase, pct2) },
-            { key: "o", header: "Order value", align: "end", render: (r) => cell(r.orderValue, egp) },
+            { key: "s", header: "Spend", align: "end", render: (r) => show(r.spend, egp) },
+            { key: "r", header: "ROAS", align: "end", render: (r) => show(r.roas, x2) },
+            { key: "c", header: "Cost per sale", align: "end", render: (r) => show(r.costPerSale, egp2) },
+            { key: "t", header: "Click to purchase", align: "end", render: (r) => show(r.clickToPurchase, pct2) },
+            { key: "o", header: "Order value", align: "end", render: (r) => show(r.orderValue, egp) },
           ]}
         />
       </Card>
@@ -102,8 +104,8 @@ export function AdsPerformance({ board, channels, manager, fatigueLabel = "Ads a
             id: "click-rate", label: "Click rate",
             content: (
               <div className="mx-tabbed-pad mx-grid mx-grid-2" data-testid="ads-drill-click-rate">
-                <MetricCard comparison={false} label="Frequency" metric={v.drill.frequency} format={n1} unknownReason={NOT_REPORTED} />
-                <MetricCard comparison={false} label={fatigueLabel} metric={v.drill.adsAboveFatigue} format={n0} unknownReason={NOT_REPORTED} />
+                <MetricCard comparison={false} label="Frequency" metric={v.drill.frequency} format={n1} unknownReason={why} />
+                <MetricCard comparison={false} label={fatigueLabel} metric={v.drill.adsAboveFatigue} format={n0} unknownReason={why} />
               </div>
             ),
           },
@@ -113,7 +115,7 @@ export function AdsPerformance({ board, channels, manager, fatigueLabel = "Ads a
               <ol className="mx-ranked-list mx-tabbed-pad" data-testid="ads-drill-steps" aria-label="Steps from click to purchase">
                 {v.drill.steps.map((s) => (
                   <li key={s.key} data-step={s.key} data-reported={!isUnknown(s.value) || undefined}>
-                    <span className="mx-ranked-top"><span className="mx-ranked-label">{s.label}</span><span className="mx-ranked-value">{isUnknown(s.value) ? <span className="mx-unknown" data-value-state="unknown">{NOT_REPORTED}</span> : <>{n0(s.value.value as number)} <ChangeChip metric={s.value} format={n0} /></>}</span></span>
+                    <span className="mx-ranked-top"><span className="mx-ranked-label">{s.label}</span><span className="mx-ranked-value">{isUnknown(s.value) ? (quiet ? <UnknownValue /> : <span className="mx-unknown" data-value-state="unknown">{NOT_REPORTED}</span>) : <>{n0(s.value.value as number)} <ChangeChip metric={s.value} format={n0} /></>}</span></span>
                   </li>
                 ))}
               </ol>
@@ -123,9 +125,9 @@ export function AdsPerformance({ board, channels, manager, fatigueLabel = "Ads a
             id: "order-value", label: "Order value",
             content: (
               <div className="mx-tabbed-pad mx-grid mx-grid-3" data-testid="ads-drill-order-value">
-                <MetricCard comparison label="Units per order" metric={v.drill.unitsPerOrder} format={n1} unknownReason={NOT_REPORTED} />
-                <MetricCard comparison label="Average price" metric={v.drill.averagePrice} format={egp} money unknownReason={NOT_REPORTED} />
-                <MetricCard comparison label="Average discount" metric={v.drill.averageDiscount} format={egp} money unknownReason={NOT_REPORTED} />
+                <MetricCard comparison label="Units per order" metric={v.drill.unitsPerOrder} format={n1} unknownReason={why} />
+                <MetricCard comparison label="Average price" metric={v.drill.averagePrice} format={egp} money unknownReason={why} />
+                <MetricCard comparison label="Average discount" metric={v.drill.averageDiscount} format={egp} money unknownReason={why} />
               </div>
             ),
           },
@@ -142,7 +144,7 @@ function ByObjective({ list }: { list: AdsBoardView["drill"]["objectives"] }) {
   if (!list) return <EmptyState title="Spend by objective" description={`${NOT_REPORTED}. Metrico does not read the campaign objective yet.`} />;
   if (list.length === 0) return <EmptyState title="Spend by objective" description="No campaign spent money on these dates." />;
   return <BarList ariaLabel="Spend by campaign objective" items={list.map((o) => ({
-    key: o.label, label: o.label, value: Math.max(0, o.spend.value ?? o.spend.knownValue ?? 0), display: isUnknown(o.spend) ? "Unknown" : egp(o.spend.value as number),
+    key: o.label, label: o.label, value: Math.max(0, o.spend.value ?? o.spend.knownValue ?? 0), display: isUnknown(o.spend) ? <UnknownValue /> : egp(o.spend.value as number),
     sub: isUnknown(o.cpm) ? "CPM not known" : `CPM ${egp2(o.cpm.value as number)}`,
   }))} />;
 }

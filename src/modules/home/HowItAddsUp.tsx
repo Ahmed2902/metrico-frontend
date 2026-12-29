@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, Card, Drawer, EmptyState, LoadingState } from "@/shared/design-system";
+import { Button, Card, Drawer, EmptyState, LoadingState, UnknownValue, figure } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
 import { getExplain, type Explain, type ExplainInput, type ExplainMetricKey } from "@/modules/business-performance/explain.api";
@@ -36,10 +36,10 @@ function Panel({ storeId, metric }: { storeId: string; metric: ExplainMetricKey 
   if (error) return <EmptyState title="Could not explain this number" description={error} action={<Button onClick={() => setN(n + 1)}>Try again</Button>} />;
   if (!data) return <LoadingState lines={2} compact />;
   const money = guardMoney((v: number) => `${data.currency} ${Math.round(v).toLocaleString("en-US")}`);
-  const cell = (i: ExplainInput) => (i.amount === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : data.unit === "AMOUNT" || i.screen !== "DELIVERY" ? money(i.amount) : String(i.amount));
+  const cell = (i: ExplainInput) => (i.amount === null ? <UnknownValue /> : data.unit === "AMOUNT" || i.screen !== "DELIVERY" ? money(i.amount) : String(i.amount));
   return (
     <div className="mx-stack" data-testid="explain-panel">
-      <p style={{ margin: 0 }}><strong data-testid="explain-value">{valueText(data.unit, data.value, data.currency)}</strong></p>
+      <p style={{ margin: 0 }}><strong data-testid="explain-value">{figure(valueText(data.unit, data.value, data.currency))}</strong></p>
       <p className="mx-note" style={{ margin: 0 }} data-testid="explain-formula">{data.formula}</p>
       {data.unavailable ? <EmptyState title={data.unavailable} /> : (
         <table className="mx-table mx-table-numeric" data-testid="explain-inputs">
@@ -49,7 +49,7 @@ function Panel({ storeId, metric }: { storeId: string; metric: ExplainMetricKey 
             {data.inputs.map((i) => (
               <tr key={i.key} data-input={i.key} data-sign={i.sign}>
                 <th scope="row">{SIGN[String(i.sign) as keyof typeof SIGN]} {i.label}{i.sign === 0 ? <span className="mx-note"> (reference)</span> : null}</th>
-                <td data-align="end">{cell(i)}</td>
+                <td data-align="end">{figure(cell(i))}</td>
                 <td><Link className="mx-card-link" href={SCREEN[i.screen].href}>{SCREEN[i.screen].label}</Link></td>
               </tr>
             ))}

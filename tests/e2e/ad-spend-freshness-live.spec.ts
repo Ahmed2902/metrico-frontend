@@ -39,7 +39,7 @@ test("a stopped and a removed channel warn under the numbers, each with its own 
   await money(page, [STOPPED, GONE], [], "partial");
   await expect(profit(page)).toContainText("Unknown");
   await expect(profit(page)).toContainText("Some days of ad spend are not known");
-  const box = page.getByTestId("ad-spend-warnings");
+  const box = page.getByTestId("profit-gaps");
   await expect(box.getByRole("listitem")).toHaveCount(2);
   await expect(box).toContainText("last read for Nov 14");
   await expect(box).toContainText("stays counted, up to Nov 20");
@@ -53,8 +53,8 @@ test("one channel stopped and one still read: the warning and the last known day
   await money(page, [{ ...LATE[0]!, provider: "TIKTOK", message: LATE[0]!.message.replace("Meta", "TikTok") }, STOPPED], [], "partial");
   await expect(profit(page)).toContainText("Some days of ad spend are not known");
   await expect(profit(page)).toContainText("Ad spend known up to Dec 3 for TikTok");
-  await expect(page.getByTestId("ad-spend-warnings").getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByTestId("ad-spend-warnings")).toContainText("Meta spend was last read for Nov 14");
+  await expect(page.getByTestId("profit-gaps").getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByTestId("profit-gaps")).toContainText("Meta spend was last read for Nov 14");
   await expect(page.getByTestId("chart-waiting")).toHaveCount(1);
   await noSideScroll(page);
 });

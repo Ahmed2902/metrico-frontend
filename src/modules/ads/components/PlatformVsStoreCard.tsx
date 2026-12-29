@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card, DataTable, EmptyState, LoadingState } from "@/shared/design-system";
+import { Card, DataTable, EmptyState, LoadingState, UnknownValue } from "@/shared/design-system";
 import { guardMoney } from "@/shared/lib/money-access";
 import { getAdsOverview, type AdsChannel, type AdsOverview } from "../ads-read.api";
 
 const n0 = (n: number | null) => (n === null ? null : Math.round(n).toLocaleString("en-US"));
 const pct = (n: number | null) => (n === null ? null : `${Number(n.toFixed(1))}%`);
-const unknown = <span className="mx-unknown" data-value-state="unknown">Unknown</span>;
+const unknown = <UnknownValue />;
 
 /* What the platform says, what Shopify says and what the courier delivered, side by side per channel (AHM-290). They are different measures and are never added. Without a courier the
    delivered column says so instead of showing a number. */
@@ -16,7 +16,7 @@ export function PlatformVsStoreCard({ channels, currency }: { channels: AdsChann
   const rows = channels.filter((c) => c.connected && c.comparison);
   if (rows.length === 0) return null;
   const money = guardMoney((n: number) => `${currency} ${Math.round(n).toLocaleString("en-US")}`);
-  const cell = (orders: number | null, revenue: number | null) => (orders === null && revenue === null ? unknown : <span>{n0(orders) ?? "Unknown"} orders{revenue !== null ? <span className="mx-note"> · {money(revenue)}</span> : null}</span>);
+  const cell = (orders: number | null, revenue: number | null) => (orders === null && revenue === null ? unknown : <span>{n0(orders) ?? <UnknownValue />} orders{revenue !== null ? <span className="mx-note"> · {money(revenue)}</span> : null}</span>);
   const note = rows.find((c) => c.comparison?.decisionsUse)?.comparison?.decisionsUse;
   return (
     <Card title="Platform, store and courier" padded={false} money>
@@ -64,7 +64,7 @@ export function PlatformVsStoreHome({ storeId, from, to }: { storeId: string; fr
               return (
                 <li key={provider} data-provider={provider}>
                   <strong>{displayLabel}</strong>
-                  <span className="mx-note">Platform says {amount(comparison!.platform.revenue)} · Shopify credits {amount(comparison!.store.revenue)} · Delivered {comparison!.delivered.state === "NO_COURIER" ? (comparison!.delivered.message ?? "Connect a courier to see this.") : amount(comparison!.delivered.revenue)}</span>
+                  <span className="mx-note">{comparison!.platform.revenue === null && comparison!.store.revenue === null ? "No results in these dates." : <>Platform says {amount(comparison!.platform.revenue)} · Shopify credits {amount(comparison!.store.revenue)} · Delivered {comparison!.delivered.state === "NO_COURIER" ? (comparison!.delivered.message ?? "Connect a courier to see this.") : amount(comparison!.delivered.revenue)}</>}</span>
                   {over !== null ? <span className="mx-note" data-testid={`home-over-${provider}`}> The platform counts {pct(Math.abs(over))} {over >= 0 ? "more" : "less"} than your store.</span> : null}
                 </li>
               );

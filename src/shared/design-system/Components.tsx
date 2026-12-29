@@ -3,7 +3,7 @@ import { HideInEmbed } from "./embed";
 import { HeaderBadge } from "./HeaderBadge";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
-import { Value } from "./ValueStates";
+import { figure, Value } from "./ValueStates";
 import { describeValue, type ValueState } from "./value-state";
 import { RestrictedState, RestrictedValue } from "./Restricted";
 import { TableDensityToggle } from "./TableDensityToggle";
@@ -65,7 +65,8 @@ export type Column<Row> = { key: string; header: string; align?: "start" | "end"
 const LONG_TABLE = 14, DENSITY_AT = 8;
 
 export function DataTable<Row>({ columns, rows, rowKey, caption, empty }: { columns: Column<Row>[]; rows: Row[]; rowKey: (row: Row) => string; caption: string; empty?: ReactNode }) {
-  if (rows.length === 0 && empty) return <>{empty}</>;
+  // Never a lone header line: a table with no rows says so.
+  if (rows.length === 0) return <>{empty ?? <p className="mx-note mx-table-none">Nothing to show in these dates.</p>}</>;
   // A role that may not see money gets the plain state in every money column, whatever the server sent (a null is not shown as Unknown or 0).
   const hideMoney = !moneyAllowed();
   const long = rows.length > LONG_TABLE;
@@ -81,7 +82,7 @@ export function DataTable<Row>({ columns, rows, rowKey, caption, empty }: { colu
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={rowKey(row)}>{columns.map((c) => <td key={c.key} data-align={c.align ?? "start"}>{hideMoney && isMoneyLabel(c.header) ? <RestrictedValue /> : c.render(row)}</td>)}</tr>
+              <tr key={rowKey(row)}>{columns.map((c) => <td key={c.key} data-align={c.align ?? "start"}>{hideMoney && isMoneyLabel(c.header) ? <RestrictedValue /> : figure(c.render(row))}</td>)}</tr>
             ))}
           </tbody>
         </table>

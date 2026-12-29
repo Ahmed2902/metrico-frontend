@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MonthPairCard, ReportPage } from "@/shared/design-system/kit";
 import { pendingLine } from "@/modules/money/money-basis.model";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
-import { Card, LoadingState } from "@/shared/design-system";
+import { Card, LoadingState, UnknownValue } from "@/shared/design-system";
 import { ReadError, useRead } from "@/modules/expenses/components/expense-kit";
 import { addMonths, monthName } from "@/modules/expenses/expenses.model";
 import { getPnlMonths, type MonthCell, type PnlLine, type PnlMonths } from "./profit-and-loss.api";
@@ -60,7 +60,7 @@ export function OverTime({ views, storeId, demo, current, openMonth }: { /** The
                             const month = d.months[m]!.month, text = cell(c, netSales?.cells[m]);
                             return <td key={month} data-align="end" data-below={c.amount !== null && c.amount < 0 ? "" : undefined}>{text ?? <button type="button" className="mx-link-button" aria-label={`${l.label} is Unknown. Open ${monthName(month)}`} onClick={() => openMonth(month)}>Unknown</button>}</td>;
                           })}
-                          <td data-align="end" data-col="total" data-below={l.total.amount !== null && l.total.amount < 0 ? "" : undefined}>{cell(l.total, netSales?.total) ?? "Unknown"}</td>
+                          <td data-align="end" data-col="total" data-below={l.total.amount !== null && l.total.amount < 0 ? "" : undefined}>{cell(l.total, netSales?.total) ?? <UnknownValue />}</td>
                         </tr>,
                       ];
                     })}

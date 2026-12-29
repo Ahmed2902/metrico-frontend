@@ -35,7 +35,7 @@ export function AdPerformanceChart({ storeId, scope, title, testid }: { storeId:
   if (error) return <EmptyState title={`Could not load ${title.toLowerCase()}`} description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
   if (!points) return <p className="mx-note" style={{ margin: 0 }}>Loading the chart…</p>;
   const s = dailySeries(points);
-  if (!s || s.dates.length < 2) return <p className="mx-note" style={{ margin: 0 }} data-testid={testid ? `${testid}-empty` : undefined}>Not enough days with data to draw a chart for this period.</p>;
+  if (!s || s.dates.length < 2) return <p className="mx-note" style={{ margin: 0 }} data-testid={testid ? `${testid}-empty` : undefined}>{s ? "Not enough days with data to draw a chart for this period." : "No ad figures in these dates."}</p>;
   const cur = s.currency;
   const total = (v: number[]) => v.reduce((a, b) => a + b, 0);
   const metrics = [
@@ -55,7 +55,7 @@ export function AdPerformanceChart({ storeId, scope, title, testid }: { storeId:
         metrics={metrics}
         height={220}
       />
-      {s.otherCurrencyDays > 0 ? <p className="mx-note" style={{ margin: 0 }}>{s.otherCurrencyDays} {s.otherCurrencyDays === 1 ? "day is" : "days are"} in another currency and left out. Nothing is converted.</p> : null}
+      {s.otherCurrencyDays > 0 ? <p className="mx-note" style={{ margin: 0 }}>{`This chart is in ${cur} only. Spend in another currency, on ${s.otherCurrencyDays} ${s.otherCurrencyDays === 1 ? "day" : "days"}, is not in it.`}</p> : null}
     </div>
   );
 }

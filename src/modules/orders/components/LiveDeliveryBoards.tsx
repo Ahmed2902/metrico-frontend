@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { Button, Card, EmptyState, LoadingState, UnknownValue } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { TabbedCard } from "@/shared/design-system/kit";
 import { getReturns, getRightNow, type ReturnAreas, type ReturnReasonKey, type ReturnSideKey, type ReturnsRead, type RightNow, type RightNowGroup, type RightNowGroupKey } from "../delivery-boards.api";
@@ -69,7 +69,7 @@ export function LiveRightNow({ storeId }: { storeId: string }) {
 
 const REASON: Record<ReturnReasonKey, string> = { NOT_ANSWERING: "Customer not answering", REJECTED_AT_DOOR: "Rejected at the door", WRONG_ADDRESS: "Wrong address", CHANGED_MIND: "Changed their mind", STORE_ISSUE: "A problem on the store side", COURIER_ISSUE: "A problem on the courier side", OTHER: "Another reason", UNKNOWN: "No reason given" };
 const SIDE: Record<ReturnSideKey, string> = { CUSTOMER: "Customer", STORE: "Store", COURIER: "Courier", UNKNOWN: "Not known" };
-const pct = (n: number | null) => (n === null ? "Unknown" : `${Number(n.toFixed(1))}%`);
+const pct = (n: number | null) => (n === null ? <UnknownValue /> : `${Number(n.toFixed(1))}%`);
 const change = (now: number | null, before: number | null) => (now === null || before === null ? "" : ` (${now - before >= 0 ? "▲" : "▼"} ${Math.abs(Number((now - before).toFixed(1)))} pts)`);
 
 /** One list of places by return rate, worst first, with how many had too few parcels to judge. */
@@ -122,8 +122,8 @@ export function LiveReturns({ storeId }: { storeId: string }) {
                 id: "cost", label: "Cost",
                 content: data.cost ? (
                   <dl className="mx-finding-meta" data-testid="returns-cost">
-                    <div><dt>Cost of returns</dt><dd data-testid="returns-cost-total">{data.cost.total === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(data.cost.total, data.currency)}</dd></div>
-                    <div><dt>Per return</dt><dd data-testid="returns-cost-per">{data.cost.perReturn === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(data.cost.perReturn, data.currency)}</dd></div>
+                    <div><dt>Cost of returns</dt><dd data-testid="returns-cost-total">{data.cost.total === null ? <UnknownValue /> : money(data.cost.total, data.currency)}</dd></div>
+                    <div><dt>Per return</dt><dd data-testid="returns-cost-per">{data.cost.perReturn === null ? <UnknownValue /> : money(data.cost.perReturn, data.currency)}</dd></div>
                     {data.cost.total === null ? <div><dt>Returns with both fees known</dt><dd>{count(data.cost.returnsWithBothFees)} of {count(data.cost.returns)}</dd></div> : null}
                   </dl>
                 ) : <EmptyState title="Not available for your role" />,

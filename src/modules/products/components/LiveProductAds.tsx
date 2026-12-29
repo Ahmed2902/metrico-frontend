@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, DataTable, EmptyState, KpiTile, ProductCell, StackedBar, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, EmptyState, KpiTile, ProductCell, StackedBar, type Column, LoadingState, UnknownValue, figure } from "@/shared/design-system";
 import { getUnifiedProductAds } from "@/modules/analytics/analytics.api";
 import type { UnifiedProductAdsItem, UnifiedProductAdsList } from "@/modules/analytics/unified-analytics.types";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -36,7 +36,7 @@ export function LiveProductAds({ storeId, currency }: { storeId: string; currenc
 
   const columns: Column<UnifiedProductAdsItem>[] = [
     { key: "p", header: "Product", render: (i) => { const m = describeMethods(i.mapping.mappedSpendByMethod?.current, cur); return <ProductCell productId={i.product.id} title={i.product.title} sub={m || (i.mapping.exactMappedAdCount ? undefined : "No ad is mapped to this product")} />; } },
-    { key: "s", header: "Mapped ad spend", align: "end", render: (i) => (i.current.advertising.spend === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(i.current.advertising.spend, cur)) },
+    { key: "s", header: "Mapped ad spend", align: "end", render: (i) => (i.current.advertising.spend === null ? <UnknownValue /> : money(i.current.advertising.spend, cur)) },
     { key: "a", header: "Mapped ads", align: "end", render: (i) => i.mapping.exactMappedAdCount },
     { key: "b", header: "Contribution before ads", align: "end", render: (i) => <Contribution value={i.current.commerce.contributionBeforeAds} kind="before" currency={cur} reason={i.current.commerce.unknownReasons?.contributionBeforeAds} lines={i.current.commerce.unknownRevenueLines} /> },
     { key: "c", header: "Contribution after ads", align: "end", render: (i) => <Contribution value={i.current.intelligence.contributionAfterAds} kind="after" currency={cur} reason={i.current.intelligence.unknownReasons?.contributionAfterAds} lines={i.current.commerce.unknownRevenueLines} /> },
@@ -59,7 +59,7 @@ export function LiveProductAds({ storeId, currency }: { storeId: string; currenc
           ) : null}
           {rec.problem ? <p className="mx-note" role="status" data-testid="reconciliation-problem" style={{ margin: 0 }}>{rec.problem}</p> : null}
           <ul className="mx-plain" data-testid="unmapped-reasons" aria-label="Why spend is unmapped">
-            {rec.unmapped.reasons.map((r) => (
+            {!rec.split ? null : rec.unmapped.reasons.map((r) => (
               <li key={r.key} data-reason={r.key}><strong>{r.label}:</strong> <span data-testid={`unmapped-${r.key}`}>{r.text}</span> <span className="mx-note">{r.help}</span></li>
             ))}
           </ul>
@@ -69,7 +69,7 @@ export function LiveProductAds({ storeId, currency }: { storeId: string; currenc
       <Card title="Products" padded={false}>
         <DataTable caption="Paid spend and contribution by product" rows={data.items} rowKey={(i) => i.product.id} columns={columns} empty={<EmptyState title="No products with ad spend" description="Products appear here once an ad is mapped to them." />} />
       </Card>
-      <p className="mx-note" data-testid="cost-basis-note" style={{ margin: 0 }}>Contribution before ads uses the same per-line figures as the Money statement: cost overrides, custom cost items and cost reversals are included. It shows a value only when every unit sold has a cost, and for a short while after a cost change or a new order it can read Unknown until the figures are rebuilt.</p>
+      <p className="mx-note" data-testid="cost-basis-note" style={{ margin: 0 }}>Contribution before ads uses the same per-line figures as the Money statement: cost overrides, custom cost items and cost reversals are included. It shows a value only when every unit sold has a cost, and for a short while after a cost change or a new order it can show a dash until the figures are rebuilt.</p>
       {data.summary.limitations.length ? <ul className="mx-plain" aria-label="Limits of this data">{data.summary.limitations.map((l) => <li key={l} className="mx-note">{l}</li>)}</ul> : null}
     </div>
   );
@@ -77,5 +77,5 @@ export function LiveProductAds({ storeId, currency }: { storeId: string; currenc
 
 function Contribution({ value, kind, currency, reason, lines }: { value: number | null; kind: "before" | "after"; currency: string; reason?: string; lines?: number }) {
   const d = describeContribution(value, currency, kind, reason, lines), tag = contributionTag(kind, reason);
-  return d.known ? <span>{d.text}</span> : <span title={d.hint ?? undefined}><span className="mx-unknown" data-value-state="unknown">{d.text}</span>{tag ? <> <Badge tone="neutral">{tag}</Badge></> : null}</span>;
+  return d.known ? <span>{d.text}</span> : <span title={d.hint ?? undefined}><span className="mx-unknown" data-value-state="unknown">{figure(d.text)}</span>{tag ? <> <Badge tone="neutral">{tag}</Badge></> : null}</span>;
 }

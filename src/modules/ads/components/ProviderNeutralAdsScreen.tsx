@@ -1,5 +1,6 @@
 "use client";
 
+import { UnknownValue } from "@/shared/design-system";
 import Link from "next/link";
 import { getUnifiedAdvertisingOverview, getUnifiedDecisions, getUnifiedPaidEntities, unifiedListKey, unifiedRangeKey } from "@/modules/analytics/analytics.api";
 import { formatRatio } from "@/modules/analytics/analytics.formatters";
@@ -66,7 +67,7 @@ export function ProviderNeutralAdsScreen() {
       <PaidMediaTrend storeId={storeId!} provider={scope.provider} accountId={request.accountId} currency={request.currency} currencies={[...new Set(data.providerEvidence.map(row => row.currency).filter((code): code is string => Boolean(code)))]} range={scope.period.range} />
       <details className={s.advanced}><summary>Channel breakdown and data details</summary><div>
         <p className={s.note}>Currencies stay separate. Missing observations stay unavailable.</p>
-        <div className={s.tableWrap}><table className={s.table}><thead><tr><th>Channel</th><th>Currency</th><th>Spend</th><th>Conversions</th><th>Reported ROAS</th></tr></thead><tbody>{data.providerEvidence.map((row, index) => <tr key={`${row.provider}:${row.currency}:${index}`}><td>{channelName(row.provider)}</td><td>{row.currency ?? "Unknown"}</td><td>{row.currency && row.current.spend !== null ? formatMoney(row.current.spend, row.currency) : "Unavailable"}</td><td>{row.current.providerConversions === null ? "Unavailable" : formatNumber(row.current.providerConversions)}</td><td>{formatRatio(row.current.providerRoas)}</td></tr>)}</tbody></table></div>
+        <div className={s.tableWrap}><table className={s.table}><thead><tr><th>Channel</th><th>Currency</th><th>Spend</th><th>Conversions</th><th>Reported ROAS</th></tr></thead><tbody>{data.providerEvidence.map((row, index) => <tr key={`${row.provider}:${row.currency}:${index}`}><td>{channelName(row.provider)}</td><td>{row.currency ?? <UnknownValue />}</td><td>{row.currency && row.current.spend !== null ? formatMoney(row.current.spend, row.currency) : "Unavailable"}</td><td>{row.current.providerConversions === null ? "Unavailable" : formatNumber(row.current.providerConversions)}</td><td>{formatRatio(row.current.providerRoas)}</td></tr>)}</tbody></table></div>
         {data.dataQuality.items.filter(item => item.status !== "HEALTHY").map((item, index) => <p key={`${item.code}:${index}`} className={s.note}>{item.message}</p>)}
         <Link href={scope.href("/app/settings/data-quality")}>View data availability →</Link>
       </div></details>

@@ -1,4 +1,5 @@
 "use client";
+import { UnknownValue } from "@/shared/design-system";
 import { useState } from "react";
 import { useSession } from "@/modules/session/SessionProvider";
 import { getBillingState } from "@/modules/billing/billing.api";
@@ -765,7 +766,7 @@ export function AcquisitionPanel() {
                   </td>
                   <td>
                     {item.provider?.toLowerCase() ??
-                      (item.channel === "DIRECT" ? "Direct" : "Unknown")}
+                      (item.channel === "DIRECT" ? "Direct" : <UnknownValue />)}
                   </td>
                   <td>{item.touches}</td>
                   <td>

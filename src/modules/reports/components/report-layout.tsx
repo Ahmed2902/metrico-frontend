@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Badge } from "@/shared/design-system";
+import { Badge, figure } from "@/shared/design-system";
 import { SOURCE_STATE, sourceLabel } from "../report-snapshots.model";
 import type { Source } from "../report-snapshots.api";
 import "./report-layout.css";
@@ -16,7 +16,7 @@ export function KvTable({ rows, caption }: { rows: { label: string; value: React
   if (rows.length === 0) return null;
   return (
     <dl className="mx-rep-kv" aria-label={caption}>
-      {rows.map((r) => <div key={r.label}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}
+      {rows.map((r) => <div key={r.label}><dt>{r.label}</dt><dd>{figure(r.value)}</dd></div>)}
     </dl>
   );
 }

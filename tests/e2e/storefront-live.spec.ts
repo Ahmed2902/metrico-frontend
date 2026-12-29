@@ -112,7 +112,7 @@ test("the attribution tab keeps first-party and platform-reported apart and neve
   await expect(metaCard).toContainText("At least 4");
   await expect(metaCard.locator("div", { has: page.getByText("CPC", { exact: true }) }).first()).toContainText("Unknown");
   const google = page.getByTestId("platform-GOOGLE_ADS");
-  await expect(google).toContainText("Unknown");
+  await expect(google).toContainText("Connect it to see what it reports.");
   await expect(page.getByTestId("platform-reported")).toContainText("Google Ads");
   await expect(page.getByTestId("platform-reported")).toContainText("Not connected");
 });

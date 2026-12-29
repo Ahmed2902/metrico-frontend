@@ -1,3 +1,4 @@
+import { figure } from "./ValueStates";
 import { useId, type ReactNode } from "react";
 import { ProductImage, type ProductImageSize } from "./ProductArt";
 
@@ -82,8 +83,8 @@ export function Donut({ segments, centerValue, centerLabel, size = 164, thicknes
           <li key={s.label}>
             <span className="mx-swatch" style={{ background: s.color }} aria-hidden="true" />
             <span className="mx-donut-name">{s.label}</span>
-            <span className="mx-donut-val">{s.display ?? s.value}</span>
-            <span className="mx-donut-share">{total > 0 ? `${Math.round((s.value / total) * 100)}%` : "0%"}</span>
+            <span className="mx-donut-val">{figure(s.display ?? s.value)}</span>
+            <span className="mx-donut-share">{total > 0 && s.display !== "Unknown" ? `${Math.round((s.value / total) * 100)}%` : ""}</span>
           </li>
         ))}
       </ul>
@@ -120,7 +121,7 @@ export function BarList({ items, max, ariaLabel }: { items: BarItem[]; max?: num
         <li key={i.key}>
           {i.leading ? <span className="mx-barlist-lead">{i.leading}</span> : null}
           <span className="mx-barlist-body">
-            <span className="mx-barlist-row"><span className="mx-barlist-label">{i.label}</span><span className="mx-barlist-value">{i.display}</span></span>
+            <span className="mx-barlist-row"><span className="mx-barlist-label">{i.label}</span><span className="mx-barlist-value">{figure(i.display)}</span></span>
             <span className="mx-barlist-track" aria-hidden="true"><span style={{ inlineSize: i.value > 0 ? `${Math.max(2, Math.min(100, (i.value / top) * 100))}%` : "0%", background: i.color ?? "var(--mx-chart-1)" }} /></span>
             {i.sub ? <span className="mx-barlist-sub">{i.sub}</span> : null}
           </span>

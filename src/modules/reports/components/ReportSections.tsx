@@ -2,7 +2,7 @@
 
 import { moneyAllowed } from "@/shared/lib/money-access";
 import { MoneyGate } from "@/shared/components/MoneyGate";
-import { Badge, BarList, DataTable, KpiTile } from "@/shared/design-system";
+import { Badge, BarList, DataTable, KpiTile, UnknownValue } from "@/shared/design-system";
 import type { BusinessPerformance } from "@/modules/business-performance/business-performance.api";
 import { dataQualityNotes, readExpected, stateRows, unknownCaveat } from "@/modules/business-performance/business-performance.model";
 import type { CourierOutcomes, DeliveryOverview, GroupOutcome } from "@/modules/orders/delivery.api";
@@ -19,7 +19,7 @@ import "@/modules/profit-and-loss/profit-and-loss.css";
 import { KvTable, ScoreBar, Tile, Tiles } from "./report-layout";
 import { SEVERITY_TEXT, sectionLabel, sectionStatus } from "../report-snapshots.model";
 
-const unknown = (why?: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
+const unknown = (why?: string | null) => <UnknownValue title={why ?? undefined} />;
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div><dt>{label}</dt><dd>{children}</dd></div>;
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const n0 = (v: unknown) => { const x = num(v); return x === null ? unknown() : count(x); };
@@ -161,7 +161,7 @@ function Quality({ data }: { data: DataQuality }) {
             : <ScoreBar key={a.area} label={AREA_LABEL[a.area] ?? a.area} score={a.score} />)}
         </div>
       ) : null}
-      {Array.isArray(data.items) && data.items.length ? <ul className="mx-plain" aria-label="Items">{data.items.map((i) => <li key={i.id}><Badge tone={SEVERITY[i.severity]?.tone ?? "neutral"}>{SEVERITY[i.severity]?.label ?? i.severity}</Badge> <strong>{i.title}</strong> <span className="mx-note">{i.message}{countText(i) ? ` · ${countText(i)}` : ""} · money affected {i.moneyAffected ? moneyText(i.moneyAffected) : "Unknown"}</span></li>)}</ul> : <p className="mx-note" style={{ margin: 0 }}>Nothing was flagged.</p>}
+      {Array.isArray(data.items) && data.items.length ? <ul className="mx-plain" aria-label="Items">{data.items.map((i) => <li key={i.id}><Badge tone={SEVERITY[i.severity]?.tone ?? "neutral"}>{SEVERITY[i.severity]?.label ?? i.severity}</Badge> <strong>{i.title}</strong> <span className="mx-note">{i.message}{countText(i) ? ` · ${countText(i)}` : ""} · money affected {i.moneyAffected ? moneyText(i.moneyAffected) : <UnknownValue />}</span></li>)}</ul> : <p className="mx-note" style={{ margin: 0 }}>Nothing was flagged.</p>}
     </div>
   );
 }

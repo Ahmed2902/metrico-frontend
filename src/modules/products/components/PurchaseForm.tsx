@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { useStoreFlag } from "@/shared/hooks/useStoreFlag";
 import { VAT_FLAG } from "@/modules/shell/route-map";
-import { Button } from "@/shared/design-system";
+import { Button, UnknownValue } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { createPurchase, editPurchase, type PlanSupplier, type Purchase, type Supplier } from "../buying-plan.api";
@@ -114,7 +114,7 @@ export function Saved({ purchase: p, older = false, what = "Purchase", onClose }
     <Focused role="status" data-testid="purchase-saved">
       <p style={{ margin: 0 }}><strong>{older ? "The first try was already saved. What you changed after it is not in this purchase." : `${what} saved.`}</strong></p>
       {older ? <p style={{ margin: 0 }}>Press Done, then Edit on this purchase in the list, and make the change there.</p> : null}
-      <p style={{ margin: 0 }}>Total: {p.total === null ? <><span className="mx-unknown" data-value-state="unknown">Unknown</span>. <span className="mx-note">{totalReason(p)}</span></> : <strong>{money(p.total, p.currency)}</strong>}</p>
+      <p style={{ margin: 0 }}>Total: {p.total === null ? <><UnknownValue />. <span className="mx-note">{totalReason(p)}</span></> : <strong>{money(p.total, p.currency)}</strong>}</p>
       {p.payments.length ? (
         <ul className="mx-plain">{p.payments.map((x) => <li key={x.id}><strong>{PAYMENT_LABEL[x.label]}: {money(x.amount, p.currency)}</strong> <span className="mx-note">{x.paidDate ? `Paid on ${day(x.paidDate)}` : x.dueDate ? `Due ${day(x.dueDate)}` : noDueDateReason(p)}</span></li>)}</ul>
       ) : <p className="mx-note">{what === "Payments" ? "There is nothing to pay for this purchase." : "This purchase has no payments. Open it with Edit to add them."}</p>}

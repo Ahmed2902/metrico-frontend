@@ -6,6 +6,7 @@ import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAdManager, rowFromManagerItem, type ManagerResponse } from "../ad-manager.api";
 import { AdManagerView, PAGE, type ManagerCounts, type ManagerState } from "./AdManager";
 import { LiveRowMore } from "./LiveRowMore";
+import type { CampaignCounts } from "../no-campaigns";
 import { useCampaignVerdicts } from "../useCampaignVerdicts";
 import { inCurrency, rowCurrency, type AdRow } from "../ad-manager.model";
 
@@ -17,7 +18,7 @@ const dash = <span className="mx-unknown" data-value-state="unknown" aria-label=
 /** Two of the server's notes name the empty value the way code does; a merchant sees an empty cell. */
 const plainNote = (x: string) => x.replace("other platforms show null", "other platforms do not report them").replace("is null in the spend series, not 0", "is left empty in the daily spend, not 0");
 
-export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; currency: string; onOpen?: (row: AdRow) => void }) {
+export function LiveAdManager({ storeId, currency, onOpen, onCampaigns }: { storeId: string; currency: string; onOpen?: (row: AdRow) => void; /** How many campaigns each platform has in all, for the rest of the page. */ onCampaigns?: (counts: CampaignCounts) => void }) {
   const { filters } = useSharedFilters();
   const verdicts = useCampaignVerdicts(storeId);
   const [state, setState] = useState<ManagerState>({ level: "campaigns", set: "economics", query: "", platform: "all", status: "all", spending: "all", profit: false, page: 0 });
@@ -42,10 +43,10 @@ export function LiveAdManager({ storeId, currency, onOpen }: { storeId: string; 
   // The count on each level button: the other level is asked for one row, only to read its total. A level the plan does not include stays without a count.
   useEffect(() => {
     let off = false;
-    const ask = (level: "campaign" | "ad") => getAdManager(storeId, { from: filters.from, to: filters.to, level, page: 1, limit: 1 }).then((d) => d.total).catch(() => null);
+    const ask = (level: "campaign" | "ad") => getAdManager(storeId, { from: filters.from, to: filters.to, level, page: 1, limit: 1 }).then((d) => { if (!off && level === "campaign") onCampaigns?.(d.total === 0 ? {} : d.counts?.byProvider ?? null); return d.total; }).catch(() => null);
     Promise.all([ask("campaign"), ask("ad")]).then(([campaigns, ads]) => { if (!off) setOther({ campaigns, ads }); });
     return () => { off = true; };
-  }, [storeId, filters.from, filters.to]);
+  }, [storeId, filters.from, filters.to, onCampaigns]);
   const cur = rowCurrency(data?.items[0] ?? null, currency); // the server sends totals only when every filtered row is in one currency
   const money = guardMoney((v: number) => inCurrency(v, cur));
   const money2 = guardMoney((v: number) => inCurrency(v, cur, 2));

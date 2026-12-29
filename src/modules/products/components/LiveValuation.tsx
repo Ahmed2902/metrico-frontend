@@ -3,14 +3,14 @@
 import { VariantCell } from "./VariantCell";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, Drawer, EmptyState, KpiTile, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
 import { getValuation, type GroupBy, type GroupRow, type Valuation, type ValuationSort, type VariantRow } from "../valuation.api";
 import { GROUP_LABEL, SET_COST_HREF, SLOW_LABEL, costBreakdown, coverageText, money, percent, slowRule, units, valueText } from "../valuation.model";
 import { variantName } from "../inventory.model";
 
 const PAGE_SIZE = 25;
 const SORTS: { value: ValuationSort; label: string }[] = [{ value: "value_desc", label: "Highest value first" }, { value: "units_desc", label: "Most units first" }, { value: "title", label: "Name" }];
-const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
+const unknown = (why: string | null) => <UnknownValue title={why ?? undefined} />;
 type AnyRow = VariantRow | GroupRow;
 const isVariant = (r: AnyRow): r is VariantRow => "variantId" in r;
 const rowKey = (r: AnyRow) => (isVariant(r) ? r.variantId : (r.productId ?? r.collectionId ?? r.title));
@@ -88,7 +88,7 @@ function Body({ data, page, setPage, onOpen, hasFilter }: { data: Valuation; pag
         <KpiTile label="Oversold variants" state={{ kind: "number", value: t.oversoldVariants }} hint="Hold no units, so they are not valued" />
       </section>
       {note ? (
-        <p className="mx-note" style={{ margin: "0 var(--mx-space-3)" }} role="status" data-testid="valuation-coverage"><Badge tone="warning">{t.value.state === "UNKNOWN" ? "Unknown" : "Partial"}</Badge> {note} <Link className="mx-card-link" href={SET_COST_HREF}>Set the missing costs</Link></p>
+        <p className="mx-note" style={{ margin: "0 var(--mx-space-3)" }} role="status" data-testid="valuation-coverage"><Badge tone="warning">{t.value.state === "UNKNOWN" ? "Not known yet" : "Partial"}</Badge> {note} <Link className="mx-card-link" href={SET_COST_HREF}>Set the missing costs</Link></p>
       ) : null}
       {t.coverage.variantsStockUnknown > 0 ? <p className="mx-note" style={{ margin: "0 var(--mx-space-3)" }} data-testid="valuation-stock-unknown">{units(t.coverage.variantsStockUnknown)} variants have no stock count (not tracked, or only at locations that do not count). They are not valued.</p> : null}
 

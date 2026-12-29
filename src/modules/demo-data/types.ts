@@ -109,8 +109,8 @@ export type AdsBoard = Record<AdsPlatformKey, AdsBoardView>;
 export type AdsData = {
   /** The new Ads layout's numbers. Absent on an older server. */
   board?: AdsBoard;
-  totals: { spend: number; reportedRevenue: number; purchases: number; roas: Num };
-  byChannel: { channel: Channel; spend: number; reportedRevenue: number; purchases: number; /** Real data: the platform's own ROAS, or null when it reports none. */ roas?: number | null }[];
+  totals: { spend: number; /** False when no part of it is known: it is never drawn as 0. */ known?: boolean; reportedRevenue: number; purchases: number; roas: Num };
+  byChannel: { channel: Channel; spend: number; known?: boolean; reportedRevenue: number; purchases: number; /** Real data: the platform's own ROAS, or null when it reports none. */ roas?: number | null }[];
   campaigns: CampaignRow[];
   creatives: CreativeRow[];
   topCreativesOfTheWeek: CreativeRow[];

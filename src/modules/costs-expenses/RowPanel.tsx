@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/shared/design-system";
+import { Badge, figure } from "@/shared/design-system";
 import { exactAmount } from "@/modules/business/cash-forecast.model";
 import { date as dayText, monthName } from "@/modules/expenses/expenses.model";
 import type { Ctx } from "@/modules/expenses/components/expense-kit";
@@ -20,8 +20,8 @@ export function RowPanel({ row, month, ctx, message, timeZone, onGone, onChanged
         <p><Badge tone="neutral">{kindLabel(row.kind)}</Badge> <span className="mx-note">{repeatLabel(row)}</span> {state ? <Badge tone={state.tone}>{state.text}</Badge> : null}</p>
         {row.details && row.source !== "EXPENSE" && row.source !== "SALARY" ? <p data-testid="cost-details">{row.details}</p> : null}
         <dl className="mx-tiles">
-          <div><dt>{row.source === "STOCK_ORDER" ? "The whole order" : `In ${monthName(month, ctx.today)}`}</dt><dd>{amountText({ amount: row.amount, knownAmount: row.knownAmount }, money)}</dd>{vat ? <dd className="mx-note">{vat}</dd> : null}</div>
-          <div><dt>In this month&apos;s profit</dt><dd data-testid="cost-in-profit">{amountText(row.inProfit, money)}</dd></div>
+          <div><dt>{row.source === "STOCK_ORDER" ? "The whole order" : `In ${monthName(month, ctx.today)}`}</dt><dd>{figure(amountText({ amount: row.amount, knownAmount: row.knownAmount }, money))}</dd>{vat ? <dd className="mx-note">{vat}</dd> : null}</div>
+          <div><dt>In this month&apos;s profit</dt><dd data-testid="cost-in-profit">{figure(amountText(row.inProfit, money))}</dd></div>
         </dl>
         <p className="mx-note" data-testid="cost-profit-note">{profitNote(row)}</p>
       </div>

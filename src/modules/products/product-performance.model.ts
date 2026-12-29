@@ -95,12 +95,12 @@ export const revenueHint = (t: Totals): string | null => (t.revenue.kind === "kn
 /** What the cost total leaves out, when it does. */
 export const cogsHint = (t: Totals, products: number): string | undefined => (t.otherCurrencies ? MORE_CURRENCIES : t.unknownCogs > 0 ? `${t.unknownCogs} of ${products} products have units with no cost` : undefined);
 /** What the contribution total waits for. */
-export const contributionHint = (t: Totals): string => (t.contribution.kind === "known" ? "Ad spend is on the Ad spend tab" : t.otherCurrencies ? MORE_CURRENCIES : t.revenue.kind !== "known" ? reasonText("UNREADABLE_LINES", t.unknownRevenueLines)! : "Unknown until every product has a cost");
+export const contributionHint = (t: Totals): string => (t.contribution.kind === "known" ? "Ad spend is on the Ad spend tab" : t.otherCurrencies ? MORE_CURRENCIES : t.revenue.kind !== "known" ? reasonText("UNREADABLE_LINES", t.unknownRevenueLines)! : "Needs a cost for every product");
 
 /** Plain sentences about what the numbers do not cover. */
 export function qualityNotes(p: ProductPerformance, totals: Totals): string[] {
   const notes: string[] = [];
-  if (totals.unknownCogs > 0) notes.push(`${totals.unknownCogs} ${totals.unknownCogs === 1 ? "product has" : "products have"} units with no cost, so ${totals.unknownCogs === 1 ? "its" : "their"} contribution is Unknown. Add the cost and it fills in.`);
+  if (totals.unknownCogs > 0) notes.push(`${totals.unknownCogs} ${totals.unknownCogs === 1 ? "product has" : "products have"} units with no cost, so ${totals.unknownCogs === 1 ? "its" : "their"} contribution is not known yet. Add the cost and it fills in.`);
   if (totals.unknownRevenue > 0) notes.push(`${totals.unknownRevenue} ${totals.unknownRevenue === 1 ? "product has" : "products have"} order lines without an amount, so revenue reads "At least".`);
   if (totals.mixed > 0) notes.push(`${totals.mixed} ${totals.mixed === 1 ? "product has" : "products have"} orders in more than one currency. ${totals.mixed === 1 ? "It is" : "They are"} not added in or converted.`);
   if (totals.otherCurrencies) notes.push("Products are priced in more than one currency, so totals are not shown. Each product keeps its own currency.");

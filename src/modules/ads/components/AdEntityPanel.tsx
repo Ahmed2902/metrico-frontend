@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, ChannelChip, KpiTile } from "@/shared/design-system";
+import { Badge, ChannelChip, KpiTile, figure } from "@/shared/design-system";
 import type { AdsEntityItem } from "../ads-read.api";
 import { breakEvenView, metadataRows, metricRows } from "../ads-detail.model";
 import { BreakEvenCard } from "./BreakEvenCard";
@@ -45,7 +45,7 @@ export function AdEntityPanel({ storeId, item, currency, chart, figures = true }
       {facts.length ? (
         <section aria-label="From the platform" data-testid="ad-entity-facts">
           <h3 className="mx-section-title">From the platform</h3>
-          <dl className="mx-kv-grid">{facts.map((f) => <div key={f.key}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
+          <dl className="mx-kv-grid">{facts.map((f) => <div key={f.key}><dt>{f.label}</dt><dd>{figure(f.value)}</dd></div>)}</dl>
         </section>
       ) : null}
       {item.intelligence.signals.length || item.intelligence.limitations.length ? (

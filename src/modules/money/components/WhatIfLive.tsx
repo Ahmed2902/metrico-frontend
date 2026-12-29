@@ -58,7 +58,7 @@ export function WhatIfLive({ storeId }: { storeId: string }) {
                   <label key={f.key} className="mx-filter-field" data-input={f.key}>
                     <span>{f.label}</span>
                     <input inputMode="decimal" aria-label={f.label} placeholder={today === null ? "Type a figure" : `Today ${today}`} value={typed[f.key] ?? ""} onChange={(e) => setTyped({ ...typed, [f.key]: e.target.value })} />
-                    {i && i.today === null ? <span className="mx-note" data-testid={`unknown-${f.key}`}>Unknown today: type it to include it.</span> : null}
+                    {i && i.today === null ? <span className="mx-note" data-testid={`unknown-${f.key}`}>Not known today. Type it to include it.</span> : null}
                     {i?.state === "ASSUMED" && i.changed ? <span className="mx-note" data-testid={`assumed-${f.key}`}>Your assumption{!data.courierConnected && f.key === "deliveryRate" ? ": no courier is connected" : ""}.</span> : null}
                   </label>
                 );
@@ -72,7 +72,7 @@ export function WhatIfLive({ storeId }: { storeId: string }) {
               </tbody>
             </table></div>
             {data.scenario.neverBreaksEven ? <p role="status" data-testid="never-breaks-even" style={{ margin: 0 }}>At these figures an order does not cover its costs, so no ROAS breaks even.</p> : null}
-            {data.scenario.unknownInputs.length ? <p className="mx-note" style={{ margin: 0 }} data-testid="unknown-inputs">Left out because they are Unknown: {data.scenario.unknownInputs.join(", ")}. Type them to include them.</p> : null}
+            {data.scenario.unknownInputs.length ? <p className="mx-note" style={{ margin: 0 }} data-testid="unknown-inputs">Left out because they are not known yet: {data.scenario.unknownInputs.join(", ")}. Type them to include them.</p> : null}
             {data.currentRoas !== null ? <p className="mx-note" style={{ margin: 0 }}>Your ROAS today: {x2(data.currentRoas)}.</p> : null}
             <div className="mx-row" style={{ gap: 8, flexWrap: "wrap" }}>
               <Button variant="secondary" disabled={Object.keys(numbers).length === 0 || saved.length >= MAX_SAVED} onClick={() => setSaved([...saved, { id: Date.now(), label: `Scenario ${saved.length + 1}`, typed: { ...typed }, result: data.scenario }])}>Save this scenario</Button>

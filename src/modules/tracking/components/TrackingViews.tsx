@@ -23,8 +23,9 @@ export function PlatformCard({ p }: { p: PlatformCardModel }) {
         <div className="mx-finding-head"><h3>{p.label}</h3><Badge tone={p.badge.tone}>{p.badge.text}</Badge></div>
         {ring !== null ? <ScoreRing value={Math.round(ring * 100)} label="accepted" tone={ring >= 0.97 ? "success" : "warning"} size={76} /> : null}
       </div>
-      {p.note ? <p className="mx-note">{p.note}</p> : null}
-      <dl className="mx-finding-meta">
+      {p.note && p.setUp ? <p className="mx-note">{p.note}</p> : null}
+      {/* Nothing is sent, so there is nothing to count: the badge and the link say it all. */}
+      {!p.setUp ? null : <><dl className="mx-finding-meta">
         <div><dt>Sent</dt><dd>{orUnknown(p.sent)}</dd></div>
         <div><dt>Accepted</dt><dd>{orUnknown(p.accepted)}</dd></div>
         <div><dt>Failed</dt><dd>{orUnknown(p.failed)}</dd></div>
@@ -33,7 +34,7 @@ export function PlatformCard({ p }: { p: PlatformCardModel }) {
         <div><dt>Shopify orders</dt><dd>{orUnknown(p.shopifyOrders)}</dd></div>
         <div><dt>Orders without an event</dt><dd>{p.gapRate === null ? <Value state={{ kind: "unknown" }} /> : pct(p.gapRate)}</dd></div>
         <div><dt>{p.matchLabel}</dt><dd>{p.match.kind === "number" ? p.match.text : <Value state={{ kind: "unknown" }} />}</dd></div>
-      </dl>
+      </dl></>}
       <p className="mx-note" data-testid={`failure-${p.platform}`}>{!p.setUp ? "Nothing is sent to this platform yet." : p.lastFailure ? `${p.failureLabel}: ${p.lastFailure}` : "No failures in this period"}</p>
       {p.action ? <Link className="mx-card-link" href={p.action.href}>{p.action.label}</Link> : null}
     </section>
@@ -75,7 +76,7 @@ export function FunnelVisual({ m }: { m: FunnelVisualModel }) {
       <Card title="Where shoppers drop off">
         <BarList
           ariaLabel="Storefront funnel from sessions to purchases"
-          items={m.steps.map((s, i) => ({ key: s.label, label: s.label, value: s.value, display: n0(s.value), sub: i === 0 ? undefined : `${pct(s.value / top)} of sessions`, color: i === m.steps.length - 1 ? "var(--mx-chart-3)" : "var(--mx-chart-1)" }))}
+          items={m.steps.map((s, i) => ({ key: s.label, label: s.label, value: s.value, display: n0(s.value), sub: i === 0 || m.totalSessions === 0 ? undefined : `${pct(s.value / top)} of sessions`, color: i === m.steps.length - 1 ? "var(--mx-chart-3)" : "var(--mx-chart-1)" }))}
         />
       </Card>
       <Card title="Sessions by device">
@@ -120,7 +121,7 @@ export function AttributionView({ m }: { m: AttributionModel }) {
           )}
         </Card>
         <Card title="Your orders vs the platforms">
-          {known.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>Unknown: no platform has reported purchases for this period, so there is nothing to compare yet.</p> : (
+          {known.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No platform has reported purchases for this period, so there is nothing to compare yet.</p> : (
             <BarList
               ariaLabel="First-party orders compared with platform-reported conversions"
               items={known.flatMap((r) => [

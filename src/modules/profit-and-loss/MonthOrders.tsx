@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ReportPage } from "@/shared/design-system/kit";
-import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, LoadingState, UnknownValue } from "@/shared/design-system";
 import { ReadError, useRead } from "@/modules/expenses/components/expense-kit";
 import { MonthPicker } from "@/modules/expenses/components/MonthPicker";
 import { monthName } from "@/modules/expenses/expenses.model";
@@ -38,7 +38,7 @@ export function MonthOrders({ views, storeId, demo, month, first, current, canEx
 
   const keys = d ? ORDER_AMOUNTS.filter((k) => (d.totals ? k in d.totals : d.orders.some((o) => k in o.amounts))) : [];
   const decimals = d ? decimalsOf([...keys.map((k) => d.totals?.[k] ?? null), ...d.orders.flatMap((o) => keys.map((k) => o.amounts[k] ?? null))]) : 0;
-  const text = (n: number | null | undefined) => (n === null || n === undefined ? "Unknown" : amount(n, decimals));
+  const text = (n: number | null | undefined) => (n === null || n === undefined ? <UnknownValue /> : amount(n, decimals));
   const counts = d?.counts, countOf = (s: OrderShow) => (counts ? (s === "all" ? counts.counted + (counts.notDelivered ?? 0) : counts[s]) : null);
   return (
     <ReportPage testId="pnl-orders" busy={read.loading}

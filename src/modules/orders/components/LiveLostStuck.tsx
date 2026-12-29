@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, Card, DataTable, EmptyState, LoadingState } from "@/shared/design-system";
+import { Button, Card, DataTable, EmptyState, LoadingState, UnknownValue } from "@/shared/design-system";
 import { ExportButtons } from "@/modules/exports/ExportButtons";
 import { exportLostStuck } from "@/modules/exports/exports.api";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -60,8 +60,8 @@ export function LiveLostStuck({ storeId, timeZone, onOpenOrder }: { storeId: str
                   { key: "t", header: "Tracking", render: (i) => i.trackingNumber ?? "—" },
                   { key: "d", header: "Days stuck", align: "end", render: (i) => (i.daysStuck === null ? "—" : count(i.daysStuck)) },
                   { key: "c", header: "Cash to collect", align: "end", render: (i) => (i.codAmount === null || !i.currency ? "—" : money(i.codAmount, i.currency)) },
-                  { key: "p", header: "Product cost", align: "end", render: (i) => (i.productCost === null || !i.currency ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(i.productCost, i.currency)) },
-                  { key: "a", header: "At stake", align: "end", render: (i) => (i.amountAtStake === null || !i.currency ? <span className="mx-unknown" data-value-state="unknown" data-testid="at-stake-unknown">Unknown</span> : money(i.amountAtStake, i.currency)) },
+                  { key: "p", header: "Product cost", align: "end", render: (i) => (i.productCost === null || !i.currency ? <UnknownValue /> : money(i.productCost, i.currency)) },
+                  { key: "a", header: "At stake", align: "end", render: (i) => (i.amountAtStake === null || !i.currency ? <UnknownValue data-testid="at-stake-unknown" /> : money(i.amountAtStake, i.currency)) },
                   { key: "l", header: "Last event", render: (i) => (i.lastEvent ? `${i.lastEvent.label} · ${formatStoreDate(i.lastEvent.occurredAt, timeZone, { month: "short", day: "numeric" })}` : "—") },
                 ]}
               />

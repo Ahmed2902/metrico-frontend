@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, Card, EmptyState, ScoreRing, LoadingState } from "@/shared/design-system";
+import { Button, Card, EmptyState, ScoreRing, LoadingState, UnknownValue } from "@/shared/design-system";
 import "./home-polish.css";
 import { guardMoney } from "@/shared/lib/money-access";
 import { dayText } from "@/modules/business-performance/ad-freshness.model";
@@ -35,8 +35,8 @@ export function MonthPaceCard({ storeId }: { storeId: string }) {
     return (
       <li key={key} data-pace={key} className="mx-pace-tile">
         <span className="mx-pace-label">{label}</span>
-        <strong className="mx-pace-value">{f.projected === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <>{money(f.projected)} <span className="mx-note">projected</span></>}</strong>
-        <span className="mx-note">{f.actual === null ? "so far Unknown" : `${money(f.actual)} so far`}</span>
+        <strong className="mx-pace-value">{f.projected === null ? <UnknownValue /> : <>{money(f.projected)} <span className="mx-note">projected</span></>}</strong>
+        {f.actual === null ? null : <span className="mx-note">{`${money(f.actual)} so far`}</span>}
         {along !== null ? <span className="mx-pace-track" aria-hidden="true"><span style={{ inlineSize: `${along}%` }} /></span> : null}
       </li>
     );
@@ -51,7 +51,7 @@ export function MonthPaceCard({ storeId }: { storeId: string }) {
             <div className="mx-stack">
               <p className="mx-note" style={{ margin: 0 }}>Day {data.daysElapsed} of {data.daysInMonth}{data.weekdayAdjusted ? ", adjusted for the days of the week" : ""}. This is a projection, not a result.</p>
               <ul className="mx-plain mx-pace-grid" aria-label="Projected figures for the month">
-                {row("Sales", data.sales, "sales")}{row("Ad spend", data.adSpend, "adSpend")}{data.adVat && data.adVat.actual !== 0 ? <li data-pace="adVat" className="mx-pace-tile"><span className="mx-pace-label">VAT on ad bills</span><strong className="mx-pace-value">{data.adVat.actual === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : money(data.adVat.actual)} <span className="mx-note">so far</span></strong><span className="mx-note">A cost, because you do not get VAT back</span></li> : null}{row("Profit after ads", data.contributionAfterAds, "contributionAfterAds")}{row("Net profit", data.netProfit, "netProfit")}
+                {row("Sales", data.sales, "sales")}{row("Ad spend", data.adSpend, "adSpend")}{data.adVat && data.adVat.actual !== 0 ? <li data-pace="adVat" className="mx-pace-tile"><span className="mx-pace-label">VAT on ad bills</span><strong className="mx-pace-value">{data.adVat.actual === null ? <UnknownValue /> : money(data.adVat.actual)} <span className="mx-note">so far</span></strong><span className="mx-note">A cost, because you do not get VAT back</span></li> : null}{row("Profit after ads", data.contributionAfterAds, "contributionAfterAds")}{row("Net profit", data.netProfit, "netProfit")}
               </ul>
               {data.adSpendKnownThrough ? <p className="mx-note" style={{ margin: 0 }} data-testid="pace-ad-spend">Ad spend known up to {dayText(data.adSpendKnownThrough, data.month)}. The days after it are counted at each channel&apos;s usual daily spend.</p> : null}
               {data.target ? (
@@ -78,7 +78,7 @@ export function HealthScoreCard({ storeId }: { storeId: string }) {
                 <ScoreRing value={data.score === null ? null : Math.round(data.score)} label={data.score === null ? "no score" : "out of 100"} tone={data.score === null ? "accent" : data.score >= 70 ? "success" : data.score >= 40 ? "warning" : "danger"} size={104} />
                 <p style={{ margin: 0 }}>
                   <strong className="mx-costs-value" data-testid="health-number">{data.score === null ? "Not enough data" : Math.round(data.score)}</strong>
-                  {data.score !== null ? <span className="mx-note"> out of 100</span> : null} <span className="mx-note" data-testid="health-basis">{data.basedOn.label}</span>
+                  {data.score !== null ? <span className="mx-note"> out of 100</span> : null} {/^not enough data/i.test(data.basedOn.label) ? null : <span className="mx-note" data-testid="health-basis">{data.basedOn.label}</span>}
                 </p>
               </div>
               {data.label ? <p style={{ margin: 0 }} data-testid="health-label"><strong>{data.label}</strong>{data.delta !== null && data.delta !== undefined ? <span className="mx-note"> {data.delta > 0 ? "+" : data.delta < 0 ? "−" : ""}{Math.abs(Math.round(data.delta))} {data.deltaNote ?? "this month"}</span> : null}</p> : null}
@@ -97,7 +97,7 @@ export function HealthScoreCard({ storeId }: { storeId: string }) {
               <ul className="mx-plain mx-health-parts" aria-label="Parts of the health score">
                 {data.parts.map((p) => (
                   <li key={p.key} data-part={p.key} data-left-out={p.leftOut ? "true" : undefined} style={p.leftOut ? { opacity: 0.6 } : undefined}>
-                    <span>{p.label}</span> {p.leftOut ? <span className="mx-note" data-testid={`left-out-${p.key}`}>Left out: {p.leftOut}</span> : <><strong>{p.score === null ? "Unknown" : Math.round(p.score)}</strong> <span className="mx-note">{p.valueLabel ?? ""}</span></>}
+                    <span>{p.label}</span> {p.leftOut ? <span className="mx-note" data-testid={`left-out-${p.key}`}>Left out: {p.leftOut}</span> : <><strong>{p.score === null ? <UnknownValue /> : Math.round(p.score)}</strong> <span className="mx-note">{p.valueLabel ?? ""}</span></>}
                     {!p.leftOut && data.weakestPart === p.key ? <> <Link className="mx-card-link" href={FIX[p.fixAt].href}>{FIX[p.fixAt].label}</Link></> : null}
                   </li>
                 ))}
@@ -124,7 +124,7 @@ export function NeedsAttentionCard({ storeId }: { storeId: string }) {
               ) : (
                 <li key={c.key} data-check={c.key}>
                   <strong>{c.title}</strong>{" "}
-                  {c.count === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : c.count === 0 ? <span className="mx-note">None open for more than {c.hours} hours.</span> : (
+                  {c.count === null ? <UnknownValue /> : c.count === 0 ? <span className="mx-note">None open for more than {c.hours} hours.</span> : (
                     <span className="mx-note">{c.count} open for more than {c.hours} hours{c.oldestHoursOpen !== null ? `, the oldest for ${Math.round(c.oldestHoursOpen)} hours` : ""}: {c.orderNumbers.join(", ")}{c.count > c.orderNumbers.length ? ` and ${c.count - c.orderNumbers.length} more` : ""}.</span>
                   )}
                   {c.count ? (c.adminUrl ? <> <a className="mx-card-link" href={c.adminUrl} target="_blank" rel="noreferrer">Open in Shopify</a></> : null) : null}
@@ -144,7 +144,7 @@ export function GuardrailAlerts({ storeId }: { storeId: string }) {
   const cur = data.currency;
   const isPct = (k: string) => k !== "MIN_CASH_POSITION" && !k.startsWith("MAX_DAILY_AD_SPEND");
   const money = guardMoney((n: number) => `${cur} ${Math.round(n).toLocaleString("en-US")}`);
-  const val = (k: string, n: number | null) => (n === null ? "Unknown" : isPct(k) ? `${Number(n.toFixed(1))}%` : money(n));
+  const val = (k: string, n: number | null) => (n === null ? <UnknownValue /> : isPct(k) ? `${Number(n.toFixed(1))}%` : money(n));
   const shown = data.items.filter((i) => i.state === "CROSSED" || i.state === "UNKNOWN" || i.state === "NEEDS_COURIER");
   if (shown.length === 0) return null;
   return (

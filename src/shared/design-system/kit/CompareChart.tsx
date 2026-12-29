@@ -1,3 +1,4 @@
+import { UnknownValue } from "../ValueStates";
 import { useEffect, useId, useRef, useState } from "react";
 import { comparedLabel, useComparedTo, useComparisonShown } from "./comparison";
 import type { Formatter, MetricSeries } from "./metric";
@@ -109,7 +110,7 @@ export function CompareChart({ series, format, mode = "bars", ariaLabel, current
       <div className="mx-visually-hidden"><table>
         <caption>{ariaLabel}</caption>
         <thead><tr><th scope="col">Day</th><th scope="col">{currentLabel}</th><th scope="col">{previousLabel}</th></tr></thead>
-        <tbody>{series.current.map((p, i) => <tr key={p.date}><th scope="row">{p.date}</th><td>{p.value === null ? "Unknown" : format(p.value)}</td><td>{series.previous[i]?.value == null ? "No data" : format(series.previous[i]!.value as number)}</td></tr>)}</tbody>
+        <tbody>{series.current.map((p, i) => <tr key={p.date}><th scope="row">{p.date}</th><td>{p.value === null ? <UnknownValue /> : format(p.value)}</td><td>{series.previous[i]?.value == null ? "No data" : format(series.previous[i]!.value as number)}</td></tr>)}</tbody>
       </table></div>
     </div>
   );

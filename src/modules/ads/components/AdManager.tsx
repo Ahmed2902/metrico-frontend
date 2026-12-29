@@ -111,7 +111,9 @@ export function AdManagerView({ currency, state, onChange, rows, total, counts, 
         <AdDetailDrawer row={openAd} currency={currency} onClose={() => setOpenAd(null)} extra={extra} />
         {error ? <EmptyState title={`Could not load the ${label}`} description={error} action={onRetry ? <Button onClick={onRetry}>Try again</Button> : undefined} />
           : loading && rows.length === 0 ? <p className="mx-note" role="status">Loading…</p>
-          : rows.length === 0 ? <EmptyState title={`No ${label} match`} description="Try another platform, status or search." /> : (
+          : rows.length === 0 ? (query.trim() || platform !== "all" || status !== "all" || spending !== "all"
+            ? <EmptyState title={`No ${label} match`} description="Try another platform, status or search." />
+            : <EmptyState title={`No ${label} yet`} description={`Your ${label} show here once a connected ad account has one.`} />) : (
           <>
             <div className="mx-table-wrap" aria-busy={loading || undefined}>
               <table className="mx-table mx-adm-table" data-testid="ad-manager-table">

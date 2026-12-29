@@ -3,7 +3,7 @@
 import { useDemoShown } from "@/shared/design-system/demo-shown";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, StackedBar, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, StackedBar, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { LiveEventSharing } from "./EventSharingCard";
 import { useSession } from "@/modules/session/SessionProvider";
@@ -87,7 +87,7 @@ function ProviderCard({ p, d }: { p: ProviderHealth; d: DeliveryHealth }) {
             <Chips label="Timing and duplicates" items={[
               { label: `Delivered late (over ${d.lateAfterHours} hours)`, value: count(c.late), muted: c.late === 0 },
               { label: "Overdue", value: count(c.overdue), muted: c.overdue === 0 },
-              { label: "Duplicates removed", value: <span className="mx-unknown" data-value-state="unknown" title={c.deduplicated.reason}>Unknown</span> },
+              { label: "Duplicates removed", value: <UnknownValue title={c.deduplicated.reason} /> },
             ]} />
           </div>
           {change ? <p className="mx-kpi-delta" data-direction={change.direction} style={{ margin: 0 }}>{change.direction === "up" ? "▲ " : change.direction === "down" ? "▼ " : "– "}Accepted purchases {change.text}</p> : null}
@@ -111,8 +111,8 @@ function ProviderCard({ p, d }: { p: ProviderHealth; d: DeliveryHealth }) {
           <h3 className="mx-section-title" style={{ margin: 0 }}>{p.match.label}</h3>
           <p className="mx-note" style={{ margin: 0 }}>{p.match.note}</p>
           {p.match.state === "KNOWN" ? (
-            <BarList ariaLabel="Share of delivered purchase events that carried each identifier" max={1} items={(Object.keys(IDENTIFIER_LABEL) as (keyof typeof IDENTIFIER_LABEL)[]).map((k) => ({ key: k, label: IDENTIFIER_LABEL[k], value: p.match.coverage[k] ?? 0, display: p.match.coverage[k] === null ? "Unknown" : percent(p.match.coverage[k]!), color: CHANNEL_COLOR[p.provider] }))} />
-          ) : <p className="mx-note" style={{ margin: 0 }}>Unknown: no delivered purchase has been measured yet.</p>}
+            <BarList ariaLabel="Share of delivered purchase events that carried each identifier" max={1} items={(Object.keys(IDENTIFIER_LABEL) as (keyof typeof IDENTIFIER_LABEL)[]).map((k) => ({ key: k, label: IDENTIFIER_LABEL[k], value: p.match.coverage[k] ?? 0, display: p.match.coverage[k] === null ? <UnknownValue /> : percent(p.match.coverage[k]!), color: CHANNEL_COLOR[p.provider] }))} />
+          ) : <p className="mx-note" style={{ margin: 0 }}>No delivered purchase has been measured yet.</p>}
         </section>
 
         <DataTable caption={`${p.displayLabel} events`} rows={p.events} rowKey={(e) => e.eventName} columns={events} />

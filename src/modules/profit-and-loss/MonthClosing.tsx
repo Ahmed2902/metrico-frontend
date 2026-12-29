@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Button, Card } from "@/shared/design-system";
+import { Button, Card, UnknownValue } from "@/shared/design-system";
 import { ReadError, useRead } from "@/modules/expenses/components/expense-kit";
 import { monthName } from "@/modules/expenses/expenses.model";
 import { can } from "@/modules/team/roles";
 import { closeMonth, getMonthClosing, reopenMonth, type ClosingItem, type ClosingVersion, type MonthClosingState, type ProfitAndLoss } from "./profit-and-loss.api";
 import { amount, closedDay, decimalsOf, itemView } from "./profit-and-loss.model";
 
-const money = (n: number | null, currency: string) => (n === null ? "Unknown" : `${currency} ${amount(n, decimalsOf([n]))}`);
+const money = (n: number | null, currency: string) => (n === null ? <UnknownValue /> : `${currency} ${amount(n, decimalsOf([n]))}`);
 const signed = (n: number, text: string) => (n > 0 ? `+${text}` : text);
 
 function Items({ title, items, currency, near }: { title: string; items: ClosingItem[]; currency: string; near: string }) {
@@ -85,7 +85,7 @@ function CloseCard({ storeId, demo, role, p, state, done }: { storeId: string; d
 function ClosedCard({ storeId, demo, role, p, state, asNow, setAsNow, done }: { storeId: string; demo: boolean; role: string | null | undefined; p: ProfitAndLoss; state: MonthClosingState; asNow: boolean; setAsNow: (v: boolean) => void; done: (notice?: string) => void }) {
   const [asking, setAsking] = useState(false), [reason, setReason] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const now = state.history.find((v) => v.reopenedAt === null), closing = p.closing, no = whyNot(role, demo, "open a month again");
-  const changes = closing?.changes ?? [], decimals = decimalsOf(changes.flatMap((c) => [c.closed, c.now, c.difference])), text = (n: number | null) => (n === null ? "Unknown" : amount(n, decimals));
+  const changes = closing?.changes ?? [], decimals = decimalsOf(changes.flatMap((c) => [c.closed, c.now, c.difference])), text = (n: number | null) => (n === null ? <UnknownValue /> : amount(n, decimals));
   async function run() {
     setBusy(true); setError("");
     try { await reopenMonth(storeId, state.month, reason.trim()); done(); }
@@ -109,7 +109,7 @@ function ClosedCard({ storeId, demo, role, p, state, asNow, setAsNow, done }: { 
                 <table role="table" className="mx-table mx-table-compact mx-table-blocks mx-pl-changes">
                   <caption className="mx-visually-hidden">Lines that are different now, in {p.currency}</caption>
                   <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Line</th><th role="columnheader" scope="col" data-align="end">Closed</th><th role="columnheader" scope="col" data-align="end">Now</th><th role="columnheader" scope="col" data-align="end">Difference</th></tr></thead>
-                  <tbody role="rowgroup">{changes.map((c) => <tr role="row" key={c.key} data-change={c.key}><th role="rowheader" scope="row">{c.label}</th><td role="cell" data-label="Closed" data-align="end">{text(c.closed)}</td><td role="cell" data-label="Now" data-align="end">{text(c.now)}</td><td role="cell" data-label="Difference" data-align="end">{c.difference === null ? "Unknown" : signed(c.difference, amount(c.difference, decimals))}</td></tr>)}</tbody>
+                  <tbody role="rowgroup">{changes.map((c) => <tr role="row" key={c.key} data-change={c.key}><th role="rowheader" scope="row">{c.label}</th><td role="cell" data-label="Closed" data-align="end">{text(c.closed)}</td><td role="cell" data-label="Now" data-align="end">{text(c.now)}</td><td role="cell" data-label="Difference" data-align="end">{c.difference === null ? <UnknownValue /> : signed(c.difference, amount(c.difference, decimals))}</td></tr>)}</tbody>
                 </table>
               </div>
             )}

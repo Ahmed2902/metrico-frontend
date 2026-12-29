@@ -39,7 +39,7 @@ export function describeReconciliation(r: SpendReconciliation | undefined, curre
       reasons: UNMAPPED_REASONS.map((x) => ({ ...x, text: split ? amount(r.unmapped.byReason[x.key], currency) : "Unknown" })),
     },
     problem: split ? null : r.state === "UNKNOWN" && r.totalSpend === null
-      ? "Total ad spend is not known yet: an ad account has no data or an unknown currency, so the split is Unknown rather than 0."
+      ? "Total ad spend is not known yet: an ad account has no data or an unknown currency, so it cannot be split by product."
       : "The mapped and unmapped spend do not add up to the total, for example after a late correction from the ad platform. The split is not shown until it does.",
   };
 }

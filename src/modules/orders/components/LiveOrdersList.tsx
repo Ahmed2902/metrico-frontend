@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Badge, Button, Card, DataTable, EmptyState, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, DataTable, EmptyState, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
 import { ExportButtons } from "@/modules/exports/ExportButtons";
 import { exportOrders } from "@/modules/exports/exports.api";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
@@ -11,7 +11,7 @@ import { getOrders, type OrderList, type OrderListItem } from "../orders-list.ap
 import { FULFILMENT_STATUSES, PAYMENT_STATUSES, PERIODS, hasRefund, itemsText, money, ordersQuery, statusLabel, type OrderFilterState, type Period } from "../orders-list.model";
 
 const PAGE = 25;
-const unknown = (why: string) => <span className="mx-unknown" data-value-state="unknown" title={why}>Unknown</span>;
+const unknown = (why: string) => <UnknownValue title={why} />;
 
 /* The store's real orders, with the same filters the export takes: the file holds every order that matches, not the 25 on this page. */
 export function LiveOrdersList({ storeId, timeZone, onOpen }: { storeId: string; timeZone: string; onOpen: (id: string) => void }) {

@@ -77,7 +77,7 @@ test("stale, partial, never-synced and a connection that needs renewing each rea
   await expect(status.locator("[data-provider='TIKTOK']")).toContainText("could not be converted to the store currency");
   await expect(status.locator("[data-provider='GOOGLE_ADS']")).toHaveAttribute("data-state", "UNKNOWN");
   await expect(status.locator("[data-provider='GOOGLE_ADS']").getByTestId("channel-amount-GOOGLE_ADS")).toHaveText("Unknown");
-  await expect(status.locator("[data-provider='GOOGLE_ADS']")).toContainText("has not synced yet");
+  await expect(status.locator("[data-provider='GOOGLE_ADS']")).toContainText("has not been read yet");
   await expect(box.locator(".mx-kpi", { hasText: "Ad spend" })).toContainText("At least USD 1,050");
 });
 

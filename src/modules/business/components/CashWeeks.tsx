@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/shared/design-system";
+import { Badge, UnknownValue } from "@/shared/design-system";
 import type { CashWeek, ExpensePayment, StockPayment } from "../cash-forecast.api";
 import { cashAmount, day, paymentLabel, plainAmount, weekText } from "../cash-forecast.model";
 
@@ -30,7 +30,7 @@ function Payments({ items, currency }: { items: StockPayment[]; currency: string
 function Expenses({ items, currency }: { items: ExpensePayment[]; currency: string }) {
   return (
     <ul className="mx-plain mx-cash-payments" aria-label="Expenses to pay this week">
-      {items.map((p) => <li key={`${p.expenseId}-${p.dueDate}`}><span>{p.kind === "CASH_ONLY" ? "Loan or owner" : "Expense"}: <strong>{p.name}</strong>, due {day(p.dueDate)}</span><strong>{p.amount === null ? "Unknown" : cashAmount(p.amount, currency)}</strong>{p.status === "LATE" ? <Badge tone="danger">Late</Badge> : null}</li>)}
+      {items.map((p) => <li key={`${p.expenseId}-${p.dueDate}`}><span>{p.kind === "CASH_ONLY" ? "Loan or owner" : "Expense"}: <strong>{p.name}</strong>, due {day(p.dueDate)}</span><strong>{p.amount === null ? <UnknownValue /> : cashAmount(p.amount, currency)}</strong>{p.status === "LATE" ? <Badge tone="danger">Late</Badge> : null}</li>)}
     </ul>
   );
 }

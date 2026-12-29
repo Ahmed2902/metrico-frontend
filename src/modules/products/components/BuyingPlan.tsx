@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Card, Drawer, EmptyState, KpiTile, LoadingState, ProductImage } from "@/shared/design-system";
+import { Badge, Button, Card, Drawer, EmptyState, KpiTile, LoadingState, ProductImage, UnknownValue, figure } from "@/shared/design-system";
 import { MoneyGate } from "@/shared/components/MoneyGate";
 import { can } from "@/modules/team/roles";
 import { DEMO_READ_ONLY_TEXT } from "@/shared/lib/demo-guard";
@@ -140,7 +140,7 @@ function BuyingPlanSection({ storeId, role, demo = false, timeZone }: { storeId:
 }
 
 const AddCosts = ({ children = "Add costs" }: { children?: string }) => <Link className="mx-card-link" href={COSTS_HREF}>{children}</Link>;
-const Unknown = () => <span className="mx-unknown" data-value-state="unknown">Unknown</span>;
+const Unknown = () => <UnknownValue />;
 
 function Totals({ plan: { totals: t, currency, suppliers } }: { plan: Plan }) {
   const format = (n: number) => money(n, currency);
@@ -166,7 +166,7 @@ function SupplierBlock({ group: g, currency, today, canEdit, locked, stale, onCr
       <header>
         <div>
           <h3 className="mx-buy-h">{name}</h3>
-          <p>{act.length === 0 ? "Nothing to order now." : g.orderBy === null ? "No order date yet." : <>Order by <strong>{day(g.orderBy)}</strong> <span className={late ? "mx-buy-late" : undefined}>({late ? `the date has passed, ${whenText(g.orderBy, today)}` : whenText(g.orderBy, today)})</span></>}</p>
+          <p>{act.length === 0 ? "Nothing to order now." : g.orderBy === null ? "No order date yet." : <>Order by <strong>{figure(day(g.orderBy))}</strong> <span className={late ? "mx-buy-late" : undefined}>({late ? `the date has passed, ${whenText(g.orderBy, today)}` : whenText(g.orderBy, today)})</span></>}</p>
           {act.length === 0 || planned ? null : <p data-testid="plan-supplier-cost">{laterItems(g).length ? "Cost, with the items to order later" : "Cost"}: {g.suggestedCost === null ? <><Unknown />. <span className="mx-note">{knownCostText(g, g.items, currency)}</span> <AddCosts /></> : <strong>{money(g.suggestedCost, currency)}</strong>}</p>}
           {g.supplierName === null ? <p className="mx-note">Payment terms belong to a supplier.{setSupplier ? " Set who you buy these products from below." : " An owner or admin can set the supplier of these products."}</p>
             : <p className="mx-note">{g.terms ? termsSentence(g.terms) : "No payment terms set."}{g.terms || !canEdit ? null : <> <button type="button" className="mx-link-button" disabled={locked} onClick={onTerms} aria-label={`Set payment terms for ${name}`}>Set payment terms</button></>}</p>}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, LoadingState, UnknownValue } from "@/shared/design-system";
 import { can } from "@/modules/team/roles";
 import { getCashForecast, type CashForecast as Forecast, type CashScenario, type CashSettings, type MissingItem } from "../cash-forecast.api";
 import { FIELD_ID, MAX_CHANGE, MIN_CHANGE, cashAmount, changeText, day, firstMissing, fixTarget, isLow, readChange, readScenario, salesNote, sameScenario, scenarioText, stateWords, exactAmount, weekIndex, weekText, writeScenario } from "../cash-forecast.model";
@@ -78,7 +78,7 @@ function Summary({ data, of, canEdit }: { data: Forecast; of: CashScenario; canE
         {first ? <p>First thing to fill in: {first.text} <Fix item={first} canEdit={canEdit} /></p> : null}
         <dl className="mx-tiles">
           <div data-testid="cash-now"><dt>Cash now</dt><dd className={balance && balance.amount < 0 ? "mx-neg" : undefined}>{balance ? exactAmount(balance.amount, currency) : "Not entered yet"}</dd>{balance ? <dd className="mx-note">as of {day(balance.asOfDate, true)}</dd> : null}</div>
-          <div data-testid="cash-lowest"><dt>Lowest week</dt><dd className={lowest && lowest.closing < 0 ? "mx-neg" : undefined}>{lowest ? cashAmount(lowest.closing, currency) : "Unknown"}</dd><dd className="mx-note">{lowest ? `left at the end of ${low ? weekText(low) : "that week"}${weeks.some((w) => w.closing === null) ? ", of the weeks that are known" : ""}` : balance ? "See What is missing" : "Needs your cash balance"}</dd></div>
+          <div data-testid="cash-lowest"><dt>Lowest week</dt><dd className={lowest && lowest.closing < 0 ? "mx-neg" : undefined}>{lowest ? cashAmount(lowest.closing, currency) : <UnknownValue />}</dd><dd className="mx-note">{lowest ? `left at the end of ${low ? weekText(low) : "that week"}${weeks.some((w) => w.closing === null) ? ", of the weeks that are known" : ""}` : balance ? "See What is missing" : "Needs your cash balance"}</dd></div>
           {warning.shortBy === null ? null : <div data-testid="cash-short"><dt>Short by</dt><dd className="mx-neg">{cashAmount(warning.shortBy, currency)}</dd><dd className="mx-note">{warning.state === "BELOW_ZERO" ? "to stay above zero" : "to stay above your lowest comfortable cash"}</dd></div>}
         </dl>
         {balance && balance.ageDays > OLD_DAYS ? <p className="mx-cash-old" data-testid="cash-old">This balance is {balance.ageDays} days old, so the forecast may be off. {canEdit ? <button type="button" className="mx-link-button" onClick={() => goTo(FIELD_ID.balance!)}>Enter today&apos;s balance</button> : "Ask an owner or admin to enter today's balance."}</p> : null}

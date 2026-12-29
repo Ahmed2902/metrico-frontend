@@ -34,8 +34,8 @@ export function platformStatus(provider: AdProviderKey, health: SyncHealth | nul
   if (!integration) return { state: "NOT_CONNECTED", detail: "Connect it in Integrations to see its spend here." };
   if (integration.connectionStatus === "REAUTH_REQUIRED") return { state: "NOT_CONNECTED", detail: "The connection needs to be renewed in Integrations." };
   if (integration.connectionStatus !== "ACTIVE") return { state: "NOT_CONNECTED", detail: "The connection was removed. Connect it again in Integrations." };
-  if (quality.some((q) => q.code === "AD_SPEND_UNAVAILABLE") && line.state === "UNKNOWN") return { state: "UNSUPPORTED", detail: "Your plan reads one ad channel until you choose it, so this channel's spend is Unknown." };
-  if (integration.freshness === "NEVER_SYNCED") return { state: "UNKNOWN", detail: "Connected but it has not synced yet, so its spend is Unknown." };
+  if (quality.some((q) => q.code === "AD_SPEND_UNAVAILABLE") && line.state === "UNKNOWN") return { state: "UNSUPPORTED", detail: "Your plan reads one ad channel until you choose it, so this channel's spend is not read." };
+  if (integration.freshness === "NEVER_SYNCED") return { state: "UNKNOWN", detail: "Connected. Its spend has not been read yet." };
   if (integration.freshness === "STALE") return { state: "STALE", detail: "The last sync is more than 26 hours old, so recent spend may be missing." };
   if (integration.alerts.includes("BUDGET_PAUSED")) return { state: "PARTIAL", detail: "Syncing is paused for today's data budget, so the latest spend may be missing." };
   if (line.state === "PARTIAL") return { state: "PARTIAL", detail: line.notes[0] ?? "Some of this channel's spend could not be counted." };

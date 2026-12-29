@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, DsPageHeader, EmptyState } from "@/shared/design-system";
+import { Badge, Button, Card, DsPageHeader, EmptyState, UnknownValue } from "@/shared/design-system";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { carryFilters } from "@/shared/filters/shared-filters";
@@ -22,7 +22,7 @@ import "@/modules/reports/components/report-layout.css";
    campaigns driving it with their spend and return, the variants. The top card comes from the products list row; the rest is the same read the old side panel used. Unknown stays Unknown. */
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
 const n0 = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
-const unknown = (why?: string) => <span className="mx-unknown" data-value-state="unknown" title={why}>Unknown</span>;
+const unknown = (why?: string) => <UnknownValue title={why} />;
 
 export function ProductPageScreen({ productId }: { productId: string }) {
   const { store } = useSession();

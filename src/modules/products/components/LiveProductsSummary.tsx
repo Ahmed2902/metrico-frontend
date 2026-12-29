@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, EmptyState, ProductImage, LoadingState } from "@/shared/design-system";
+import { Card, EmptyState, ProductImage, LoadingState, UnknownValue } from "@/shared/design-system";
 import { CoverageBar, LineIcon, MetricCard, RankedList, type Metric } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { guardMoney } from "@/shared/lib/money-access";
@@ -21,7 +21,7 @@ import "./products-board.css";
 const metric = (value: number | null, knownValue: number | null): Metric => ({ value, knownValue, state: value === null ? "UNKNOWN" : "MEASURED", previous: null, change: null, goodWhen: "up", series: null, share: null, sources: ["SHOPIFY"], coverage: null });
 
 const PARTS = [["matched", "matched", "Matched to a campaign"], ["mismatched", "mismatched", "Campaign does not match"], ["no-tag", "noTag", "No campaign tag"], ["not-known", "notKnown", "Cannot tell"]] as const;
-const unknown = <span className="mx-unknown" data-value-state="unknown">Unknown</span>;
+const unknown = <UnknownValue />;
 
 /* Net Shopify sales of orders the pixel credits to a paid ad (AHM-317): did the campaign advertise the product that was bought? A campaign with no product linked to it is "Cannot tell",
    not a mismatch. The amounts are the server's; a missing one is Unknown, never 0. */
@@ -124,8 +124,8 @@ export function LiveProductsSummary({ storeId, currency, onOpen }: { storeId: st
             {ads.filter((i) => (i.current.advertising.spend ?? 0) > 0).sort((a, b) => (b.current.advertising.spend ?? 0) - (a.current.advertising.spend ?? 0)).slice(0, 5).map((i) => (
               <AdStockRow
                 key={i.product.id} id={i.product.id} title={i.product.title} src={items.find((p) => p.product.id === i.product.id)?.product.imageUrl} onOpen={onOpen}
-                spend={i.current.advertising.spend === null ? "ad spend Unknown" : `${fmt(i.current.advertising.spend)} ad spend`}
-                cover={i.current.inventory.daysCover === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : `${Math.round(i.current.inventory.daysCover)} days`}
+                spend={i.current.advertising.spend === null ? "ad spend not known yet" : `${fmt(i.current.advertising.spend)} ad spend`}
+                cover={i.current.inventory.daysCover === null ? <UnknownValue /> : `${Math.round(i.current.inventory.daysCover)} days`}
               />
             ))}
           </ul>

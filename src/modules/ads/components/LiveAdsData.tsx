@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import "./ad-manager.css";
-import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, type Column, LoadingState } from "@/shared/design-system";
+import { Badge, BarList, Button, Card, ChannelChip, DataTable, EmptyState, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { getAdsList, getAdsRegions, type AdsEntityItem, type AdsEntityList, type AdsRegion, type AdsRegions, type ProviderFilter } from "../ads-read.api";
 import { breakEvenView } from "../ads-detail.model";
@@ -34,17 +34,17 @@ export function LiveAdsList({ storeId, kind, currency, campaignId, groupId, onOp
 
   const columns: Column<AdsEntityItem>[] = [
     { key: "n", header: kind === "campaigns" ? "Campaign" : kind === "groups" ? "Group" : "Ad", render: (i) => <span className="mx-pcell-text"><span className="mx-pcell-title">{onOpen ? <button type="button" className="mx-link-button" aria-pressed={selectedId === i.entity.id} aria-label={`Open ${i.entity.name}`} onClick={() => onOpen(i)} data-testid={`open-${i.entity.id}`}>{i.entity.name}</button> : i.entity.name}</span>{kind !== "campaigns" && i.entity.campaign ? <span className="mx-pcell-sub">{i.entity.campaign.name}</span> : null}</span> },
-    ...(kind === "groups" ? [{ key: "k", header: "Kind", render: (i: AdsEntityItem) => { const g = groupKindOf(i.entity.metadata); return g ? <span data-testid={`group-kind-${i.entity.id}`}>{g.label}{g.perAd ? "" : <span className="mx-note"> · no per-ad level</span>}</span> : "Unknown"; } }] : []),
+    ...(kind === "groups" ? [{ key: "k", header: "Kind", render: (i: AdsEntityItem) => { const g = groupKindOf(i.entity.metadata); return g ? <span data-testid={`group-kind-${i.entity.id}`}>{g.label}{g.perAd ? "" : <span className="mx-note"> · no per-ad level</span>}</span> : <UnknownValue />; } }] : []),
     { key: "c", header: "Channel", render: (i) => <ChannelChip channel={CHANNEL_KEY[i.channel.provider]}>{i.channel.displayLabel}</ChannelChip> },
-    { key: "s", header: "Status", render: (i) => (i.entity.effectiveStatus ?? i.entity.status ? <Badge tone="neutral">{(i.entity.effectiveStatus ?? i.entity.status ?? "").toLowerCase()}</Badge> : "Unknown") },
+    { key: "s", header: "Status", render: (i) => (i.entity.effectiveStatus ?? i.entity.status ? <Badge tone="neutral">{(i.entity.effectiveStatus ?? i.entity.status ?? "").toLowerCase()}</Badge> : <UnknownValue />) },
     { key: "sp", header: "Spend", align: "end", render: (i) => orUnknown(i.current.spend, (n) => money(n, i.currency ?? currency)) },
     { key: "cl", header: "Clicks", align: "end", render: (i) => orUnknown(i.current.clicks, count) },
     { key: "pp", header: "Platform purchases", align: "end", render: (i) => orUnknown(i.current.providerConversions, count) },
     { key: "pr", header: "Platform ROAS", align: "end", render: (i) => orUnknown(i.current.providerRoas, ratio) },
     // Metrico's own ROAS beside the platform's, and whether it clears break-even. Only when the server sends break-even.
     ...(data?.items.some((i) => i.breakEven !== undefined) ? [
-      { key: "mr", header: "Metrico ROAS", align: "end" as const, render: (i: AdsEntityItem) => { const v = breakEvenView(i.breakEven); return v?.metrico.known ? <span data-testid={`metrico-roas-${i.entity.id}`}>{v.metrico.text}</span> : <span className="mx-unknown" data-value-state="unknown">Unknown</span>; } },
-      { key: "be", header: "Break-even", render: (i: AdsEntityItem) => { const v = breakEvenView(i.breakEven); if (!v) return <span className="mx-unknown" data-value-state="unknown">Unknown</span>; return <span data-testid={`break-even-${i.entity.id}`} data-verdict={v.verdict}><Badge tone={v.verdict === "above" ? "success" : v.verdict === "unknown" ? "neutral" : "danger"}>{v.verdict === "above" ? "Above" : v.verdict === "below" ? "Below" : v.verdict === "never" ? "Cannot" : "Unknown"}</Badge>{v.breakEvenRoas.known ? <span className="mx-note"> needs {v.breakEvenRoas.text}</span> : null}</span>; } },
+      { key: "mr", header: "Metrico ROAS", align: "end" as const, render: (i: AdsEntityItem) => { const v = breakEvenView(i.breakEven); return v?.metrico.known ? <span data-testid={`metrico-roas-${i.entity.id}`}>{v.metrico.text}</span> : <UnknownValue />; } },
+      { key: "be", header: "Break-even", render: (i: AdsEntityItem) => { const v = breakEvenView(i.breakEven); if (!v) return <UnknownValue />; return <span data-testid={`break-even-${i.entity.id}`} data-verdict={v.verdict}>{v.verdict === "unknown" ? <UnknownValue /> : <Badge tone={v.verdict === "above" ? "success" : "danger"}>{v.verdict === "above" ? "Above" : v.verdict === "below" ? "Below" : "Cannot"}</Badge>}{v.breakEvenRoas.known ? <span className="mx-note"> needs {v.breakEvenRoas.text}</span> : null}</span>; } },
     ] : []),
   ];
 
@@ -93,7 +93,7 @@ const deliveryCell = (r: AdsRegion) => {
 };
 const rateCell = (r: AdsRegion, key: "deliveryRate" | "returnRate") => {
   const rate = r.delivery.state === "NEEDS_COURIER" ? null : r.delivery[key];
-  return rate === null ? <span className="mx-unknown" data-value-state="unknown" title={r.delivery.state === "NEEDS_COURIER" ? r.delivery.message : "Too few finished shipments for a rate."}>Unknown</span> : percent(rate);
+  return rate === null ? <UnknownValue title={r.delivery.state === "NEEDS_COURIER" ? r.delivery.message : "Too few finished shipments for a rate."} /> : percent(rate);
 };
 
 /* Orders and order value by region. Ad spend by region is Unknown: no platform gives a region breakdown yet. */
@@ -119,7 +119,7 @@ export function LiveAdsRegions({ storeId }: { storeId: string }) {
     { key: "r", header: "Region", render: (r) => (r.regionKey === null ? <span data-testid="region-unknown">{r.name}</span> : <span>{r.name}{r.nameAr ? <>{" "}<span className="mx-note" lang="ar" dir="rtl">{r.nameAr}</span></> : null}</span>) },
     { key: "o", header: "Orders", align: "end", render: (r) => count(r.orders) },
     { key: "v", header: "Order value", align: "end", render: (r) => money(r.orderValue, cur) },
-    { key: "s", header: "Ad spend", align: "end", render: () => <span className="mx-unknown" data-value-state="unknown" title={data.spend.reason}>Unknown</span> },
+    { key: "s", header: "Ad spend", align: "end", render: () => <UnknownValue title={data.spend.reason} /> },
     // The sample page's two rate columns. Metrico reads returns from the courier, not refusals at the door, so the second one says what it is.
     { key: "d", header: "Delivery rate", align: "end", render: deliveryCell },
     { key: "rt", header: "Return rate", align: "end", render: (r) => rateCell(r, "returnRate") },

@@ -2,7 +2,7 @@
 
 import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Card, ConnectCourierPrompt, EmptyState } from "@/shared/design-system";
+import { Card, ConnectCourierPrompt, EmptyState, UnknownValue } from "@/shared/design-system";
 import { ChangeChip, CollapsibleSection, GaugeCard, LineIcon, MetricCard, RankedList, TabbedCard, isUnknown } from "@/shared/design-system/kit";
 import type { FunnelBoard as Board } from "@/modules/demo-data/types";
 import "./funnel-board.css";
@@ -12,7 +12,7 @@ import { RESTRICTED_TEXT, moneyAllowed } from "@/shared/lib/money-access";
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const pct1 = (n: number) => `${Number(n.toFixed(1))}%`;
 const OUTCOME_COLOR: Record<string, string> = { delivered: "var(--mx-chart-3)", returned: "var(--mx-chart-2)", "on-the-way": "var(--mx-chart-1)" };
-const pctOrDash = (n: number | null) => (n === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : pct1(n));
+const pctOrDash = (n: number | null) => (n === null ? <UnknownValue /> : pct1(n));
 
 /** One step of the funnel as a band: as tall as its share of the visits on the left, narrowing to the next step on the right. */
 function FunnelShape({ from, to }: { from: number; to: number }) {
@@ -31,7 +31,7 @@ export function FunnelBoardView({ board, link, lostCard }: { board: Board; link:
     <div className="mx-stack" data-testid="funnel-board">
       <Card title="Visit to order">
         <div className="mx-costs-head" data-testid="funnel-hero">
-          <strong className="mx-costs-value">{isUnknown(board.visitToOrder) ? "Unknown" : pct1(board.visitToOrder.value as number)}</strong>
+          <strong className="mx-costs-value">{isUnknown(board.visitToOrder) ? <UnknownValue /> : pct1(board.visitToOrder.value as number)}</strong>
           <ChangeChip metric={board.visitToOrder} format={pct1} showEmpty />
           <span className="mx-note">of visits end in an order</span>
         </div>
@@ -40,17 +40,17 @@ export function FunnelBoardView({ board, link, lostCard }: { board: Board; link:
             <li key={s.key} data-step={s.key} data-rate={s.rate?.value ?? ""}>
               <span className="mx-funnelsteps-top">
                 <span>{s.label}</span>
-                <strong>{isUnknown(s.count) ? "Unknown" : n0(s.count.value as number)} <ChangeChip metric={s.count} format={n0} /></strong>
+                <strong>{isUnknown(s.count) ? <UnknownValue /> : n0(s.count.value as number)} <ChangeChip metric={s.count} format={n0} /></strong>
               </span>
               <span className="mx-funnelsteps-shape" aria-hidden="true">{isUnknown(s.count) ? null : <FunnelShape from={(s.count.value as number) / top} to={((board.steps[i + 1]?.count.value ?? s.count.value) as number) / top} />}</span>
               <span className="mx-funnelsteps-track" aria-hidden="true"><span style={{ inlineSize: isUnknown(s.count) ? "0%" : `${Math.max(2, ((s.count.value as number) / top) * 100)}%` }} /></span>
-              {s.rate ? <span className="mx-note">{isUnknown(s.rate) ? "Unknown" : pct1(s.rate.value as number)} of {s.key === "cart" ? "visits" : s.key === "checkout" ? "carts" : "checkouts"} <ChangeChip metric={s.rate} format={pct1} /></span> : null}
+              {s.rate ? <span className="mx-note">{isUnknown(s.rate) ? <UnknownValue /> : pct1(s.rate.value as number)} of {s.key === "cart" ? "visits" : s.key === "checkout" ? "carts" : "checkouts"} <ChangeChip metric={s.rate} format={pct1} /></span> : null}
             </li>
           ))}
         </ol>
         <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }} data-testid="funnel-unfinished">
-          Unfinished checkouts: <strong>{isUnknown(board.unfinished.count) ? "Unknown" : n0(board.unfinished.count.value as number)}</strong>
-          {!isUnknown(board.unfinished.value) ? <>, worth about <strong>{egp(board.unfinished.value.value as number)}</strong> <ChangeChip metric={board.unfinished.value} format={egp} /></> : !isUnknown(board.unfinished.count) ? <>, value {moneyAllowed() ? "Unknown" : RESTRICTED_TEXT.toLowerCase()}</> : null}
+          Unfinished checkouts: <strong>{isUnknown(board.unfinished.count) ? <UnknownValue /> : n0(board.unfinished.count.value as number)}</strong>
+          {!isUnknown(board.unfinished.value) ? <>, worth about <strong>{egp(board.unfinished.value.value as number)}</strong> <ChangeChip metric={board.unfinished.value} format={egp} /></> : !isUnknown(board.unfinished.count) ? <>, value {moneyAllowed() ? <UnknownValue /> : RESTRICTED_TEXT.toLowerCase()}</> : null}
         </p>
       </Card>
 
@@ -59,7 +59,7 @@ export function FunnelBoardView({ board, link, lostCard }: { board: Board; link:
           {board.afterOrder ? (
             <div data-testid="funnel-after-order">
               <GaugeCard ariaLabel="Shipments by outcome: delivered, returned, on the way" items={board.afterOrder.outcomes.map((o) => ({ key: o.key, color: OUTCOME_COLOR[o.key], label: o.label, value: o.value, share: o.share, display: n0(o.value) }))} centerValue={n0(board.afterOrder.outcomes.reduce((t, o) => t + o.value, 0))} centerLabel="shipments" formatValue={n0} />
-              <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }}>Return rate: <strong>{isUnknown(board.afterOrder.returnRate) ? "Unknown" : pct1(board.afterOrder.returnRate.value as number)}</strong></p>
+              <p className="mx-note" style={{ margin: "var(--mx-space-2) 0 0" }}>Return rate: <strong>{isUnknown(board.afterOrder.returnRate) ? <UnknownValue /> : pct1(board.afterOrder.returnRate.value as number)}</strong></p>
             </div>
           ) : <div data-testid="funnel-needs-courier"><EmptyState title="Shipments, deliveries and returns" description="This comes from your courier." action={<ConnectCourierPrompt href={link("/app/integrations")} />} /></div>}
         </Card>

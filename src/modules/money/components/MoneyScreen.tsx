@@ -10,13 +10,14 @@ import { useMoneyBasis } from "../useMoneyBasis";
 import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useState, type ReactNode } from "react";
-import { HideInEmbed, Badge, Card, DsPageHeader, EmptyState, KpiTile, SourceLabel, Tabs, Value, LoadingState } from "@/shared/design-system";
+import { HideInEmbed, Badge, Card, DsPageHeader, EmptyState, KpiTile, SourceLabel, Tabs, Value, LoadingState, UnknownValue } from "@/shared/design-system";
 import { AreaPairChart, FlowChart, MetricCard, isUnknown } from "@/shared/design-system/kit";
 import { plainMetric } from "@/modules/home/home-metrics";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import Link from "next/link";
 import { ComparedPage, ComparisonNote, useComparison } from "@/shared/filters/Comparison";
 import { WhyMoved } from "@/modules/business-performance/WhyMoved";
+import { ProfitGaps } from "@/modules/business-performance/components/ProfitGaps";
 import { inOutPoints, statementFlow } from "../money-flow.model";
 import "./money-screen.css";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
@@ -27,7 +28,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { LiveMoneyChannels } from "./LiveMoneyChannels";
 import { LiveBusinessPerformance } from "./LiveBusinessPerformance";
 import { dayText, itemText } from "@/modules/business-performance/ad-freshness.model";
-import { egp } from "@/shared/lib/display-currency";
+import { displayCurrency, egp } from "@/shared/lib/display-currency";
 
 const num = (n: number) => Math.round(n).toLocaleString("en-US");
 const signed = (n: number) => `${n < 0 ? "−" : ""}${egp(Math.abs(n))}`;
@@ -65,7 +66,7 @@ function Waterfall({ steps }: { steps: WaterfallStep[] }) {
                   <td><span className="mx-wf-track" aria-hidden="true"><span className={`mx-wf-bar mx-wf-${s.kind}`} style={{ inlineSize: `${width}%` }} /></span></td>
                   <td data-align="end">
                     <Value state={negate(s.amount, negative)} format={signed} />
-                    {s.atLeast !== undefined && s.atLeast !== 0 ? <small className="mx-at-least" data-testid={`at-least-${s.id}`}>At least {egp(s.atLeast)}</small> : null}
+                    {s.atLeast !== undefined && s.atLeast !== 0 ? <small className="mx-at-least" data-testid={`at-least-${s.id}`}>{s.kind === "total" ? <>{egp(s.atLeast)} with what is known</> : <>At least {egp(s.atLeast)}</>}</small> : null}
                     {s.coverage && s.coverage.total > 0 && s.coverage.known < s.coverage.total ? <small className="mx-at-least">{s.coverage.known} of {s.coverage.total} known</small> : null}
                   </td>
                   <td>{s.source ? <SourceLabel source={s.source} /> : s.sourceLabel ?? ""}{s.notes?.length ? <small className="mx-at-least">{s.notes.join(" ")}</small> : null}</td>
@@ -95,12 +96,12 @@ function PeriodTable({ rows, knownThrough }: { rows: MoneyRow[]; /** Ad spend is
   return (
     <div className="mx-table-wrap">
       <table className="mx-table mx-table-numeric" data-testid="money-table">
-        <caption className="mx-table-caption">Amounts in EGP</caption>
+        <caption className="mx-table-caption">Amounts in {displayCurrency()}</caption>
         <thead><tr><th scope="col">Period</th>{cols.map(([h]) => <th key={h} scope="col" data-align="end">{h}</th>)}</tr></thead>
         <tbody>
-          {rows.map((r) => <tr key={r.label}><th scope="row"><span aria-hidden="true" className="mx-rowicon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 6h14v14H5zM5 10h14M9 3v5M15 3v5" /></svg></span> {r.label}{knownThrough !== null && r.to > knownThrough ? <small className="mx-at-least">Ad spend not complete yet</small> : null}</th>{cols.map(([h, k]) => <td key={h} data-align="end" data-tone={k === "profit" ? ((r[k] as number) >= 0 ? "good" : "bad") : k === "net" ? "good" : undefined}>{r.partial?.includes(k as never) ? <span title="Only the known part: some inputs are missing">≥ {num(r[k] as number)}</span> : num(r[k] as number)}</td>)}</tr>)}
+          {rows.map((r) => <tr key={r.label}><th scope="row"><span aria-hidden="true" className="mx-rowicon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 6h14v14H5zM5 10h14M9 3v5M15 3v5" /></svg></span> {r.label}{knownThrough !== null && r.to > knownThrough ? <small className="mx-at-least">Ad spend not complete yet</small> : null}</th>{cols.map(([h, k]) => <td key={h} data-align="end" data-tone={k === "profit" ? ((r[k] as number) >= 0 ? "good" : "bad") : k === "net" ? "good" : undefined}>{r.partial?.includes(k as never) ? (r[k] === 0 || k === "profit" ? <UnknownValue /> : <span title="Only the known part: some inputs are missing">≥ {num(r[k] as number)}</span>) : num(r[k] as number)}</td>)}</tr>)}
         </tbody>
-        <tfoot><tr><th scope="row">Total</th>{cols.map(([h, k]) => <td key={h} data-align="end"><strong>{num(total(k))}</strong></td>)}</tr></tfoot>
+        <tfoot><tr><th scope="row">Total</th>{cols.map(([h, k]) => <td key={h} data-align="end"><strong>{!rows.some((r) => r.partial?.includes(k as never)) ? num(total(k)) : total(k) === 0 || k === "profit" ? <UnknownValue /> : `≥ ${num(total(k))}`}</strong></td>)}</tr></tfoot>
       </table>
     </div>
   );
@@ -195,7 +196,7 @@ function MoneyScreenBody({ ahead }: { ahead?: ReactNode }) {
                       : <KpiTile icon={ICON.profit} label="Net profit" state={data.netProfit} format={signed} hint={fresh?.note ?? undefined} />}
                     {data.metrics?.netProfit ? <MetricCard icon={ICON.margin} comparison={false} label="Net margin" metric={plainMetric(data.metrics.netProfit.share)} format={(n) => `${n < 0 ? "−" : ""}${Number(Math.abs(n).toFixed(1))}%`} unknownReason="Needs net profit" /> : null}
                   </section>
-                  {fresh?.warnings.length ? <ul className="mx-plain mx-money-adwarn" role="status" data-testid="ad-spend-warnings">{fresh.warnings.map((w) => <li key={w}>{w} <Link className="mx-card-link" href="/app/integrations">Open Connections</Link></li>)}</ul> : null}
+                  {data.live && data.metrics?.netProfit && isUnknown(data.metrics.netProfit) ? <ProfitGaps adWarnings={fresh?.warnings} /> : fresh?.warnings.length ? <ul className="mx-plain mx-money-adwarn" role="status" data-testid="ad-spend-warnings">{fresh.warnings.map((w) => <li key={w}>{w} <Link className="mx-card-link" href="/app/integrations">Open Connections</Link></li>)}</ul> : null}
                   {data.live && costBoard?.returnFees && isUnknown(costBoard.returnFees) ? <p className="mx-plain mx-money-adwarn" role="status" data-testid="open-returns-note">Some returned orders have no answer yet, so what they cost you and your net profit are not known. <Link className="mx-card-link" href="/app/finance?tab=expenses&view=settings&part=returns">Check these returns</Link></p> : null}
                   <WhyMoved why={data.why} />
                   <Card title="Where gross sales go" money>
@@ -209,7 +210,7 @@ function MoneyScreenBody({ ahead }: { ahead?: ReactNode }) {
                         )}
                         <dl className="mx-tiles">
                           <div><dt><span className="mx-swatch" style={{ background: "var(--mx-chart-1)" }} aria-hidden="true" /> Money in (net revenue)</dt><dd><Value state={data.revenue} format={egp} /></dd></div>
-                          <div><dt><span className="mx-swatch" style={{ background: "var(--mx-chart-2)" }} aria-hidden="true" /> Money out (total costs)</dt><dd>{costBoard ? (isUnknown(costBoard.total) ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : egp(costBoard.total.value as number)) : <span className="mx-unknown" data-value-state="unknown">Unknown</span>}</dd></div>
+                          <div><dt><span className="mx-swatch" style={{ background: "var(--mx-chart-2)" }} aria-hidden="true" /> Money out (total costs)</dt><dd>{costBoard ? (isUnknown(costBoard.total) ? <UnknownValue /> : egp(costBoard.total.value as number)) : <UnknownValue />}</dd></div>
                         </dl>
                         {data.live && costBoard?.returnFees?.value ? <p className="mx-note" style={{ margin: 0 }}>Losses on returned parcels are not in money out. They are shown apart, under Total costs.</p> : null}
                       </div>

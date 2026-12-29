@@ -21,7 +21,7 @@ export type AdsChannel = ProviderLabel & {
   dataQuality: {
     freshness: { state: "FRESH" | "STALE" | "NO_DATA"; latestSyncedAt: string | null; hoursSinceSync: number | null; staleAfterHours: number };
     capabilityGaps: { metric: string; reason: string; consequence?: string }[];
-    fx: { state: "SAME_CURRENCY" | "NOT_CONVERTED" | "UNKNOWN_CURRENCY" | "NO_ACCOUNT"; storeCurrency: string; accountCurrencies: string[]; note: string };
+    fx: { state: "SAME_CURRENCY" | "CONVERTED" | "NOT_CONVERTED" | "UNKNOWN_CURRENCY" | "NO_ACCOUNT"; storeCurrency: string; accountCurrencies: string[]; note: string };
     items: { provider?: string; code?: string; message?: string; status?: string; [key: string]: unknown }[];
   };
 };

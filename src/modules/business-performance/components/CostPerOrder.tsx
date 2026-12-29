@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Badge, Button, Card, EmptyState, PreviewDataBadge } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, PreviewDataBadge, UnknownValue, figure } from "@/shared/design-system";
 import { MoneyGate, useCanViewMoney } from "@/shared/components/MoneyGate";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
 import { guardMoney } from "@/shared/lib/money-access";
@@ -27,7 +27,7 @@ function Figure({ d }: { d: CostPerOrderResponse }) {
   return (
     <>
       <div className="mx-row" style={{ alignItems: "baseline", gap: "var(--mx-space-3)", flexWrap: "wrap" }}>
-        <strong style={{ fontSize: "var(--mx-text-kpi)" }} data-testid="cpo-figure" data-state={d.total.state}>{h.kind === "none" ? <span className="mx-unknown" data-value-state="unknown">{h.text}</span> : h.text}</strong>
+        <strong style={{ fontSize: "var(--mx-text-kpi)" }} data-testid="cpo-figure" data-state={d.total.state}>{h.kind === "none" ? <span className="mx-unknown" data-value-state="unknown">{figure(h.text)}</span> : h.text}</strong>
       </div>
       {h.caption ? <p className="mx-note" style={{ margin: 0 }} data-testid="cpo-missing">{h.caption}</p> : null}
       <p className="mx-note" style={{ margin: 0 }} data-testid="cpo-basis">{d.basis.delivered} {d.total.deliveredOrders.toLocaleString("en-US")} of {d.total.orders.toLocaleString("en-US")} orders counted as delivered.</p>
@@ -66,7 +66,7 @@ function CardBody({ d, isDemo }: { d: CostPerOrderResponse; isDemo: boolean }) {
               {components.map((c, i) => (
                 <tr key={c.key} data-component={c.key} data-state={c.state}>
                   <th scope="row"><span aria-hidden="true" className="mx-rowicon"><LineIcon name={COMPONENT_ICON[c.key] ?? "money"} size={15} /></span> {c.label}{c.why ? <span className="mx-note" style={{ display: "block", fontWeight: 400, textTransform: "none", letterSpacing: "normal" }}>{c.why}</span> : null}</th>
-                  <td data-align="end">{c.perOrder === null ? <span className="mx-unknown" data-value-state="unknown">Unknown</span> : <Bar value={c.value} max={Math.max(0, ...components.map((x) => x.value ?? 0))} color={BAR[i % BAR.length]!}>{c.perOrder}</Bar>}</td>
+                  <td data-align="end">{c.perOrder === null ? <UnknownValue /> : <Bar value={c.value} max={Math.max(0, ...components.map((x) => x.value ?? 0))} color={BAR[i % BAR.length]!}>{c.perOrder}</Bar>}</td>
                   <td data-align="end">{c.known}</td>
                 </tr>
               ))}
@@ -136,7 +136,7 @@ function LineInner() {
   const h = headline(data.total, fmt);
   return (
     <p className="mx-note" style={{ margin: 0 }} data-testid="cpo-money-line" data-demo={isDemo ? "true" : undefined}>
-      <strong>Cost per delivered order:</strong> {h.kind === "none" ? <span className="mx-unknown" data-value-state="unknown">{h.text}</span> : h.text} {h.caption ? <>{" "}{h.caption}</> : null} <Link className="mx-card-link" href="/app/orders?tab=delivery">See the split on Delivery</Link>
+      <strong>Cost per delivered order:</strong> {h.kind === "none" ? <span className="mx-unknown" data-value-state="unknown">{figure(h.text)}</span> : h.text} {h.caption ? <>{" "}{h.caption}</> : null} <Link className="mx-card-link" href="/app/orders?tab=delivery">See the split on Delivery</Link>
     </p>
   );
 }

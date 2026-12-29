@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
+import { Button, Card, EmptyState, LoadingState, UnknownValue } from "@/shared/design-system";
 import { api } from "@/shared/lib/api";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 
@@ -54,7 +54,7 @@ export function NextActionsCard({ storeId, currency, demo = false }: { storeId: 
                   <li key={i.rank} data-rank={i.rank}>
                     <strong>{i.rank}. {words(i.action)}</strong>{subject ? <span className="mx-note"> · {subject}</span> : null}
                     {i.why ? <p className="mx-note">{i.why}</p> : null}
-                    <p className="mx-note">At stake: {stake ?? <span className="mx-unknown" data-value-state="unknown">Unknown</span>}{i.source ? ` · ${words(i.source)}` : ""}</p>
+                    <p className="mx-note">At stake: {stake ?? <UnknownValue />}{i.source ? ` · ${words(i.source)}` : ""}</p>
                   </li>
                 );
               })}

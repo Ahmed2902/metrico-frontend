@@ -75,7 +75,7 @@ test("rates with nothing finished read Unknown, and a platform that does not tak
   await expect(g.getByTestId("acceptance-GOOGLE_ADS")).toHaveText("Unknown");
   await expect(g.getByTestId("failure-GOOGLE_ADS")).toHaveText("Unknown");
   await expect(g.getByTestId("gap-GOOGLE_ADS")).toContainText("No Shopify orders in this period");
-  await expect(g).toContainText("no delivered purchase has been measured yet");
+  await expect(g).toContainText("No delivered purchase has been measured yet");
   await expect(g.getByRole("table", { name: /events/ })).toContainText("Not supported by this platform");
   await expect(page.locator(".mx-channel-chip", { hasText: "Google Ads" })).toBeVisible();
 });
@@ -98,10 +98,11 @@ test("live looks like the demo: one card per platform with Sent, Accepted and Fa
   await expect(meta.getByRole("heading", { name: "Meta" })).toBeVisible();
   for (const t of ["Sent", "Accepted", "Failed", "Shopify orders", "Orders without an event"]) await expect(meta.getByText(t, { exact: true })).toBeVisible();
   await expect(meta.getByRole("img", { name: /accepted: / })).toBeVisible();
-  // A platform that is not set up keeps the same card, with Unknown instead of zeros.
+  // A platform that is not set up keeps its card, which says so once and has no figures to read, not even a 0.
   const tt = page.getByRole("region", { name: "TikTok", exact: true });
-  await expect(tt.locator("dl").first()).toContainText("Unknown");
-  await expect(tt.locator("dl").first()).not.toContainText("0");
+  await expect(tt).toContainText("Nothing is sent to this platform yet.");
+  await expect(tt.getByRole("link", { name: "Set up in Connections" })).toBeVisible();
+  await expect(tt.locator("dl")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Purchase events sent per day" })).toBeVisible();
 });
 

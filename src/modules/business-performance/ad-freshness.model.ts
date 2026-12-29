@@ -17,7 +17,7 @@ export function dayText(date: string, near: string): string {
   return Number.isNaN(t) ? "an unknown day" : new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC", ...(date.slice(0, 4) === near.slice(0, 4) ? {} : { year: "numeric" as const }) });
 }
 /** The server's sentence, with its dates written as on the rest of the page. */
-export const itemText = (i: Pick<MoneyDataQualityItem, "message">, near: string) => i.message.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => dayText(d, near));
+export const itemText = (i: Pick<MoneyDataQualityItem, "message">, near: string) => i.message.replace(/, so (?:it is|they are|that value is) Unknown(?:, not zero)?\.$/, ".").replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => dayText(d, near));
 
 export function adFreshness(res: Pick<MoneyResponse, "adChannels" | "dataQuality" | "range">): AdFreshness | undefined {
   if (!res.adChannels) return undefined;

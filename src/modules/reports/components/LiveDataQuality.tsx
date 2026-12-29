@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState, ScoreRing, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState, ScoreRing, LoadingState, UnknownValue, figure } from "@/shared/design-system";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import { useSearchParams } from "next/navigation";
 import { getDataQuality, type DataQuality } from "../data-quality.api";
 import { AREA_LABEL, SCORE_FORMULA, SEVERITY, countText, fixHref, moneyText, scoreText, scoreTone } from "../data-quality.model";
 
-const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
+const unknown = (why: string | null) => <UnknownValue title={why ?? undefined} />;
 
 /* Everything that makes the store's numbers less trustworthy, in one place, most serious first. An area that could not be read says so: it is never
    shown as clean. The money at stake is Unknown unless Metrico really knows it. */
@@ -52,7 +52,7 @@ export function LiveDataQuality({ storeId }: { storeId: string }) {
             {a.state === "UNAVAILABLE" ? (
               <p style={{ margin: 0 }} data-testid={`dq-unavailable-${a.area}`}><Badge tone="warning">Could not check</Badge> <span className="mx-note">{a.reason ?? "This source could not be read."}</span></p>
             ) : (
-              <p style={{ margin: 0 }} data-testid={`dq-score-${a.area}`}><strong>{scoreText(a.score)}</strong> <span className="mx-note">/ 100 · {a.items} {a.items === 1 ? "item" : "items"}</span></p>
+              <p style={{ margin: 0 }} data-testid={`dq-score-${a.area}`}><strong>{figure(scoreText(a.score))}</strong> <span className="mx-note">/ 100 · {a.items} {a.items === 1 ? "item" : "items"}</span></p>
             )}
           </div>
         ))}

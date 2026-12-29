@@ -3,7 +3,7 @@
 import { SegmentsCards } from "./SegmentsCards";
 import "@/modules/reports/components/report-layout.css";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, ChannelChip, DataTable, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, type Column, type ValueState, LoadingState } from "@/shared/design-system";
+import { Badge, Button, Card, ChannelChip, DataTable, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, type Column, type ValueState, LoadingState, UnknownValue } from "@/shared/design-system";
 import { GaugeCard, LineIcon } from "@/shared/design-system/kit";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
@@ -86,10 +86,10 @@ function Body({ d: answer, measure, setMeasure }: { d: CustomersResponse; measur
   const groupColumns = (title: string, kind: "channel" | "product"): Column<BreakdownGroup>[] => [
     { key: "l", header: title, render: (g) => (kind === "product" ? <ProductCell productId={g.key} title={g.key === null ? "First product not known" : g.label} sub={g.key === null ? "Some order lines could not be read" : undefined} /> : ["Meta", "TikTok", "Google"].includes(g.label) ? <ChannelChip channel={g.label.toLowerCase()}>{g.label}</ChannelChip> : g.label) },
     { key: "c", header: "New customers", align: "end", render: (g) => g.customers },
-    { key: "r", header: "Repeat rate", align: "end", render: (g) => (g.repeatRate === null ? "Unknown" : percent(g.repeatRate)) },
+    { key: "r", header: "Repeat rate", align: "end", render: (g) => (g.repeatRate === null ? <UnknownValue /> : percent(g.repeatRate)) },
     { key: "v", header: "Revenue per customer", align: "end", render: (g) => describePer(g.revenuePerCustomer, cur) },
     { key: "p", header: "Contribution per customer", align: "end", render: (g) => describePer(g.contributionPerCustomer, cur) },
-    { key: "t", header: "Revenue", align: "end", render: (g) => { const s = describeSum(g.revenue, cur); return s.known ? s.text : <span className="mx-unknown" data-value-state="unknown">{s.atLeast ?? "Unknown"}</span>; } },
+    { key: "t", header: "Revenue", align: "end", render: (g) => { const s = describeSum(g.revenue, cur); return s.known ? s.text : <span className="mx-unknown" data-value-state="unknown">{s.atLeast ?? <UnknownValue />}</span>; } },
   ];
 
   const board = d.summary ? customersBoardFromSummary(d.summary, d.cohorts.items, { current: p.range, previous: prev?.range }) : null;
@@ -148,7 +148,7 @@ function Body({ d: answer, measure, setMeasure }: { d: CustomersResponse; measur
         <Card title="Repeat rate">
           {captured && p.repeatRate !== null ? (
             <div className="mx-rings"><div className="mx-ring-item"><ScoreRing value={Math.round(p.repeatRate * 100)} label="%" tone="success" size={110} /><span>Customers who ordered more than once</span></div></div>
-          ) : <p className="mx-note" data-testid="repeat-unknown">Unknown. {captured ? "There were no customers in this period." : "It needs customer identity."}</p>}
+          ) : <p className="mx-note" data-testid="repeat-unknown">Not known yet. {captured ? "There were no customers in this period." : "It needs customer identity."}</p>}
         </Card>
       </div>
 
@@ -177,7 +177,7 @@ function Body({ d: answer, measure, setMeasure }: { d: CustomersResponse; measur
             }
             padded={false}
           >
-            <p className="mx-note mx-cohort-note" data-testid="cohort-label">{d.basis.revenue} Months that have not happened yet are a dash, not 0. A value that is not fully known reads Unknown. The current month is still filling (marked *).</p>
+            <p className="mx-note mx-cohort-note" data-testid="cohort-label">{d.basis.revenue} A dash is a month that has not happened yet, or a value that is not known yet. It is never 0. The current month is still filling (marked *).</p>
             {d.cohorts.items.length === 0 ? <EmptyState title="No cohorts yet" description="A cohort needs customers whose first order Shopify confirmed." /> : (
               <div className="mx-table-wrap">
                 <table className="mx-table mx-cohort-table" data-testid="cohort-table">
@@ -198,7 +198,7 @@ function Body({ d: answer, measure, setMeasure }: { d: CustomersResponse; measur
                           const m = row.months.find((x) => x.month === k);
                           if (!m || !m.reached) return <td key={k} data-align="end" className="mx-cohort-empty" aria-label="Not reached yet" title="Not reached yet">–</td>;
                           const { value } = cohortCell(m, measure);
-                          if (value === null) return <td key={k} data-align="end" className="mx-cohort-cell" data-cell="unknown" title="Unknown: some orders have no known value"><span className="mx-unknown" data-value-state="unknown">Unknown</span></td>;
+                          if (value === null) return <td key={k} data-align="end" className="mx-cohort-cell" data-cell="unknown" title="Not known yet: some orders have no known value"><UnknownValue /></td>;
                           return (
                             <td key={k} data-align="end" className="mx-cohort-cell" data-complete={m.complete} title={m.complete ? undefined : "This month is still filling"} style={{ background: `color-mix(in srgb, var(--mx-accent) ${Math.round(cohortHeat(row, m, measure) * 38)}%, transparent)` }}>
                               {measure === "retention" ? percent(value) : money(value, cur)}{m.complete ? "" : "*"}

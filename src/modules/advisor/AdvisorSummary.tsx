@@ -1,6 +1,6 @@
 "use client";
 
-import { BarList, Card } from "@/shared/design-system";
+import { BarList, Card, UnknownValue } from "@/shared/design-system";
 import { GaugeCard } from "@/shared/design-system/kit";
 import type { ImpactSummary, TrackRecord } from "./advisor-feed.api";
 import { AREA_LABEL, impactRange, notCountedLines, trackRecordText } from "./advisor-feed.model";
@@ -28,7 +28,7 @@ export function AdvisorSummary({ high, medium, low, impact, record, note }: { hi
       </Card>
       {impact ? (
         <Card title={`Estimated impact, next ${impact.days} days`} money>
-          <strong className="mx-adv-money" data-testid="advisor-impact">{amount ?? <span className="mx-unknown" data-value-state="unknown">Unknown</span>}</strong>
+          <strong className="mx-adv-money" data-testid="advisor-impact">{amount ?? <UnknownValue />}</strong>
           {impact.byArea.length ? <BarList ariaLabel="Estimated impact by area" items={impact.byArea.map((a, i) => ({ key: a.area, label: AREA_LABEL[a.area], value: Math.max(0, a.expected), display: `${impact.currency} ${Math.round(a.expected).toLocaleString("en-US")}`, color: COLORS[i % COLORS.length]! }))} /> : null}
           {said}
           <details className="mx-adv-how" data-testid="advisor-impact-how">

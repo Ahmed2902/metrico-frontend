@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, DataTable, EmptyState, LoadingState } from "@/shared/design-system";
+import { Badge, Button, DataTable, EmptyState, LoadingState, UnknownValue, figure } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { useSession } from "@/modules/session/SessionProvider";
 import { can } from "@/modules/team/roles";
@@ -11,7 +11,7 @@ import { actorText } from "@/modules/couriers/shipment-link.model";
 import { getShipmentDetail, type ShipmentDetail } from "../order-detail.api";
 import { label, money } from "../order-detail.model";
 
-const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
+const unknown = (why: string | null) => <UnknownValue title={why ?? undefined} />;
 const Row = ({ label: l, children }: { label: string; children: React.ReactNode }) => <div><dt>{l}</dt><dd>{children}</dd></div>;
 
 /* Everything Metrico knows about one courier shipment: what the courier reported (a missing fee or cash amount is Unknown with its reason, never 0),
@@ -92,7 +92,7 @@ export function LiveShipmentPanel({ storeId, shipmentId, timeZone, onOpenOrder, 
         <h3 className="mx-section-title">Status history</h3>
         {d.statusHistory.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>No status changes have been recorded.</p> : (
           <ol className="mx-timeline" aria-label="Shipment status history">
-            {d.statusHistory.map((e) => <li key={e.id}><strong>{label(e.status)}</strong> <span className="mx-note">{at(e.occurredAt)}{e.rawType || e.rawState !== null ? ` · courier ${e.rawType ?? "?"}/${e.rawState ?? "?"}` : ""}{e.source ? ` · ${label(e.source)}` : ""}</span></li>)}
+            {d.statusHistory.map((e) => <li key={e.id}><strong>{figure(label(e.status))}</strong> <span className="mx-note">{at(e.occurredAt)}{e.rawType || e.rawState !== null ? ` · courier ${e.rawType ?? "?"}/${e.rawState ?? "?"}` : ""}{e.source ? ` · ${label(e.source)}` : ""}</span></li>)}
           </ol>
         )}
       </section>

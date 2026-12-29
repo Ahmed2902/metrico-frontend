@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Card, ChannelMark, Sparkline } from "@/shared/design-system";
+import { Card, ChannelMark, Sparkline, UnknownValue } from "@/shared/design-system";
 import { GaugeCard } from "@/shared/design-system/kit";
 import type { Channel } from "@/modules/demo-data/types";
 
@@ -11,7 +11,7 @@ export type ChannelSpend = {
   /** The platform's own ROAS. Null when it reports none. */ roas: number | null;
   /** What the platform says it drove, in words. */ detail?: ReactNode; /** For example "At least EGP 200". */ note?: string | null; daily?: number[];
 };
-const unknown = <span className="mx-unknown" data-value-state="unknown">Unknown</span>;
+const unknown = <UnknownValue />;
 
 /* Ad spend by platform: a half circle of the known spend, and one tile per platform with its spend, the platform's own ROAS and what it reports. Platform-reported numbers stay apart from Shopify. */
 export function SpendByChannelCard({ rows, format, total, totalLabel }: { rows: ChannelSpend[]; format: (n: number) => string; total: string; totalLabel: string }) {

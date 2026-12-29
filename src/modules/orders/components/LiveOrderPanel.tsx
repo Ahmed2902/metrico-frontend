@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { RestrictedValue } from "@/shared/design-system/Restricted";
-import { Badge, Button, EmptyState, KpiTile, ProductImage, RestrictedState, LoadingState } from "@/shared/design-system";
+import { Badge, Button, EmptyState, KpiTile, ProductImage, RestrictedState, LoadingState, UnknownValue } from "@/shared/design-system";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { formatStoreDate } from "@/shared/lib/store-time";
@@ -13,7 +13,7 @@ import { getOrderDetail, type OrderDetail, type OrderLine, type OrderProfit, typ
 import { deliveryNote, profitLabel, profitSteps, profitText, shopifyOrderUrl, timelineOf } from "../order-summary.model";
 import { feeSourceText, feeSourceTone, channelText, flagText, OUTCOME_LABEL, allocationText, costFor, costReason, coverageText, discountCodeList, feeReason, label, lineDiscount, lineNet, money, num, qty, refundedUnits } from "../order-detail.model";
 
-const unknown = (why: string | null) => <span className="mx-unknown" data-value-state="unknown" title={why ?? undefined}>Unknown</span>;
+const unknown = (why: string | null) => <UnknownValue title={why ?? undefined} />;
 const Row = ({ label: l, children }: { label: string; children: React.ReactNode }) => <div><dt>{l}</dt><dd>{children}</dd></div>;
 const when = (iso: string | null | undefined, tz: string) => (iso ? formatStoreDate(iso, tz, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : <span className="mx-note">Not recorded</span>);
 
@@ -194,7 +194,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
             {costs.totals.unknownItems > 0 ? <Row label="Custom costs with no amount">{qty(costs.totals.unknownItems)}</Row> : null}
           </dl>
         ) : null}
-        {costs && money$ && costs.orderItems.length ? <ul className="mx-plain" aria-label="Other costs on this order">{costs.orderItems.map((i) => <li key={i.itemKey ?? i.name} className="mx-note">{i.name} ({label(i.category)}): {i.amount === null ? "Unknown" : money(i.amount, costs.currency)}</li>)}</ul> : null}
+        {costs && money$ && costs.orderItems.length ? <ul className="mx-plain" aria-label="Other costs on this order">{costs.orderItems.map((i) => <li key={i.itemKey ?? i.name} className="mx-note">{i.name} ({label(i.category)}): {i.amount === null ? <UnknownValue /> : money(i.amount, costs.currency)}</li>)}</ul> : null}
       </section>
 
       {money$ ? <OrderProfitSection s={d.profit} /> : null}

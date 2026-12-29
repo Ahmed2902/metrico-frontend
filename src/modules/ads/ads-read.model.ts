@@ -20,7 +20,8 @@ export const STATE_NOTE: Record<SpendState, string> = { KNOWN: "", PARTIAL: "Onl
 export const FRESHNESS_LABEL = { FRESH: "Up to date", STALE: "Stale: no sync for 48 hours", NO_DATA: "No data yet" } as const;
 export const FX_LABEL = {
   SAME_CURRENCY: "Same currency as the store",
-  NOT_CONVERTED: "Another currency: not converted, left out of spend",
+  CONVERTED: "Another currency: converted at each day's rate",
+  NOT_CONVERTED: "Another currency, with no exchange rate: left out of spend",
   UNKNOWN_CURRENCY: "Unknown currency: left out of spend",
   NO_ACCOUNT: "No ad account",
 } as const;

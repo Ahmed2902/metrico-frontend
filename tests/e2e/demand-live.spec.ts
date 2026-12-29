@@ -117,7 +117,7 @@ test("an untracked variant reads Unknown with its reason in the panel", async ({
   await expect(page.getByRole("table", { name: "Demand by variant" }).getByRole("row", { name: /Gift card/ })).toContainText("Stock-outs not left out");
   await page.getByTestId("demand-v9").click();
   const d = page.getByTestId("demand-drawer");
-  await expect(d).toContainText("Unknown: Shopify does not track inventory");
+  await expect(d).toContainText("Shopify does not track inventory");
   await expect(d.getByTestId("window-28")).toContainText("stock-outs could not be left out");
 });
 

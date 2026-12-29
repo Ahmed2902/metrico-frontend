@@ -1,3 +1,4 @@
+import { figure } from "@/shared/design-system";
 import type { ReactNode } from "react";
 
 /* Small structured pieces for the Tracking screens: labelled number tiles, a step-by-step journey and chips. They replace long lines of text. */
@@ -11,7 +12,7 @@ export function StatGrid({ items, label, testid }: { items: Stat[]; label: strin
       {items.map((s) => (
         <li key={s.label} className="mx-stat" data-tone={s.tone}>
           <span className="mx-stat-label">{s.label}</span>
-          <strong className="mx-stat-value" data-testid={s.testid}>{s.value}</strong>
+          <strong className="mx-stat-value" data-testid={s.testid}>{figure(s.value)}</strong>
           {s.hint ? <span className="mx-stat-hint">{s.hint}</span> : null}
         </li>
       ))}
@@ -36,7 +37,7 @@ export function Journey({ steps, label }: { steps: { label: string; done: boolea
 export function Chips({ items, label }: { items: { label: string; value?: ReactNode; muted?: boolean }[]; label: string }) {
   return (
     <ul className="mx-chip-list" aria-label={label}>
-      {items.map((c) => <li key={c.label} className="mx-chip" data-muted={c.muted}><span>{c.label}</span>{c.value !== undefined ? <> <strong>{c.value}</strong></> : null}</li>)}
+      {items.map((c) => <li key={c.label} className="mx-chip" data-muted={c.muted}><span>{c.label}</span>{c.value !== undefined ? <> <strong>{figure(c.value)}</strong></> : null}</li>)}
     </ul>
   );
 }

@@ -44,7 +44,7 @@ test("a cost that is only partly known is drawn at its known part, and the rest 
   await live(page, "partial");
   const all = (await parts(page)).join(" | ");
   expect(all).toContain("Product cost: At least");
-  expect(all).toContain("Not known yet: Unknown");
+  expect(all).toContain("Not known yet: —");
   expect(all).not.toMatch(/Net profit/);
   await expect(page.getByTestId("gross-flow-unknown")).toContainText("Payment fees");
   // Money out is not known for these periods: no line, and never 0.

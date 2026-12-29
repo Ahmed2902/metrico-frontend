@@ -1,4 +1,5 @@
 "use client";
+import { UnknownValue } from "@/shared/design-system";
 import { activeAdChannels as marketingFeatures } from "@/shared/config/ad-channels";
 import { isLaunchProviderVisible } from "../launch-advertising-policy";
 import { useState } from "react";
@@ -115,7 +116,7 @@ export function AcquisitionPanel() {
                   </td>
                   <td>
                     {item.provider?.toLowerCase() ??
-                      (item.channel === "DIRECT" ? "Direct" : "Unknown")}
+                      (item.channel === "DIRECT" ? "Direct" : <UnknownValue />)}
                   </td>
                   <td>{item.touches}</td>
                   <td>
