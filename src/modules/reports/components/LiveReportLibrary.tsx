@@ -8,7 +8,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Badge, Button, Card, Drawer, EmptyState, LoadingState } from "@/shared/design-system";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { alreadyExistsId, blockedMissing, createReport, errorCode, getReadiness, listReports, type Missing, type Readiness, type ReportItem } from "../report-snapshots.api";
-import { COMPLETENESS, MONTH_REPORT, REASONS_BY_CODE, SEVERITY_TEXT, TYPE_HELP, TYPE_LABEL, defaultPeriod, periodText, readinessNote, sectionLabel, typeLabel, validatePeriod, versionText } from "../report-snapshots.model";
+import { COMPLETENESS, REASONS_BY_CODE, SEVERITY_TEXT, TYPE_HELP, defaultPeriod, isMonthReport, periodText, readinessNote, sectionLabel, typeLabel, validatePeriod, versionText } from "../report-snapshots.model";
+import { ReportTypeOptions } from "./ReportTypeOptions";
 import { SourceChips } from "./report-layout";
 import { ReportDetailPanel } from "./ReportDetailPanel";
 
@@ -58,7 +59,7 @@ export function LiveReportLibrary({ storeId, canCreate, canShare, timeZone, demo
         actions={
           <div className="mx-row">
             <label className="mx-filter-field"><span>Type</span>
-              <select aria-label="Report type" value={type} onChange={(e) => setType(e.target.value)}><option value="">All types</option>{Object.entries(TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+              <select aria-label="Report type" value={type} onChange={(e) => setType(e.target.value)}><option value="">All types</option><ReportTypeOptions /></select>
             </label>
             <label className="mx-row" style={{ gap: "var(--mx-space-2)" }}><input type="checkbox" checked={superseded} onChange={(e) => setSuperseded(e.target.checked)} /> Show older versions</label>
           </div>
@@ -92,7 +93,7 @@ function CreateReport({ storeId, canManage, timeZone, onOpen, demo }: { demo: bo
   const [days, setDays] = useState(initial);
   const lastMonth = addMonths(monthOf(today), -1);
   const [month, setMonth] = useState(lastMonth);
-  const byMonth = type === MONTH_REPORT, withPnl = useStoreFlag(PROFIT_AND_LOSS_FLAG);
+  const byMonth = isMonthReport(type), withPnl = useStoreFlag(PROFIT_AND_LOSS_FLAG);
   const { from, to } = byMonth ? (isMonth(month) ? { from: `${month}-01`, to: lastDay(month) } : { from: "", to: "" }) : days;
   const setFrom = (v: string) => setDays((d) => ({ ...d, from: v })), setTo = (v: string) => setDays((d) => ({ ...d, to: v }));
   const [ready, setReady] = useState<Readiness | null>(null);
@@ -129,7 +130,7 @@ function CreateReport({ storeId, canManage, timeZone, onOpen, demo }: { demo: bo
       <div className="mx-stack" data-testid="report-create">
         <div className="mx-row">
           <label className="mx-filter-field"><span>Report</span>
-            <select aria-label="New report type" value={type} onChange={(e) => setType(e.target.value)}>{Object.entries(TYPE_LABEL).filter(([k]) => k !== MONTH_REPORT || withPnl).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <select aria-label="New report type" value={type} onChange={(e) => setType(e.target.value)}><ReportTypeOptions withPnl={withPnl} /></select>
           </label>
           {byMonth ? <label className="mx-filter-field"><span>Month (a finished one)</span><input type="month" aria-label="Report month" value={month} max={lastMonth} onChange={(e) => setMonth(e.target.value)} /></label> : <>
           <label className="mx-filter-field"><span>From</span><input type="date" aria-label="Report from" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></label>

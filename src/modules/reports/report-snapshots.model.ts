@@ -2,12 +2,22 @@ import type { Completeness, LinkStatus, Missing, ReportItem, Source, SourceState
 
 /* Words and checks for report snapshots and their links. Pure functions. A section that was not made is "Not included: <reason>", never 0. */
 
-export const TYPE_LABEL: Record<string, string> = { MONEY_SUMMARY: "Money summary", DELIVERY_SUMMARY: "Delivery summary", DAILY_BRIEF: "Daily brief", WEEKLY_REVIEW: "Weekly review", MONTHLY_REVIEW: "Monthly review", WEEKLY_BUSINESS_REVIEW: "Weekly business review", PROFIT_AND_LOSS: "Profit and loss" };
-export const TYPE_HELP: Record<string, string> = { WEEKLY_REVIEW: "The week (Sunday to Saturday) against the one before, products to watch, goals and decisions.", MONTHLY_REVIEW: "The month against the one before, with goals and decisions.", DAILY_BRIEF: "Yesterday at a glance, with what to watch.", MONEY_SUMMARY: "Revenue and orders for a period.", DELIVERY_SUMMARY: "Fulfilment and, with a courier, delivery outcomes.", WEEKLY_BUSINESS_REVIEW: "Money, delivery and data quality in one report.", PROFIT_AND_LOSS: "One finished month from gross sales to net profit, kept as it was on the day it was made." };
+export const TYPE_LABEL: Record<string, string> = { MONEY_SUMMARY: "Money summary", DELIVERY_SUMMARY: "Delivery summary", DAILY_BRIEF: "Daily brief", WEEKLY_REVIEW: "Weekly review", MONTHLY_REVIEW: "Monthly review", WEEKLY_BUSINESS_REVIEW: "Weekly business review", PROFIT_AND_LOSS: "Profit and loss", MONTH_END_PACK: "Month-end pack", ADS_REPORT: "Ads report", STOCK_REPORT: "Stock and reorder", PRODUCT_REPORT: "Product profit", CUSTOMER_REPORT: "Customers" };
+export const TYPE_HELP: Record<string, string> = { WEEKLY_REVIEW: "The week (Sunday to Saturday) against the one before, products to watch, goals and decisions.", MONTHLY_REVIEW: "The month against the one before, with goals and decisions.", DAILY_BRIEF: "Yesterday at a glance, with what to watch.", MONEY_SUMMARY: "Revenue and orders for a period.", DELIVERY_SUMMARY: "Fulfilment and, with a courier, delivery outcomes.", WEEKLY_BUSINESS_REVIEW: "Money, delivery and data quality in one report.", PROFIT_AND_LOSS: "One finished month from gross sales to net profit, kept as it was on the day it was made.",
+  MONTH_END_PACK: "One finished month for your accountant: the profit and loss, every cost of the month, and what is still owed.", ADS_REPORT: "What each ad channel and campaign cost and brought in.", STOCK_REPORT: "The stock at the moment the report is made, and what to order next.", PRODUCT_REPORT: "What each product sold and what you kept of it.", CUSTOMER_REPORT: "New and returning customers of the period." };
+/** The headings that ready-made reports and the list of types stand under, by the names the server gives them. */
+export const REPORT_GROUPS: { id: string; label: string; types: string[] }[] = [
+  { id: "BUSINESS", label: "Your business", types: ["DAILY_BRIEF", "WEEKLY_REVIEW", "MONTHLY_REVIEW", "WEEKLY_BUSINESS_REVIEW"] },
+  { id: "MONEY", label: "Money", types: ["MONEY_SUMMARY", "PROFIT_AND_LOSS", "MONTH_END_PACK"] },
+  { id: "ADS", label: "Ads", types: ["ADS_REPORT"] },
+  { id: "STOCK_AND_PRODUCTS", label: "Stock and products", types: ["STOCK_REPORT", "PRODUCT_REPORT"] },
+  { id: "CUSTOMERS", label: "Customers", types: ["CUSTOMER_REPORT"] },
+  { id: "DELIVERY", label: "Delivery", types: ["DELIVERY_SUMMARY"] },
+];
 export const typeLabel = (t: string) => TYPE_LABEL[t] ?? t.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-export const SECTION_LABEL: Record<string, string> = { money: "What you kept", commerce: "Orders placed", fulfilment: "Fulfilment in Shopify", courierOutcomes: "Delivery by the courier", dataQuality: "Data quality", profitAndLoss: "Profit and loss" };
+export const SECTION_LABEL: Record<string, string> = { money: "What you kept", commerce: "Orders placed", fulfilment: "Fulfilment in Shopify", courierOutcomes: "Delivery by the courier", dataQuality: "Data quality", profitAndLoss: "Profit and loss", adsReport: "Ads", stockReport: "Stock and reorder", productReport: "Product profit", customerReport: "Customers", monthCosts: "Costs and expenses", owedMoney: "Who owes what" };
 export const sectionLabel = (s: string) => SECTION_LABEL[s] ?? s;
-export const SECTION_ORDER = ["money", "commerce", "fulfilment", "courierOutcomes", "dataQuality"] as const;
+export const SECTION_ORDER = ["money", "commerce", "fulfilment", "courierOutcomes", "dataQuality", "adsReport", "stockReport", "productReport", "customerReport", "profitAndLoss", "monthCosts", "owedMoney"] as const;
 
 export const SOURCE_LABEL: Record<string, string> = { SHOPIFY: "Shopify", META: "Meta", TIKTOK: "TikTok", GOOGLE_ADS: "Google Ads", COURIER: "Courier" };
 export const sourceLabel = (s: string) => SOURCE_LABEL[s] ?? s;
@@ -40,8 +50,8 @@ export function periodText(p: { from: string; to: string }): string {
 }
 export const versionText = (r: Pick<ReportItem, "version" | "correctionReason">) => (r.version === 1 ? "Version 1" : `Version ${r.version}${r.correctionReason ? `, corrected: ${r.correctionReason}` : ""}`);
 
-/** A profit and loss is one whole month that is over. */
-export const MONTH_REPORT = "PROFIT_AND_LOSS";
+/** Of one whole month that is over, and sent every month. They hold the profit and loss, so they need its switch. */
+export const isMonthReport = (type: string) => type === "PROFIT_AND_LOSS" || type === "MONTH_END_PACK";
 
 /** Completed days only: the latest day a report can end on is yesterday. Defaults to the last full week. */
 export function defaultPeriod(today: string): { from: string; to: string } {

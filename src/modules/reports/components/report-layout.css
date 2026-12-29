@@ -19,3 +19,35 @@
 html body .stride-workspace .mx-rep-panel .mx-table-wrap .mx-table { min-inline-size: 0; }
 .mx-rep-panel .mx-table :is(th, td) { white-space: normal; overflow-wrap: break-word; }
 @media (max-width: 720px) { html body .stride-workspace .mx-rep-panel .mx-table:not(.mx-pl-table) :is(th, td) { padding-inline: 7px; } }
+/* A sheet: figures, tables and notes. */
+.mx-sheet { container-type: inline-size; }
+.mx-sheet > p, .mx-sheet-block > p { margin: 0; }
+.mx-sheet-notes { display: grid; gap: 6px; }
+.mx-sheet-notes > p { margin: 0; }
+.mx-sheet [data-tone="good"] { color: var(--mx-success); }
+.mx-sheet [data-tone="bad"] { color: var(--mx-danger); }
+.mx-sheet-unknown { color: var(--mx-text-muted); font-weight: 400; }
+.mx-sheet-block { display: grid; gap: var(--mx-space-2); min-inline-size: 0; }
+.mx-sheet-block h4 { margin: 0; font: 600 var(--mx-text-base)/1.35 var(--mx-font); }
+.mx-sheet-table { display: table; inline-size: 100%; border-radius: 12px; background: var(--mx-surface); font-size: var(--mx-text-sm); font-variant-numeric: tabular-nums; }
+.mx-sheet-head { display: table-header-group; }
+/* A list without columns needs no line of names. */
+.mx-sheet-head[data-empty] { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.mx-sheet-body { display: table-row-group; }
+.mx-sheet-table [role="row"] { display: table-row; }
+.mx-sheet-table [role="row"] > * { display: table-cell; padding: 9px 10px; border-block-end: 1px solid var(--mx-border); vertical-align: top; overflow-wrap: break-word; }
+.mx-sheet-body > :last-child > * { border-block-end: 0; }
+.mx-sheet-head [role="row"] > * { color: var(--mx-text-muted); font-size: var(--mx-text-xs); font-weight: 500; vertical-align: bottom; }
+.mx-sheet-body [role="rowheader"] { font-weight: 600; }
+.mx-sheet-table small { display: block; color: var(--mx-text-muted); font-size: var(--mx-text-xs); font-weight: 400; }
+.mx-sheet-table [data-align="end"] { text-align: end; }
+.mx-sheet-label { display: none; }
+@container (max-width: 600px) {
+  .mx-sheet-table, .mx-sheet-body { display: block; }
+  .mx-sheet-head { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mx-sheet-body [role="row"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px 12px; padding: 12px; border-block-end: 1px solid var(--mx-border); }
+  .mx-sheet-body > [role="row"]:last-child { border-block-end: 0; }
+  .mx-sheet-body [role="row"] > * { display: block; padding: 0; border: 0; text-align: start; min-inline-size: 0; }
+  .mx-sheet-body [role="rowheader"] { grid-column: 1 / -1; }
+  .mx-sheet-body .mx-sheet-label { display: block; color: var(--mx-text-muted); font-size: var(--mx-text-xs); }
+}

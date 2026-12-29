@@ -15,6 +15,8 @@ import { Result, Statement, ToFix } from "@/modules/profit-and-loss/Statement";
 import type { ProfitAndLoss } from "@/modules/profit-and-loss/profit-and-loss.api";
 import { closedDay, ordersText as countedText } from "@/modules/profit-and-loss/profit-and-loss.model";
 import "@/modules/profit-and-loss/profit-and-loss.css";
+import { hiddenText, isSheet } from "../sheet.model";
+import { SheetSection } from "./SheetSection";
 import { KvTable, ScoreBar, Tile, Tiles } from "./report-layout";
 import { SEVERITY_TEXT, sectionLabel, sectionStatus } from "../report-snapshots.model";
 
@@ -23,19 +25,24 @@ const num = (v: unknown): number | null => (typeof v === "number" && Number.isFi
 const n0 = (v: unknown) => { const x = num(v); return x === null ? unknown() : count(x); };
 
 /** A breakdown's rows with the note when the server left small groups out for privacy. */
-const Suppressed = ({ n }: { n: unknown }) => (typeof n === "number" && n > 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="suppressed-rows">{n} small {n === 1 ? "group is" : "groups are"} hidden for privacy.</p> : null);
+const Suppressed = ({ n }: { n: unknown }) => (typeof n === "number" && n > 0 ? <p className="mx-note" style={{ margin: 0 }} data-testid="suppressed-rows">{hiddenText(n)}</p> : null);
+
+/** A Viewer gets null for these: the reason is their role, and not that the report has no such part. */
+const MONEY_SECTIONS = ["adsReport", "stockReport", "productReport", "customerReport", "monthCosts", "owedMoney"];
 
 /* The sections of a stored report, as numbers in words. Used by the report panel and by the public page, so a shared report reads the same. A section that
    is not in the snapshot is "Not included: <reason>"; a missing number is Unknown. Nothing here is recomputed: it is what was stored. */
 export function ReportSections({ content, missing, links = true }: { content: ReportContent; missing: Pick<Missing, "section" | "reason" | "severity">[]; /** Off on a public link: no paths into the app. */ links?: boolean }) {
   if (hasReview(content)) return <ReviewSections review={content.review} links={links} />;
-  const status = sectionStatus(content as Record<string, unknown>, missing);
+  const raw = content as Record<string, unknown>, status = sectionStatus(raw, missing);
   return (
     <div className="mx-stack" data-testid="report-sections">
       {status.map((s) => (
         <section key={s.name} aria-label={sectionLabel(s.name)} data-testid={`section-${s.name}`} data-present={s.present} className="mx-rep-section">
-          <h3 className="mx-section-title">{sectionLabel(s.name)}</h3>
-          {s.name === "commerce" && !s.present && !moneyAllowed() ? <MoneyGate title="Orders placed" what="The orders of the period and what customers pay for them."><span /></MoneyGate>
+          <h3 className="mx-section-title">{isSheet(raw[s.name]) ? (raw[s.name] as { title: string }).title : sectionLabel(s.name)}</h3>
+          {MONEY_SECTIONS.includes(s.name) && raw[s.name] === null && !moneyAllowed() ? <MoneyGate title={sectionLabel(s.name)} what="This part of the report."><span /></MoneyGate>
+            : isSheet(raw[s.name]) ? <SheetSection sheet={raw[s.name] as never} />
+            : s.name === "commerce" && !s.present && !moneyAllowed() ? <MoneyGate title="Orders placed" what="The orders of the period and what customers pay for them."><span /></MoneyGate>
             : !s.present ? <p style={{ margin: 0 }} data-testid={`not-included-${s.name}`}><Badge tone="warning">Not included</Badge> {s.reason ?? "This section is not in the report."} <span className="mx-note">It is not shown as 0.</span></p>
             : s.name === "money" ? <MoneyGate title="What you kept" what="Sales, costs and net profit of the period."><MoneyKept data={content.money as ReportMoney} /></MoneyGate>
             : s.name === "commerce" ? <MoneyGate title="Orders placed" what="The orders of the period and what customers pay for them."><Commerce data={content.commerce as BusinessPerformance} /></MoneyGate>
