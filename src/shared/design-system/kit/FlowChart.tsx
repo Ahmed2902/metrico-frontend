@@ -1,5 +1,8 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWidth } from "./useWidth";
+
+/** Layout is read before the first paint in the browser; the server has none. */
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export type FlowPart = { key: string; label: string; /** Size of the band. Zero or less is not drawn. */ value: number; /** The figure in words, for example "EGP 1,200" or "At least EGP 90". */ display: string; /** For example "27%". */ share?: string; color: string; /** Something not known yet: drawn as a hatched band. */ open?: boolean };
 
@@ -8,6 +11,25 @@ export type FlowPart = { key: string; label: string; /** Size of the band. Zero 
 export function FlowChart({ inflows, outflows, ariaLabel }: { inflows: FlowPart[]; outflows: FlowPart[]; ariaLabel: string }) {
   const [wrap, W] = useWidth<HTMLDivElement>(900);
   const [active, setActive] = useState<string | null>(null);
+  // On a phone the words are measured, because their width depends on the font of the device. Until then it is a guess from their length.
+  const svg = useRef<SVGSVGElement>(null), [measured, setMeasured] = useState<number[]>([]);
+  const text = outflows.map((p) => `${p.label}|${p.display}|${p.share ?? ""}`).join("\n");
+  useBrowserLayoutEffect(() => {
+    let gone = false;
+    const measure = () => {
+      if (gone || !svg.current) return;
+      setMeasured([...svg.current.querySelectorAll<SVGTextElement>(".mx-flow-end > text")].map((t) => {
+        const drawn = t.getAttribute("textLength");
+        t.removeAttribute("textLength");
+        const own = t.getComputedTextLength();
+        if (drawn) t.setAttribute("textLength", drawn);
+        return own;
+      }));
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    return () => { gone = true; };
+  }, [text, W]);
   const ins = inflows.filter((p) => p.value > 0), outs = outflows.filter((p) => p.value > 0);
   const total = Math.max(ins.reduce((s, p) => s + p.value, 0), outs.reduce((s, p) => s + p.value, 0));
   if (total <= 0) return null;
@@ -15,7 +37,13 @@ export function FlowChart({ inflows, outflows, ariaLabel }: { inflows: FlowPart[
   const scale = (narrow ? 210 : 240) / total, bar = narrow ? 8 : 10, minStep = narrow ? 36 : 25;
   // The longest line on the right decides how much room the words get, so the end of an amount or of a name is never cut off.
   const words = Math.max(...outs.map((p) => p.label.length + p.display.length + (p.share ? p.share.length + 3 : 0) + 2));
-  const left = narrow ? 0 : 132, right = W - (narrow ? Math.min(W * 0.66, Math.max(150, Math.max(...outs.map((p) => Math.max(p.label.length * 7.1, (p.display.length + (p.share ? p.share.length + 3 : 0)) * 6.6))) + bar + 12)) : Math.min(W * 0.45, Math.max(292, words * 6.8 + 26)));
+  // Two lines for each part: its name and its figure.
+  const known = narrow && measured.length === outs.length * 2 ? measured : null;
+  const widest = known ? Math.max(...known) : Math.max(...outs.map((p) => Math.max(p.label.length * 7.1, (p.display.length + (p.share ? p.share.length + 3 : 0)) * 6.6)));
+  const left = narrow ? 0 : 132, right = W - (narrow ? Math.min(W * 0.72, Math.max(150, widest + bar + 12)) : Math.min(W * 0.45, Math.max(292, words * 6.8 + 26)));
+  // A name wider than all the room there is gets drawn a little tighter, never cut off.
+  const room = W - right - bar - 8;
+  const fit = (line: number) => (known && known[line]! > room ? { textLength: room, lengthAdjust: "spacingAndGlyphs" as const } : {});
   const thick = (v: number) => Math.max(3, v * scale);
   // Right side, top to bottom: a band never sits closer to the one above than its label needs.
   let y = 6, lastMiddle = -Infinity;
@@ -37,7 +65,7 @@ export function FlowChart({ inflows, outflows, ariaLabel }: { inflows: FlowPart[
   return (
     <div className="mx-flow" ref={wrap}>
       {narrow ? <ul className="mx-flow-in" aria-hidden="true">{sources.map((s) => <li key={s.key}><span className="mx-swatch" style={{ background: s.color }} />{s.label} <strong>{s.display}</strong></li>)}</ul> : null}
-      <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} role="img" aria-label={ariaLabel} className="mx-flow-svg" onMouseLeave={() => setActive(null)}>
+      <svg ref={svg} viewBox={`0 0 ${W} ${height}`} width={W} height={height} role="img" aria-label={ariaLabel} className="mx-flow-svg" onMouseLeave={() => setActive(null)}>
         <defs><pattern id="mx-flow-open" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--mx-surface-muted)" /><line x1="0" y1="0" x2="0" y2="6" stroke="var(--mx-border-strong)" strokeWidth="2" /></pattern></defs>
         <g className="mx-reveal">
           {bands.map((b) => (
@@ -56,11 +84,11 @@ export function FlowChart({ inflows, outflows, ariaLabel }: { inflows: FlowPart[
           const middle = Math.max(s.a + s.h / 2, i > 0 ? sources[i - 1]!.a + sources[i - 1]!.h / 2 + 42 : 16);
           return <g key={s.key}><text x={left - 12} y={Math.min(middle, height - 18) - 2} textAnchor="end" className="mx-flow-name">{s.label}</text><text x={left - 12} y={Math.min(middle, height - 18) + 15} textAnchor="end" className="mx-flow-figure">{s.display}</text></g>;
         })}
-        {bands.map((b) => (
+        {bands.map((b, i) => (
           <g key={b.key} data-dim={active !== null && active !== b.key ? "true" : undefined} className="mx-flow-end" onMouseEnter={() => setActive(b.key)}>
             <rect x={right} y={b.top} width={bar} height={b.h} rx="3" fill={b.open ? "var(--mx-border-strong)" : b.color} />
             {narrow ? (
-              <><text x={right + bar + 8} y={b.top + b.h / 2 - 3} className="mx-flow-name">{b.label}</text><text x={right + bar + 8} y={b.top + b.h / 2 + 12} className="mx-flow-figure">{b.display}{b.share ? ` · ${b.share}` : ""}</text></>
+              <><text x={right + bar + 8} y={b.top + b.h / 2 - 3} className="mx-flow-name" {...fit(i * 2)}>{b.label}</text><text x={right + bar + 8} y={b.top + b.h / 2 + 12} className="mx-flow-figure" {...fit(i * 2 + 1)}>{b.display}{b.share ? ` · ${b.share}` : ""}</text></>
             ) : (
               <text x={right + bar + 12} y={b.top + b.h / 2 + 4}><tspan className="mx-flow-name">{b.label}</tspan><tspan className="mx-flow-figure">{`  ${b.display}${b.share ? ` · ${b.share}` : ""}`}</tspan></text>
             )}

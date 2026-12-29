@@ -76,13 +76,17 @@ test("a full store shows the same cards on real data as in the demo", async ({ p
   for (const path of PAGES) expect(live[path]!.filter((t) => !own.includes(t)), path).toEqual(await titles(path));
 });
 
-test("on a phone the names in Where gross sales go are not cut off", async ({ page }) => {
+for (const font of ["the font of the app", "a much wider font"]) test(`on a phone the names in Where gross sales go are not cut off in ${font}`, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
+  // The words take the room they need in the font the device draws them in, which is not always ours.
+  if (font === "a much wider font") await page.addInitScript(() => { const add = () => { const s = document.createElement("style"); s.textContent = ".mx-flow-svg text { font-family: monospace !important; letter-spacing: 1.5px; }"; document.documentElement.append(s); }; if (document.documentElement) add(); else document.addEventListener("readystatechange", add, { once: true }); });
   await startLive(page);
   await setupApproved(page, thinStore());
   await page.goto("/app/finance");
   const chart = page.getByTestId("gross-flow").locator("svg");
   await expect(chart.getByText("VAT collected from customers", { exact: true })).toBeVisible();
-  const box = (await chart.boundingBox())!;
-  for (const name of await chart.locator(".mx-flow-name").all()) { const b = (await name.boundingBox())!; expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 0.5); }
+  await expect(async () => {
+    const box = (await chart.boundingBox())!;
+    for (const words of await chart.locator(".mx-flow-end > text").all()) { const b = (await words.boundingBox())!; expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 0.5); }
+  }).toPass({ timeout: 5000 });
 });
