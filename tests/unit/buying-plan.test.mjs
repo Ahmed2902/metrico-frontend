@@ -179,3 +179,27 @@ test('the difference the server sends between payments and total is said in word
   // Even when the payments do not add up, no figure from the server means nothing is said. An empty list with a difference is "nothing to pay".
   for (const none of [gap(0), gap(null), gap(undefined), gap(1000, [])]) assert.equal(none, null);
 });
+
+test('the costs of an order: only what changed is sent, empty is not said, and a wrong number is named', () => {
+  const p = { currency: 'EGP', status: 'RECEIVED', receivedDate: '2026-12-15', freightAmount: 500, customsAmount: null, setsProductCost: false, lines: [{ variantId: 'v1', title: 'Shirt', units: 5, unitCost: null }, { variantId: null, title: 'Tags', units: 1, unitCost: 5 }] };
+  const d = m.costsDraft(p);
+  assert.deepEqual(d, { freight: '500', customs: '', prices: ['', '5'] });
+  assert.deepEqual(m.checkCosts(d, p).errors, ['Nothing has changed yet.']);
+  assert.deepEqual(m.checkCosts({ freight: '', customs: '0', prices: ['0', '5.00'] }, p).value, { freightAmount: null, customsAmount: 0, prices: [{ line: 0, unitCost: 0 }] });
+  assert.deepEqual(m.checkCosts({ freight: '-1', customs: '', prices: ['x', ''] }, p).errors, ['Freight must be a number. Leave it empty if you do not know it yet.', 'Shirt: the price must be a number. Leave it empty if you do not know it.']);
+});
+
+test('what an order does to the profit is said only once it arrived and the server says it', () => {
+  const day = (d) => d, l = (unitCost, variantId = 'v1') => ({ variantId, title: 'x', units: 1, unitCost });
+  const p = (over) => ({ status: 'RECEIVED', receivedDate: '2026-12-15', freightAmount: null, customsAmount: null, setsProductCost: true, lines: [l(5)], ...over });
+  const used = 'Used in your profit since 2026-12-15, averaged with the stock you had left.', add = 'Add the price so your profit can use it.';
+  assert.deepEqual(m.profitUse(p({}), day), [used]);
+  assert.deepEqual(m.profitUse(p({ setsProductCost: false, lines: [l(null)] }), day), [add]);
+  assert.deepEqual(m.profitUse(p({ lines: [l(5), l(null)] }), day), [used, add]);
+  // Boxes without a price matter only when there is freight to share.
+  assert.deepEqual(m.profitUse(p({ lines: [l(5), l(null, null)] }), day), [used]);
+  assert.deepEqual(m.profitUse(p({ setsProductCost: false, freightAmount: 10, lines: [l(5), l(null, null)] }), day), [add]);
+  assert.deepEqual(m.profitUse(p({ setsProductCost: false, lines: [l(null, null)] }), day), []);
+  assert.deepEqual(m.profitUse(p({ setsProductCost: false, status: 'ORDERED', lines: [l(null)] }), day), []);
+  assert.deepEqual(m.profitUse(p({ setsProductCost: undefined, lines: [l(null)] }), day), []);
+});

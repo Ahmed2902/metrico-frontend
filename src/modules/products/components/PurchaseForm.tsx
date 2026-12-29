@@ -7,7 +7,7 @@ import { Button, UnknownValue } from "@/shared/design-system";
 import { Field, FormErrors } from "@/modules/settings/components/form-kit";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { createPurchase, editPurchase, type PlanSupplier, type Purchase, type Supplier } from "../buying-plan.api";
-import { money, PAYMENT_LABEL, blankLine, blankPayment, checkDraft, chosenLine, gapText, isUnsure, itemName, laterItems, noDueDateReason, paymentsNote, refusedText, savedDiffers, totalReason, withOrderDate, withStatus, type Choice, type LineDraft, type PurchaseDraft } from "../buying-plan.model";
+import { money, PAYMENT_LABEL, blankLine, blankPayment, checkDraft, chosenLine, gapText, isUnsure, itemName, laterItems, noDueDateReason, paymentsNote, refusedText, profitUse, savedDiffers, totalReason, typedAmount, withOrderDate, withStatus, type Choice, type LineDraft, type PurchaseDraft } from "../buying-plan.model";
 import type { PanelHandle } from "./BuyingPlan";
 import { PaymentFields, PaymentsRule } from "./PaymentFields";
 import { Focused } from "./SupplierTerms";
@@ -89,6 +89,11 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
         <p className="mx-note" data-testid="typed-note">An item you type is not counted in the plan. Choose the product when it is in the list.</p>
         <p className="mx-note" data-testid="total-after">The total appears after you save.</p>
       </fieldset>
+      <fieldset className="mx-status-box" data-testid="purchase-extras">
+        <legend>Freight and customs</legend>
+        <ExtraFields currency={currency} freight={d.freight ?? typedAmount(purchase?.freightAmount)} customs={d.customs ?? typedAmount(purchase?.customsAmount)} onChange={set} />
+        <p className="mx-note">They are part of the total and of what each unit costs you. A deposit is a share of the goods only.</p>
+      </fieldset>
       <fieldset className="mx-status-box" data-testid="purchase-payments">
         <legend>Payments</legend>
         {d.ownPayments ? <PaymentFields currency={currency} payments={d.payments} nothingToPay={d.nothingToPay} canBeNone={Boolean(purchase)} today={purchase ? undefined : now()} onChange={set} />
@@ -108,16 +113,28 @@ export function PurchaseForm({ storeId, currency, initial, purchase, requestId, 
   );
 }
 
+/** Both are optional: empty means not known yet, which is not the same as 0. */
+export function ExtraFields({ currency, freight, customs, onChange }: { currency: string; freight: string; customs: string; onChange: (v: { freight?: string; customs?: string }) => void }) {
+  const unit = currency ? ` (${currency})` : "", hint = "Leave empty if you do not know yet. 0 means there was none.";
+  return (
+    <div className="mx-buy-fields">
+      <Field label={`Freight${unit}`} hint={hint}><input aria-label="Freight" inputMode="decimal" value={freight} onChange={(e) => onChange({ freight: e.target.value })} /></Field>
+      <Field label={`Customs${unit}`} hint={hint}><input aria-label="Customs" inputMode="decimal" value={customs} onChange={(e) => onChange({ customs: e.target.value })} /></Field>
+    </div>
+  );
+}
+
 /** What the server saved: the total and the payments it worked out. */
-export function Saved({ purchase: p, older = false, what = "Purchase", onClose }: { purchase: Purchase; /** The first try was saved, without the later changes. */ older?: boolean; what?: "Purchase" | "Payments"; onClose: () => void }) {
+export function Saved({ purchase: p, older = false, what = "Purchase", onClose }: { purchase: Purchase; /** The first try was saved, without the later changes. */ older?: boolean; what?: "Purchase" | "Payments" | "Costs"; onClose: () => void }) {
   return (
     <Focused role="status" data-testid="purchase-saved">
       <p style={{ margin: 0 }}><strong>{older ? "The first try was already saved. What you changed after it is not in this purchase." : `${what} saved.`}</strong></p>
       {older ? <p style={{ margin: 0 }}>Press Done, then Edit on this purchase in the list, and make the change there.</p> : null}
       <p style={{ margin: 0 }}>Total: {p.total === null ? <><UnknownValue />. <span className="mx-note">{totalReason(p)}</span></> : <strong>{money(p.total, p.currency)}</strong>}</p>
+      {profitUse(p, day).map((t) => <p key={t} style={{ margin: 0 }} data-testid="saved-profit-use">{t}</p>)}
       {p.payments.length ? (
         <ul className="mx-plain">{p.payments.map((x) => <li key={x.id}><strong>{PAYMENT_LABEL[x.label]}: {money(x.amount, p.currency)}</strong> <span className="mx-note">{x.paidDate ? `Paid on ${day(x.paidDate)}` : x.dueDate ? `Due ${day(x.dueDate)}` : noDueDateReason(p)}</span></li>)}</ul>
-      ) : <p className="mx-note">{what === "Payments" ? "There is nothing to pay for this purchase." : "This purchase has no payments. Open it with Edit to add them."}</p>}
+      ) : <p className="mx-note">{what === "Payments" ? "There is nothing to pay for this purchase." : what === "Costs" ? "No payments are listed." : "This purchase has no payments. Open it with Edit to add them."}</p>}
       {gapText(p) ? <p data-testid="saved-gap" style={{ margin: 0 }}>{gapText(p)}</p> : null}
       <div><Button variant="primary" onClick={onClose}>Done</Button></div>
     </Focused>

@@ -5,14 +5,14 @@ import { Badge, Button, Card, EmptyState, LoadingState, UnknownValue, figure } f
 import { FilterChips } from "@/shared/design-system/kit";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { setPaymentPaid, setPurchaseStatus, type Payment, type Purchase, type PurchaseList, type PurchaseStatus } from "../buying-plan.api";
-import { money, NO_SUPPLIER, PAYMENT_LABEL, STATUS, count, isOpen, isUnsure, noDueDateReason, pastDateError, paymentState, refusedText, totalReason, whenText } from "../buying-plan.model";
+import { money, NO_SUPPLIER, PAYMENT_LABEL, STATUS, count, isOpen, isUnsure, noDueDateReason, pastDateError, paymentState, profitUse, refusedText, totalReason, unitCostLabel, whenText } from "../buying-plan.model";
 import type { useRead } from "./useRead";
 
 export const PURCHASES_PER_PAGE = 10;
 export type PurchaseQuery = { status: PurchaseStatus | ""; page: number };
 const FILTERS = [{ id: "", label: "All", count: null }, ...(Object.keys(STATUS) as PurchaseStatus[]).map((id) => ({ id, label: STATUS[id].text, count: null }))];
 const day = (d: string) => formatStoreDate(d, "UTC");
-type Common = { storeId: string; demo: boolean; canEdit: boolean; today: string; now: () => string; onSaved: (p: Purchase) => void; onUnsure: () => void; onEdit: (p: Purchase) => void; onPayments: (p: Purchase) => void; /** A form is open, so nothing here may take the keyboard. */ formOpen: () => boolean };
+type Common = { storeId: string; demo: boolean; canEdit: boolean; today: string; now: () => string; onSaved: (p: Purchase) => void; onUnsure: () => void; onEdit: (p: Purchase) => void; onPayments: (p: Purchase) => void; onCosts: (p: Purchase) => void; /** A form is open, so nothing here may take the keyboard. */ formOpen: () => boolean };
 type CardProps = Common & { list: ReturnType<typeof useRead<PurchaseList>>; query: PurchaseQuery; onQuery: (q: PurchaseQuery) => void; onNew: () => void; /** A new purchase whose save got no clear answer. */ kept: { open: () => void; discard: () => void } | null };
 
 /** Purchases planned, ordered, received or cancelled, with what is still to pay. Nothing is ever deleted. */
@@ -49,7 +49,7 @@ export function PurchasesCard({ list, query: { status, page }, onQuery, onNew, k
 }
 
 /** One purchase with its payments and its next step. */
-export function PurchaseRow({ purchase: p, reading, storeId, demo, canEdit, today, now, onSaved, onUnsure, onEdit, onPayments, formOpen, inPanel = false }: Common & { purchase: Purchase; /** In the panel of the cost, which already says the details. */ inPanel?: boolean; /** The list is being read again, so what is on screen may be old. */ reading: boolean }) {
+export function PurchaseRow({ purchase: p, reading, storeId, demo, canEdit, today, now, onSaved, onUnsure, onEdit, onPayments, onCosts, formOpen, inPanel = false }: Common & { purchase: Purchase; /** In the panel of the cost, which already says the details. */ inPanel?: boolean; /** The list is being read again, so what is on screen may be old. */ reading: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Empty until it is changed, so a page left open past midnight still says today.
@@ -81,8 +81,14 @@ export function PurchaseRow({ purchase: p, reading, storeId, demo, canEdit, toda
       <dl>
         <div><dt>Order date</dt><dd>{figure(day(p.orderDate))}</dd></div>
         {p.receivedDate ? <div><dt>Received</dt><dd>{figure(day(p.receivedDate))}</dd></div> : <div><dt>Expected arrival</dt><dd>{p.expectedArrivalDate ? day(p.expectedArrivalDate) : "—"}</dd></div>}
+        {p.freightAmount != null || p.customsAmount != null ? <>
+          <div><dt>Goods</dt><dd>{p.goodsTotal == null ? <UnknownValue /> : money(p.goodsTotal, p.currency)}</dd></div>
+          <div><dt>Freight</dt><dd>{p.freightAmount == null ? "—" : money(p.freightAmount, p.currency)}</dd></div>
+          <div><dt>Customs</dt><dd>{p.customsAmount == null ? "—" : money(p.customsAmount, p.currency)}</dd></div>
+        </> : null}
       </dl>
-      <p className="mx-note">{p.lines.map((l) => `${l.units.toLocaleString("en-US")} × ${l.title}`).join(", ")}</p>
+      <Lines purchase={p} />
+      {p.status === "RECEIVED" ? profitUse(p, day).map((t) => <p key={t} className="mx-buy-use" data-testid="profit-use">{t}</p>) : null}
       {p.notes && !inPanel ? <p className="mx-note">Details: {p.notes}</p> : null}
       {p.payments.length === 0 ? <p className="mx-note" data-testid="no-payments">No payments are listed.{!canEdit ? "" : isOpen(p) ? " Open Edit to add them." : p.status === "RECEIVED" ? " Enter what you still owe, or that there is nothing to pay." : ""}</p> : (
         <ul className="mx-plain mx-buy-pay" aria-label={`Payments to ${name}`}>
@@ -100,9 +106,20 @@ export function PurchaseRow({ purchase: p, reading, storeId, demo, canEdit, toda
           <span className="mx-note">{next.note}</span>
         </div>
       ) : null}
-      {canEdit && p.status === "RECEIVED" ? <div className="mx-row mx-buy-actions"><Button disabled={locked} onClick={() => onPayments(p)} aria-label={`${p.payments.length ? "Change payments" : "Enter payments"}: ${who}`}>{p.payments.length ? "Change payments" : "Enter payments"}</Button></div> : null}
+      {canEdit && p.status === "RECEIVED" ? <div className="mx-row mx-buy-actions">{p.setsProductCost === undefined ? null : <Button disabled={locked} onClick={() => onCosts(p)} aria-label={`Edit costs: ${who}`}>Edit costs</Button>}<Button disabled={locked} onClick={() => onPayments(p)} aria-label={`${p.payments.length ? "Change payments" : "Enter payments"}: ${who}`}>{p.payments.length ? "Change payments" : "Enter payments"}</Button></div> : null}
       {error ? <p role="alert" className="mx-buy-error">{error}</p> : null}
     </li>
+  );
+}
+
+/** The items, each with what one unit costs once it is here. A server that does not send that names the items alone. */
+function Lines({ purchase: p }: { purchase: Purchase }) {
+  const name = (l: Purchase["lines"][number]) => `${l.units.toLocaleString("en-US")} × ${l.title}`;
+  if (p.lines.every((l) => l.landedUnitCost === undefined)) return <p className="mx-note">{p.lines.map(name).join(", ")}</p>;
+  return (
+    <ul className="mx-plain mx-buy-units" aria-label="Items" data-testid="purchase-units">
+      {p.lines.map((l, i) => <li key={i}><span>{name(l)}</span><span><small>{unitCostLabel(p)}</small> <strong>{l.landedUnitCost == null ? <UnknownValue /> : money(l.landedUnitCost, p.currency)}</strong></span></li>)}
+    </ul>
   );
 }
 

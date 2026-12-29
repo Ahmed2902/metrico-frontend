@@ -176,7 +176,7 @@ function Detail({ row, currency, slowDays }: { row: AnyRow; currency: string; sl
           <>
             <dl className="mx-finding-meta">
               <Row label="Cost each">{money(u.amount, cur)}</Row>
-              <Row label="Where it comes from">{u.source === "MANUAL" ? "Set in Metrico" : u.source === "SHOPIFY" ? "Shopify" : <span className="mx-note">Not recorded</span>}</Row>
+              <Row label="Where it comes from">{u.source === "MANUAL" ? "Set in Metrico" : u.source === "STOCK_ORDER" ? "Stock order" : u.source === "SHOPIFY" ? "Shopify" : <span className="mx-note">Not recorded</span>}</Row>
               {parts.map((p) => <Row key={p.label} label={p.label}>{p.text}</Row>)}
             </dl>
             <p className="mx-note" style={{ margin: 0 }}>Same cost profit uses: the Metrico override if there is one, else the Shopify cost, plus custom per-unit costs.</p>

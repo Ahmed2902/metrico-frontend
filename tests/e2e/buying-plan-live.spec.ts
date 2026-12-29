@@ -705,3 +705,65 @@ test("a purchase takes the VAT on its invoice, only while the store has the VAT 
   await expect(page.getByTestId("purchase-saved")).toBeVisible();
   expect(writes(calls)[0]!.body).toMatchObject({ vatAmount: 1680 });
 });
+
+const here = (id: string, over: Record<string, unknown> = {}) => purchase(id, { status: "RECEIVED", receivedDate: "2026-12-15", orderDate: "2026-12-01", freightAmount: null, customsAmount: null, goodsTotal: 6000, setsProductCost: true, lines: [line({ landedUnitCost: 120 })], ...over });
+
+test("freight and customs: only what was typed is sent, and empty is never 0", async ({ page }) => {
+  const calls = await open(page, { [`GET ${scope}/inventory/purchases`]: { json: purchases([purchase("planned", { freightAmount: 300, customsAmount: null })]) }, [`POST ${scope}/inventory/purchases`]: { status: 201, json: purchase("new") }, [`PUT ${scope}/inventory/purchases/planned`]: { json: purchase("planned") } });
+  await group(page, "Nile Linen Co").getByRole("button", { name: /Create purchase/ }).click();
+  const form = page.getByRole("dialog"), save = form.getByRole("button", { name: "Save purchase" });
+  await form.getByLabel("Freight", { exact: true }).fill("a lot");
+  await save.click();
+  await expect(form.getByRole("alert")).toContainText("Freight must be a number. Leave it empty if you do not know it yet.");
+  await form.getByLabel("Freight", { exact: true }).fill("1,500");
+  await save.click();
+  await expect(page.getByTestId("purchase-saved")).toBeVisible();
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByTestId("purchase-planned").getByRole("button", { name: /^Edit/ }).click();
+  await expect(form.getByLabel("Freight", { exact: true })).toHaveValue("300");
+  await form.getByLabel("Freight", { exact: true }).fill("");
+  await save.click();
+  await expect(page.getByTestId("purchase-saved")).toBeVisible();
+  const [created, edited] = writes(calls).map((w) => w.body as Record<string, unknown>);
+  expect(created).toMatchObject({ freightAmount: 1500 });
+  expect(created).not.toHaveProperty("customsAmount");
+  expect(edited).toMatchObject({ freightAmount: null });
+  expect(edited).not.toHaveProperty("customsAmount");
+});
+
+test("an order that arrived says what a unit costs and whether profit uses it, and its costs can still be entered", async ({ page }) => {
+  const unpriced = here("unpriced", { supplierName: "Giza Trading", setsProductCost: false, freightAmount: 500, goodsTotal: null, total: null, payments: [], lines: [line({ unitCost: null, lineCost: null, landedUnitCost: null }), line({ variantId: null, title: "Hang tags", units: 1, unitCost: 5, lineCost: 5, landedUnitCost: null })] });
+  const priced = { ...unpriced, setsProductCost: true, customsAmount: 0, goodsTotal: 6005, total: 6505, lines: [line({ landedUnitCost: 129.99 }), line({ variantId: null, title: "Hang tags", units: 1, unitCost: 5, lineCost: 5, landedUnitCost: 5.42 })] };
+  let refuse = true;
+  const calls = await open(page, {
+    [`GET ${scope}/inventory/purchases`]: { json: purchases([here("used"), unpriced, purchase("older", { status: "RECEIVED", receivedDate: "2026-12-15", orderDate: "2026-12-01" }), purchase("cancelled", { status: "CANCELLED", setsProductCost: false })]) },
+    [`PUT ${scope}/inventory/purchases/unpriced/costs`]: () => (refuse ? { status: 400, json: { code: "PURCHASE_VAT_TOO_HIGH", message: "The VAT cannot be more than the total of the purchase" } } : { json: priced }),
+  });
+  await page.setViewportSize({ width: 375, height: 900 });
+  const used = page.getByTestId("purchase-used"), row = page.getByTestId("purchase-unpriced");
+  await expect(used.getByTestId("profit-use")).toHaveText("Used in your profit since Dec 15, 2026, averaged with the stock you had left.");
+  await expect(used.getByTestId("purchase-units")).toContainText("Cost per unit EGP 120");
+  await expect(row.getByTestId("profit-use")).toHaveText("Add the price so your profit can use it.");
+  await expect(row.getByTestId("purchase-units").locator("li").first()).toContainText("Cost per unit with freight and customs Unknown");
+  // A server that does not send this yet, and a cancelled order, offer nothing.
+  for (const id of ["older", "cancelled"]) await expect(page.getByTestId(`purchase-${id}`).getByRole("button", { name: /^Edit costs/ })).toHaveCount(0);
+  await expect(page.getByTestId("purchase-older").getByTestId("profit-use")).toHaveCount(0);
+  await row.getByRole("button", { name: /^Edit costs/ }).click();
+  const form = page.getByRole("dialog", { name: "Costs of this order" }), save = form.getByRole("button", { name: "Save costs" });
+  await save.click();
+  await expect(form.getByRole("alert")).toContainText("Nothing has changed yet.");
+  await form.getByLabel("Price of one Linen shirt (Small)").fill("120");
+  await form.getByLabel("Customs", { exact: true }).fill("0");
+  await noSidewaysScroll(page);
+  for (const b of await form.locator("button:visible, input:visible").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await save.click();
+  await expect(form.getByRole("alert")).toContainText("The VAT cannot be more than the total of the purchase");
+  await expect(form.getByLabel("Price of one Linen shirt (Small)")).toHaveValue("120");
+  refuse = false;
+  await save.click();
+  await expect(page.getByTestId("purchase-saved")).toContainText("Costs saved.");
+  await expect(page.getByTestId("purchase-saved")).toContainText("No payments are listed.");
+  await expect(page.getByTestId("saved-profit-use")).toContainText("Used in your profit since Dec 15, 2026");
+  const body = { customsAmount: 0, prices: [{ line: 0, unitCost: 120 }] };
+  expect(writes(calls)).toEqual([1, 2].map(() => ({ method: "PUT", path: "/inventory/purchases/unpriced/costs", body })));
+});

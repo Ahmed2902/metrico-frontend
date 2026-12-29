@@ -47,7 +47,7 @@ export function readOrderCogs(cogs: OrderCogs | undefined): { kind: "known"; tot
 }
 
 /* Variant costs with an only-missing filter and a coverage figure, and the bulk "cost as % of price" change with undo (backend AHM-313). A variant with no cost has unitCost null: Unknown, never 0. */
-export type VariantCostRow = { variantId: string; productId: string; productTitle: string; variantTitle: string | null; sku: string | null; price: number | null; /** As it was entered. */ unitCost: number | null; /** What it counts as in profit: without VAT the business gets back, with VAT it does not. Absent on an older server. */ costInProfit?: number | null; hasCost: boolean; source: "SHOPIFY" | "MANUAL" | null; setAsPercentOfPrice: number | null };
+export type VariantCostRow = { variantId: string; productId: string; productTitle: string; variantTitle: string | null; sku: string | null; price: number | null; /** As it was entered. */ unitCost: number | null; /** What it counts as in profit: without VAT the business gets back, with VAT it does not. Absent on an older server. */ costInProfit?: number | null; hasCost: boolean; /** STOCK_ORDER: from the last stock order that arrived. */ source: "SHOPIFY" | "MANUAL" | "STOCK_ORDER" | null; setAsPercentOfPrice: number | null };
 export type VariantCostList = { coverage: { known: number; total: number; missing: number }; page: number; limit: number; total: number; truncated: boolean; variants: VariantCostRow[] };
 export type BulkPercentInput = { variantIds?: string[]; filter?: { onlyMissing: boolean; search?: string }; percent: number; replaceExisting: boolean };
 export type BulkSkipReason = "NO_PRICE" | "HAS_COST" | "CHANGED_JUST_NOW";

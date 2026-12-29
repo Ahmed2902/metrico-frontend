@@ -53,6 +53,11 @@ html body .mx-card .mx-buy-wrap { box-shadow: none; border: 1px solid var(--mx-b
 .mx-buy-list dt { color: var(--mx-text-muted); font-size: var(--mx-text-xs); }
 .mx-buy-list dd { margin: 0; }
 .mx-buy-list .mx-note { overflow-wrap: anywhere; }
+.mx-buy-units { gap: 0; }
+.mx-buy-units li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding-block: 8px; border-block-start: 1px solid var(--mx-border); overflow-wrap: anywhere; }
+.mx-buy-units small { color: var(--mx-text-muted); font-size: var(--mx-text-xs); }
+.mx-buy-units strong { font-variant-numeric: tabular-nums; }
+.mx-buy-use { margin: 0; }
 .mx-buy-pay { gap: 0; }
 .mx-buy-pay li, .mx-buy-terms li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-block: 10px; border-block-start: 1px solid var(--mx-border); }
 .mx-buy-terms li:first-child { border-block-start: 0; }
@@ -77,6 +82,9 @@ html body .mx-card .mx-buy-wrap { box-shadow: none; border: 1px solid var(--mx-b
 .mx-buy-form fieldset { min-inline-size: 0; }
 .mx-buy-line { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.3fr) 5.5rem; align-items: end; gap: 8px 12px; padding-block-end: 12px; border-block-end: 1px solid var(--mx-border); }
 .mx-buy-line > strong { align-self: center; overflow-wrap: anywhere; }
+.mx-buy-price { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); align-items: end; gap: 8px 12px; padding-block-end: 12px; border-block-end: 1px solid var(--mx-border); overflow-wrap: anywhere; }
+.mx-buy-price:last-child { padding-block-end: 0; border-block-end: 0; }
+.mx-buy-price > span { display: grid; align-self: center; gap: 2px; }
 .mx-buy :disabled { cursor: not-allowed; }
 .mx-buy :is(.mx-button, .mx-link-button):disabled { opacity: .55; }
 @media (max-width: 720px), (pointer: coarse) {

@@ -177,7 +177,7 @@ export function LiveOrderPanel({ storeId, orderId, timeZone, onOpenShipment }: {
                   </div>
                   {money$ ? (
                     <ul className="mx-line-chips" aria-label="Cost">
-                      <li className="mx-line-chip" data-chip="cost"><span>Cost</span><strong>{cost === null ? unknown(lc ? costReason(lc.cogs.reason) : "No cost was returned for this line.") : money(cost, cur)}</strong>{lc?.cogs.source ? <span>{lc.cogs.source === "MANUAL" ? "set in Metrico" : "from Shopify"}</span> : null}</li>
+                      <li className="mx-line-chip" data-chip="cost"><span>Cost</span><strong>{cost === null ? unknown(lc ? costReason(lc.cogs.reason) : "No cost was returned for this line.") : money(cost, cur)}</strong>{lc?.cogs.source ? <span>{lc.cogs.source === "MANUAL" ? "set in Metrico" : lc.cogs.source === "STOCK_ORDER" ? "from your stock order" : "from Shopify"}</span> : null}</li>
                     </ul>
                   ) : null}
                 </li>
