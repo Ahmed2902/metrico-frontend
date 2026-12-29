@@ -242,14 +242,10 @@
 .mx-report-grid { list-style: none; margin: 0; padding: var(--mx-space-4); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--mx-space-4); }
 .mx-report-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--mx-border); border-radius: 14px; background: var(--mx-surface); box-shadow: var(--mx-shadow-sm); transition: box-shadow .12s, border-color .12s; }
 .mx-report-card:hover { border-color: var(--mx-border-strong); box-shadow: 0 8px 22px rgb(16 16 24 / 0.08); }
-.mx-report-preview { display: block; inline-size: 100%; block-size: 120px; border-block-end: 1px solid var(--mx-border); }
 .mx-report-card-body { display: flex; flex-direction: column; gap: var(--mx-space-2); padding: var(--mx-space-4); }
 .mx-report-card-body p { margin: 0; }
 .mx-report-name { font-size: var(--mx-text-lg); color: var(--mx-text); }
 .mx-report-period { color: var(--mx-text-muted); font-size: var(--mx-text-sm); }
-.mx-report-figures { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--mx-space-3); font-size: var(--mx-text-sm); color: var(--mx-text-secondary); }
-.mx-report-revenue { font: 600 var(--mx-text-xl)/1.2 var(--mx-font); color: var(--mx-text); font-variant-numeric: tabular-nums; }
-.mx-report-actions .mx-button { min-block-size: 32px; padding-inline: 10px; font-size: var(--mx-text-sm); }
 .mx-report-row[data-severity] { border-inline-start: 3px solid var(--mx-border-strong); }
 .mx-at-least { display: block; margin-block-start: 2px; color: var(--mx-text-muted); font-size: var(--mx-text-xs); font-weight: 400; white-space: normal; }
 

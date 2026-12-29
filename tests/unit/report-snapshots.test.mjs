@@ -95,6 +95,9 @@ test('link bodies carry either a number of days or never', () => {
 test('versions and periods read as words', () => {
   assert.equal(model.versionText({ version: 1, correctionReason: null }), 'Version 1');
   assert.equal(model.versionText({ version: 2, correctionReason: 'costs added' }), 'Version 2, corrected: costs added');
-  assert.equal(model.periodText({ from: '2026-11-23', to: '2026-11-23' }), '2026-11-23');
-  assert.equal(model.periodText({ from: '2026-11-23', to: '2026-11-29' }), '2026-11-23 to 2026-11-29');
+  assert.equal(model.periodText({ from: '2026-11-23', to: '2026-11-23' }), 'Nov 23, 2026');
+  assert.equal(model.periodText({ from: '2026-11-23', to: '2026-11-29' }), 'Nov 23 to 29, 2026');
+  assert.equal(model.periodText({ from: '2026-11-01', to: '2026-11-30' }), 'November 2026');
+  assert.equal(model.periodText({ from: '2026-11-28', to: '2026-12-04' }), 'Nov 28 to Dec 4, 2026');
+  assert.equal(model.periodText({ from: '2025-12-29', to: '2026-01-04' }), 'Dec 29, 2025 to Jan 4, 2026');
 });

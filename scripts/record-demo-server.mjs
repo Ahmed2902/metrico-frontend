@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test';
 const [, , app = 'http://127.0.0.1:3000', store] = process.argv;
 if (!store) throw new Error('Give the id of the local store.');
 const PAGES = ['/app', '/app/finance', '/app/finance?open=owes', '/app/finance?view=cash', '/app/finance?tab=profit-and-loss', '/app/finance?tab=expenses', '/app/finance?tab=expenses&view=order', '/app/finance?tab=expenses&view=settings', '/app/finance?tab=expenses&view=settings&part=all', '/app/finance?tab=expenses&view=settings&part=returns', '/app/finance?tab=expenses&view=settings&part=vat',
-  '/app/business', '/app/business?tab=products', '/app/business?tab=customers', '/app/business?tab=funnel', '/app/business?tab=delivery', '/app/ads', '/app/ads?tab=creatives', '/app/ads?tab=regions', '/app/orders', '/app/orders?tab=delivery', '/app/tracking', '/app/tracking?tab=attribution', '/app/advisor', '/app/brain', '/app/settings'];
+  '/app/business', '/app/business?tab=products', '/app/business?tab=customers', '/app/business?tab=funnel', '/app/business?tab=delivery', '/app/ads', '/app/ads?tab=creatives', '/app/ads?tab=regions', '/app/orders', '/app/orders?tab=delivery', '/app/reports', '/app/reports?tab=scheduled', '/app/reports?tab=quality', '/app/tracking', '/app/tracking?tab=attribution', '/app/advisor', '/app/brain', '/app/settings'];
 // CHROMIUM is the path of a browser when Playwright's own is not installed.
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 mkdirSync('tests/e2e/fixtures/demo-server', { recursive: true });
@@ -48,12 +48,13 @@ for (const [name, choice] of [['no-courier', 'no-courier'], ['courier', 'bosta']
     throw new Error(`The demo store (${name}) gave no ${what} to record.`);
   };
   const order = await openOne('order', '/integrations/shopify/orders', '/app/orders', (id) => `/app/orders?orderId=${id}`, (id) => `/orders/${id}/detail`);
+  const report = await openOne('report', '/reports', '/app/reports', (id) => `/app/reports?reportId=${id}`, (id) => `/reports/${id}`);
   const session = await openOne('session', '/tracking/sessions', '/app/tracking?tab=funnel', (id) => `/app/tracking?tab=funnel&sessionId=${id}`, (id) => `/tracking/sessions/${id}`);
   // The same answer under its query and its path is kept once.
   const bySame = new Map(), kept = {};
   for (const [key, json] of Object.entries(answers).sort(([a], [b]) => a.localeCompare(b))) { const text = JSON.stringify(json); if (key.includes('?') && bySame.get(key.split('?')[0]) === text) continue; bySame.set(key, text); kept[key] = json; }
   writeFileSync(`tests/e2e/fixtures/demo-server/${name}.json`, `{\n${Object.entries(kept).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n')}\n}\n`);
-  console.log(name, Object.keys(kept).length, 'answers', { product, order, session });
+  console.log(name, Object.keys(kept).length, 'answers', { product, order, report, session });
   await context.close();
 }
 await browser.close();

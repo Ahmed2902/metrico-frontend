@@ -10,7 +10,7 @@ import { FUNNEL_COLOR, FUNNEL_LABEL, FUNNEL_ORDER, LOW_SAMPLE_NOTE, count, days,
 import type { DataQuality } from "../data-quality.api";
 import { AREA_LABEL, SEVERITY, countText, moneyText, scoreText } from "../data-quality.model";
 import type { Missing, ReportContent } from "../report-snapshots.api";
-import { ReviewSections, hasReview } from "./ReviewSections";
+import { MoneyKept, ReviewSections, hasReview, type ReportMoney } from "./ReviewSections";
 import { PendingOrders, RevenueNote } from "@/modules/profit-and-loss/RevenueNote";
 import { Result, Statement, ToFix } from "@/modules/profit-and-loss/Statement";
 import type { ProfitAndLoss } from "@/modules/profit-and-loss/profit-and-loss.api";
@@ -39,6 +39,7 @@ export function ReportSections({ content, missing, links = true }: { content: Re
           <h3 className="mx-section-title">{sectionLabel(s.name)}</h3>
           {s.name === "commerce" && !s.present && !moneyAllowed() ? <MoneyGate title="Money" what="Revenue, orders and the revenue by state for the period."><span /></MoneyGate>
             : !s.present ? <p style={{ margin: 0 }} data-testid={`not-included-${s.name}`}><Badge tone="warning">Not included</Badge> {s.reason ?? "This section is not in the report."} <span className="mx-note">It is not shown as 0.</span></p>
+            : s.name === "money" ? <MoneyGate title="What you kept" what="Sales, costs and net profit of the period."><MoneyKept data={content.money as ReportMoney} /></MoneyGate>
             : s.name === "commerce" ? <MoneyGate title="Money" what="Revenue, orders and the revenue by state for the period."><Commerce data={content.commerce as BusinessPerformance} /></MoneyGate>
             : s.name === "fulfilment" ? <Fulfilment data={content.fulfilment as DeliveryOverview["shopify"]} />
             : s.name === "profitAndLoss" ? <MoneyGate title="Profit and loss" what="Sales, costs and net profit of the month."><Pnl data={content.profitAndLoss as ProfitAndLoss} links={links} /></MoneyGate>

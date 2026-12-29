@@ -14,7 +14,7 @@ export type Missing = { section: string; source: SourceName; state: SourceState;
 export type ReportItem = { id: string; type: string; title: string; period: { from: string; to: string; timezone: string }; version: number; supersedesId: string | null; correctionReason: string | null; completeness: Completeness; courierMode: "none" | "bosta"; createdByUserId: string | null; createdAt: string };
 export type ReportList = { items: ReportItem[]; nextCursor: string | null };
 export type Readiness = { type: string; period: { from: string; to: string; timezone: string }; sources: Source[]; completeness: Completeness | "BLOCKED"; produce: string[]; withheld: string[]; missing: Missing[]; contractVersion: number };
-export type ReportContent = { review?: unknown; commerce?: unknown; fulfilment?: unknown; courierOutcomes?: unknown; dataQuality?: unknown; /** The answer of the profit and loss page for one month, kept as it was. */ profitAndLoss?: unknown };
+export type ReportContent = { review?: unknown; /** Sales, costs and net profit (backend `content.money`). Missing on reports saved before it existed, and for a Viewer. */ money?: unknown; commerce?: unknown; fulfilment?: unknown; courierOutcomes?: unknown; dataQuality?: unknown; /** The answer of the profit and loss page for one month, kept as it was. */ profitAndLoss?: unknown };
 export type Snapshot = ReportItem & { missing: Missing[]; sources: Source[]; versionsInForce: unknown; contractVersion: number; content: ReportContent; versions: ReportItem[]; isLatest: boolean };
 
 const base = (storeId: string) => `/v1/stores/${storeId}/reports`;

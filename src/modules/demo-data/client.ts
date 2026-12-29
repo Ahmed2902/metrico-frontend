@@ -1,20 +1,15 @@
 import { buildMcpSample } from "./mcp-sample";
-import { buildDataQuality, buildLibrary, buildSavedViews, buildSchedules } from "./reports";
 import type { ApiResult, DemoMeta, Range, SampleClient, Scenario, SettingsDetail } from "./types";
 import { recognised } from "./aggregate";
 import { addDays, buildWorld, type DemoWorld } from "./world";
 
-/* The examples of the pages the server's demo store has nothing for: Reports, Connections and the Settings tabs. Every other page reads the server's demo store (see useAreaData). */
+/* The examples of the pages the server's demo store has nothing for: Connections and the Settings tabs. Every other page reads the server's demo store (see useAreaData). */
 export function createDemoClient(scenario: Scenario, today: string): SampleClient {
   const w = buildWorld(scenario, today);
   const wrap = <T,>(range: Range, data: T): ApiResult<T> => ({ data, meta: meta(range) });
   const meta = (range: Range): DemoMeta => ({ dataMode: "DEMO", scenario, currency: "EGP", timezone: "Africa/Cairo", range });
   const delay = <T,>(value: T) => Promise.resolve(value);
   return {
-    async reportLibrary() { return delay(wrap({ from: w.start, to: w.today }, buildLibrary(w))); },
-    async savedViews() { return delay(wrap({ from: w.start, to: w.today }, buildSavedViews(w))); },
-    async schedules() { return delay(wrap({ from: w.start, to: w.today }, buildSchedules(w))); },
-    async dataQuality() { return delay(wrap({ from: w.start, to: w.today }, buildDataQuality(w))); },
     async connections() {
       const bosta = scenario === "bosta";
       const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();

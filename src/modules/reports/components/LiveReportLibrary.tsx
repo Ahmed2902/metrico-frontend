@@ -13,7 +13,7 @@ import { ReportDetailPanel } from "./ReportDetailPanel";
 
 /* Stored reports: each is the finished numbers of one period and never changes. Making one first shows what it would hold and what is missing, so nothing
    is a surprise. */
-export function LiveReportLibrary({ storeId, canCreate, canShare, timeZone }: { storeId: string; canCreate: boolean; canShare: boolean; timeZone: string }) {
+export function LiveReportLibrary({ storeId, canCreate, canShare, timeZone, demo = false }: { /** The server's demo store: everything can be read, nothing changed. */ demo?: boolean; storeId: string; canCreate: boolean; canShare: boolean; timeZone: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -50,8 +50,8 @@ export function LiveReportLibrary({ storeId, canCreate, canShare, timeZone }: { 
 
   return (
     <div className="mx-stack" data-testid="report-library-live">
-      <p className="mx-note" style={{ margin: 0 }}>Real reports from your store. A report never changes after it is made; a correction is a new version and the old one stays readable.</p>
-      <CreateReport storeId={storeId} canManage={canCreate} timeZone={timeZone} onOpen={(id) => { open(id); setAttempt((a) => a + 1); }} />
+      <p className="mx-note" style={{ margin: 0 }}>{demo ? "Example reports of the demo store." : "Real reports from your store."} A report never changes after it is made; a correction is a new version and the old one stays readable.</p>
+      <CreateReport storeId={storeId} canManage={canCreate} demo={demo} timeZone={timeZone} onOpen={(id) => { open(id); setAttempt((a) => a + 1); }} />
       <Card
         title="Your reports"
         actions={
@@ -65,25 +65,26 @@ export function LiveReportLibrary({ storeId, canCreate, canShare, timeZone }: { 
         padded={false}
       >
         {error ? <EmptyState title="Could not load reports" description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} /> : !items ? <LoadingState /> : items.length === 0 ? <EmptyState title="No reports yet" description={canCreate ? "Make your first one above. It keeps the numbers of a finished period." : "An owner or admin can make the first one."} /> : (
-          <ul className="mx-finding-list" data-testid="report-list">
+          <ul className="mx-report-grid" data-testid="report-list">
             {items.map((r) => (
-              <li key={r.id} data-testid={`report-${r.id}`} data-completeness={r.completeness}>
-                <div className="mx-finding-head"><strong><button type="button" className="mx-link-button" onClick={() => open(r.id)}>{typeLabel(r.type)}</button></strong><Badge tone={COMPLETENESS[r.completeness].tone}>{COMPLETENESS[r.completeness].text}</Badge>{r.version > 1 ? <Badge tone="info">Version {r.version}</Badge> : null}</div>
-                <p style={{ margin: 0 }}>{periodText(r.period)} <span className="mx-note">· made {formatStoreDate(r.createdAt, timeZone, { month: "short", day: "numeric", year: "numeric" })}{r.correctionReason ? ` · ${versionText(r)}` : ""}</span></p>
-              </li>
+              <li key={r.id} data-testid={`report-${r.id}`} data-completeness={r.completeness} className="mx-report-card"><div className="mx-report-card-body">
+                <div className="mx-finding-head"><strong className="mx-report-name"><button type="button" className="mx-link-button" onClick={() => open(r.id)}>{typeLabel(r.type)}</button></strong><Badge tone={COMPLETENESS[r.completeness].tone}>{COMPLETENESS[r.completeness].text}</Badge>{r.version > 1 ? <Badge tone="info">Version {r.version}</Badge> : null}</div>
+                <p>{periodText(r.period)}</p>
+                <p className="mx-note">Made {formatStoreDate(r.createdAt, timeZone, { month: "short", day: "numeric", year: "numeric" })}{r.correctionReason ? ` · ${versionText(r)}` : ""}</p>
+              </div></li>
             ))}
           </ul>
         )}
         {cursor ? <div style={{ padding: "var(--mx-space-3)" }}><Button onClick={() => void more()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Show more"}</Button></div> : null}
       </Card>
       <Drawer open={reportId !== null} onClose={() => open(null)} title="Report">
-        {reportId ? <ReportDetailPanel key={`${storeId}:${reportId}`} storeId={storeId} reportId={reportId} canCreate={canCreate} canShare={canShare} timeZone={timeZone} onOpen={open} /> : null}
+        {reportId ? <ReportDetailPanel key={`${storeId}:${reportId}`} storeId={storeId} reportId={reportId} canCreate={canCreate} canShare={canShare} demo={demo} timeZone={timeZone} onOpen={open} /> : null}
       </Drawer>
     </div>
   );
 }
 
-function CreateReport({ storeId, canManage, timeZone, onOpen }: { storeId: string; canManage: boolean; timeZone: string; onOpen: (id: string) => void }) {
+function CreateReport({ storeId, canManage, timeZone, onOpen, demo }: { demo: boolean; storeId: string; canManage: boolean; timeZone: string; onOpen: (id: string) => void }) {
   const today = storeToday(timeZone);
   const initial = defaultPeriod(today);
   const [type, setType] = useState("WEEKLY_BUSINESS_REVIEW");
@@ -147,7 +148,7 @@ function CreateReport({ storeId, canManage, timeZone, onOpen }: { storeId: strin
         ) : null}
         {problem ? <p role="alert" style={{ margin: 0 }} data-testid="report-create-problem">{problem}{exists ? <> <button type="button" className="mx-link-button" onClick={() => onOpen(exists)}>Open it</button> to read it or make a correction.</> : null}</p> : null}
         {blocked.length ? <ul className="mx-plain" aria-label="Why it cannot be made">{blocked.map((m, i) => <li key={`${m.section}-${i}`} className="mx-note"><strong>{sectionLabel(m.section)}</strong>: {m.reason}</li>)}</ul> : null}
-        {canManage ? <div><Button variant="primary" onClick={() => void create()} disabled={busy || !!invalid || !ready || ready.completeness === "BLOCKED"}>{busy ? "Making it…" : "Make the report"}</Button></div> : <p className="mx-note" style={{ margin: 0 }} data-testid="report-create-readonly">Your role cannot make a report. Owners, admins and analysts can.</p>}
+        {canManage ? <div className="mx-row"><Button variant="primary" onClick={() => void create()} disabled={demo || busy || !!invalid || !ready || ready.completeness === "BLOCKED"}>{busy ? "Making it…" : "Make the report"}</Button>{demo ? <span className="mx-note">Demo data cannot be changed.</span> : null}</div> : <p className="mx-note" style={{ margin: 0 }} data-testid="report-create-readonly">Your role cannot make a report. Owners, admins and analysts can.</p>}
       </div>
     </Card>
   );

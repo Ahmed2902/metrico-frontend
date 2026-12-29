@@ -11,7 +11,7 @@ import { Callout, SourceChips } from "./report-layout";
 import { ReportSharePanel } from "./ReportSharePanel";
 
 /* One stored report. It never changes: a correction is a new version, and every version stays readable. Anything that was left out says why. */
-export function ReportDetailPanel({ storeId, reportId, canCreate, canShare, timeZone, onOpen }: { storeId: string; reportId: string; canCreate: boolean; canShare: boolean; timeZone: string; onOpen: (id: string) => void }) {
+export function ReportDetailPanel({ storeId, reportId, canCreate, canShare, timeZone, onOpen, demo = false }: { demo?: boolean; storeId: string; reportId: string; canCreate: boolean; canShare: boolean; timeZone: string; onOpen: (id: string) => void }) {
   const [d, setD] = useState<Snapshot | null>(null);
   const [error, setError] = useState<{ message: string; missing: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -90,15 +90,15 @@ export function ReportDetailPanel({ storeId, reportId, canCreate, canShare, time
         ))}</ul>
         {canCreate && d.isLatest ? (
           <div className="mx-stack" data-testid="report-correct">
-            <label className="mx-filter-field"><span>Make a corrected version, because…</span><input aria-label="Correction reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="For example: product costs were added" /></label>
-            <div><Button onClick={() => void correct()} disabled={busy !== null}>{busy === "correct" ? "Making it…" : "Create correction"}</Button></div>
-            <p className="mx-note" style={{ margin: 0 }}>The old version is kept and stays readable.</p>
+            <label className="mx-filter-field"><span>Make a corrected version, because…</span><input aria-label="Correction reason" disabled={demo} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="For example: product costs were added" /></label>
+            <div><Button onClick={() => void correct()} disabled={demo || busy !== null}>{busy === "correct" ? "Making it…" : "Create correction"}</Button></div>
+            <p className="mx-note" style={{ margin: 0 }}>{demo ? "Demo data cannot be changed." : "The old version is kept and stays readable."}</p>
           </div>
         ) : null}
         {latest ? <p style={{ margin: 0 }}><button type="button" className="mx-link-button" onClick={() => onOpen(latest)}>Open the latest version</button></p> : null}
       </section>
 
-      <ReportSharePanel key={d.id} storeId={storeId} reportId={d.id} canManage={canShare} timeZone={timeZone} />
+      <ReportSharePanel key={d.id} storeId={storeId} reportId={d.id} canManage={canShare} demo={demo} timeZone={timeZone} />
       {notice ? <p role={notice.tone === "danger" ? "alert" : "status"} data-tone={notice.tone} className="mx-note" style={{ margin: 0 }} data-testid="report-notice">{notice.text}</p> : null}
     </div>
   );

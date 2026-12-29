@@ -458,3 +458,36 @@ test("with no whole period to compare with, it is said once and no line repeats 
   await expect(p.getByTestId("review-metric-revenue")).toContainText("1,000");
   await expect(p.getByTestId("review-profit-netProfit")).toContainText("3,100");
 });
+
+const kept = (over: Record<string, unknown> = {}) => ({ currency: "EGP", comparison: { from: "2026-11-16", to: "2026-11-22", complete: true, note: null }, lines: [line("netSales", "Net sales", 9000, 12, "UP"), line("productCosts", "Less product costs", null, null, "DOWN")], netProfit: line("netProfit", "Net profit", null, null, "UP"), marginPct: null, notes: ["Fees are what the gateway reported."], ...over });
+
+test("a money report starts with what was kept: Unknown is never 0, changes only against a whole period, and an older report draws nothing for it", async ({ page }) => {
+  let money: unknown = kept();
+  await open(page, { [`GET ${scope}/reports/${R1}`]: () => ({ json: snapshot(R1, { content: { commerce, ...(money ? { money } : {}) } }) }) }, "OWNER", `/app/reports?reportId=${R1}`);
+  const part = page.getByTestId("report-money");
+  await expect(page.getByTestId("report-sections").locator("section").first()).toHaveAttribute("aria-label", "What you kept");
+  await expect(part.getByTestId("review-profit-netSales")).toContainText("EGP 9,000");
+  await expect(part.getByTestId("review-profit-netSales")).toContainText("+12.0%");
+  await expect(part.getByTestId("review-profit-netProfit")).toContainText("Unknown");
+  await expect(part).toContainText("not complete: product costs.");
+  await expect(part).toContainText("Changes are against Nov 16 to Nov 22.");
+  money = kept({ comparison: { from: "2026-11-16", to: "2026-11-22", complete: false, note: "The week before had only 3 orders, so nothing is compared." } });
+  await page.reload();
+  await expect(part).toContainText("The week before had only 3 orders, so nothing is compared.");
+  await expect(part).not.toContainText("%");
+  money = null;
+  await page.reload();
+  await expect(page.getByTestId("section-commerce")).toBeVisible();
+  await expect(page.getByTestId("section-money")).toHaveCount(0);
+});
+
+test("a shared review without actions says nothing about them, and does not send its reader to Brain", async ({ page }) => {
+  const shared: Record<string, unknown> = { ...okReview, currency: "EGP", goals: { targetRoas: null, roas: null, roasMet: null, monthlyRevenueTarget: null, revenueShareOfMonthlyTargetPct: null, revenueTargetNote: null } };
+  delete shared.decisions; delete shared.actions;
+  await publicPage(page, () => ({ json: publicReport({ report: { ...publicReport().report, title: "Weekly review", type: "WEEKLY_REVIEW" }, content: { review: shared } }) }));
+  await expect(page.getByTestId("review-goals")).toContainText("Target ROAS: Not set.");
+  await expect(page.getByTestId("review-page")).not.toContainText("Brain");
+  await expect(page.getByText("What to do next")).toHaveCount(0);
+  await expect(page.getByText("Nothing needs you right now.")).toHaveCount(0);
+  await expect(page.getByTestId("review-no-currency")).toHaveCount(0);
+});

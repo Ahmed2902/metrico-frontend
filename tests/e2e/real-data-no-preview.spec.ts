@@ -39,10 +39,3 @@ test("the Saved views tab on real data points to each screen's Saved views butto
   await expect(page.getByText("Personal views")).toHaveCount(0);
   await expect(page.getByText("Team views")).toHaveCount(0);
 });
-
-test("on demo data the Saved views tab still shows its sample views, labelled as preview", async ({ page }) => {
-  await setupApproved(page, {});
-  await page.goto("/app/reports?tab=views");
-  await expect(page.getByTestId("preview-data-badge")).toBeVisible();
-  await expect(page.getByText("Personal views")).toBeVisible();
-});
