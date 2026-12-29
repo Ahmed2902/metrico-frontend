@@ -50,6 +50,8 @@ html body .stride-workspace.app-shell .mx-sidebar .stride-v2-sidebar-close { col
 .mx-finding-meta { display: flex; flex-wrap: wrap; gap: var(--mx-space-5); margin: var(--mx-space-2) 0; }
 .mx-finding-meta dt { color: var(--mx-text-muted); font: 500 var(--mx-text-xs) var(--mx-font); }
 .mx-finding-meta dd { margin: 2px 0 0; color: var(--mx-text); font: 600 var(--mx-text-base) var(--mx-font); text-transform: capitalize; }
+/* In a report the values are sentences, dates and names, written as they are. */
+.mx-rep-meta dd { text-transform: none; }
 .mx-finding-meta dd .mx-value { text-transform: none; }
 .mx-finding-next, .mx-finding-reason { margin: 0 0 var(--mx-space-2) !important; color: var(--mx-text) !important; }
 .mx-finding-list li:target { background: var(--mx-accent-soft); }

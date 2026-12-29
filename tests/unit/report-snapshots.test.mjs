@@ -88,7 +88,7 @@ test('link bodies carry either a number of days or never', () => {
   assert.deepEqual(model.linkBody('r1', '30'), { reportId: 'r1', expiresInDays: 30 });
   assert.equal(model.EXPIRY_CHOICES.find((c) => c.value === '30').label, '30 days');
   assert.equal(model.expiryText({ expiresAt: null }), 'Never expires');
-  assert.equal(model.expiryText({ expiresAt: '2027-01-01T00:00:00.000Z' }), 'Expires 2027-01-01');
+  assert.equal(model.expiryText({ expiresAt: '2027-01-01T00:00:00.000Z' }), 'Expires Jan 1, 2027');
   assert.match(model.COPY_ONCE, /only once/);
 });
 
@@ -99,5 +99,6 @@ test('versions and periods read as words', () => {
   assert.equal(model.periodText({ from: '2026-11-23', to: '2026-11-29' }), 'Nov 23 to 29, 2026');
   assert.equal(model.periodText({ from: '2026-11-01', to: '2026-11-30' }), 'November 2026');
   assert.equal(model.periodText({ from: '2026-11-28', to: '2026-12-04' }), 'Nov 28 to Dec 4, 2026');
+  assert.equal(model.periodText({ from: '2026-11-23T00:00:00.000Z', to: '2026-11-29T00:00:00.000Z' }), 'Nov 23 to 29, 2026');
   assert.equal(model.periodText({ from: '2025-12-29', to: '2026-01-04' }), 'Dec 29, 2025 to Jan 4, 2026');
 });

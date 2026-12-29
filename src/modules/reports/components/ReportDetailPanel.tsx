@@ -49,10 +49,10 @@ export function ReportDetailPanel({ storeId, reportId, canCreate, canShare, time
   const withheld = d.missing.filter((m) => m.severity === "WITHHELD" || m.severity === "DISCLOSED");
 
   return (
-    <div className="mx-stack" data-testid="report-panel">
+    <div className="mx-stack mx-rep-panel" data-testid="report-panel">
       <section aria-label="Report">
         <h3 className="mx-section-title">{typeLabel(d.type)} <Badge tone={completeness.tone}>{completeness.text}</Badge></h3>
-        <dl className="mx-finding-meta">
+        <dl className="mx-finding-meta mx-rep-meta">
           <Row label="Period">{periodText(d.period)} <span className="mx-note">({d.period.timezone})</span></Row>
           <Row label="Version">{versionText(d)}</Row>
           <Row label="Made">{formatStoreDate(d.createdAt, timeZone, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</Row>

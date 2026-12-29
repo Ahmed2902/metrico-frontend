@@ -5,7 +5,7 @@ import type { Completeness, LinkStatus, Missing, ReportItem, Source, SourceState
 export const TYPE_LABEL: Record<string, string> = { MONEY_SUMMARY: "Money summary", DELIVERY_SUMMARY: "Delivery summary", DAILY_BRIEF: "Daily brief", WEEKLY_REVIEW: "Weekly review", MONTHLY_REVIEW: "Monthly review", WEEKLY_BUSINESS_REVIEW: "Weekly business review", PROFIT_AND_LOSS: "Profit and loss" };
 export const TYPE_HELP: Record<string, string> = { WEEKLY_REVIEW: "The week (Sunday to Saturday) against the one before, products to watch, goals and decisions.", MONTHLY_REVIEW: "The month against the one before, with goals and decisions.", DAILY_BRIEF: "Yesterday at a glance, with what to watch.", MONEY_SUMMARY: "Revenue and orders for a period.", DELIVERY_SUMMARY: "Fulfilment and, with a courier, delivery outcomes.", WEEKLY_BUSINESS_REVIEW: "Money, delivery and data quality in one report.", PROFIT_AND_LOSS: "One finished month from gross sales to net profit, kept as it was on the day it was made." };
 export const typeLabel = (t: string) => TYPE_LABEL[t] ?? t.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-export const SECTION_LABEL: Record<string, string> = { money: "What you kept", commerce: "Money", fulfilment: "Fulfilment", courierOutcomes: "Courier outcomes", dataQuality: "Data quality", profitAndLoss: "Profit and loss" };
+export const SECTION_LABEL: Record<string, string> = { money: "What you kept", commerce: "Orders placed", fulfilment: "Fulfilment in Shopify", courierOutcomes: "Delivery by the courier", dataQuality: "Data quality", profitAndLoss: "Profit and loss" };
 export const sectionLabel = (s: string) => SECTION_LABEL[s] ?? s;
 export const SECTION_ORDER = ["money", "commerce", "fulfilment", "courierOutcomes", "dataQuality"] as const;
 
@@ -25,8 +25,12 @@ export function sectionStatus(content: Record<string, unknown>, missing: Pick<Mi
   return names.map((name) => ({ name, present: content[name] !== undefined && content[name] !== null, reason: notIncludedReason(missing, name) }));
 }
 
+/** The day of a date or a time, as "Jan 1, 2027". */
+export const dateText = (iso: string) => periodText({ from: iso, to: iso });
 /** "Nov 23 to 29, 2026", "Dec 29, 2025 to Jan 4, 2026", or "November 2026" for a whole month. */
-export function periodText({ from, to }: { from: string; to: string }): string {
+export function periodText(p: { from: string; to: string }): string {
+  // A delivery sends its days with a time.
+  const from = p.from.slice(0, 10), to = p.to.slice(0, 10);
   const at = (d: string) => new Date(`${d}T00:00:00Z`), word = (d: string, o: Intl.DateTimeFormatOptions) => at(d).toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
   if (Number.isNaN(at(from).getTime()) || Number.isNaN(at(to).getTime())) return `${from} to ${to}`;
   const full = (d: string) => word(d, { month: "short", day: "numeric", year: "numeric" }), sameYear = from.slice(0, 4) === to.slice(0, 4), sameMonth = from.slice(0, 7) === to.slice(0, 7);
@@ -63,7 +67,7 @@ export const LINK_STATUS: Record<LinkStatus, { text: string; tone: "success" | "
 export const EXPIRY_CHOICES: { value: string; label: string }[] = [{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }, { value: "never", label: "Never expires" }];
 /** The body for a new link from the picker. */
 export const linkBody = (reportId: string, choice: string) => (choice === "never" ? { reportId, neverExpires: true } : { reportId, expiresInDays: Number(choice) });
-export const expiryText = (l: { expiresAt: string | null }) => (l.expiresAt ? `Expires ${l.expiresAt.slice(0, 10)}` : "Never expires");
+export const expiryText = (l: { expiresAt: string | null }) => (l.expiresAt ? `Expires ${dateText(l.expiresAt)}` : "Never expires");
 export const viewsText = (l: { viewCount: number; lastViewedAt: string | null }) => `${l.viewCount.toLocaleString("en-US")} ${l.viewCount === 1 ? "view" : "views"}`;
 export const COPY_ONCE = "Copy this link now. For security it is shown only once and cannot be shown again. If you lose it, revoke it and make a new one.";
 export const hasSource = (sources: Pick<Source, "source">[], s: string) => sources.some((x) => x.source === s);

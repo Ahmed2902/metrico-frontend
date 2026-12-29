@@ -6,7 +6,7 @@ import "@/shared/design-system/tokens.css";
 import "@/shared/design-system/design-system.css";
 import "./public-page.css";
 import { getPublicReport, type PublicReport } from "../report-snapshots.api";
-import { COMPLETENESS, SEVERITY_TEXT, periodText, sectionLabel } from "../report-snapshots.model";
+import { COMPLETENESS, SEVERITY_TEXT, dateText, periodText, sectionLabel } from "../report-snapshots.model";
 import { ReportSections } from "./ReportSections";
 import { Callout, SourceChips } from "./report-layout";
 
@@ -47,7 +47,7 @@ function Loaded({ data }: { data: PublicReport }) {
       <header className="mx-stack">
         <h1 style={{ margin: 0 }} data-testid="public-title">{r.title}</h1>
         <p style={{ margin: 0 }}>{periodText(r.period)}{r.period.timezone ? <span className="mx-note"> · {r.period.timezone}</span> : null} · Version {r.version} <Badge tone={c.tone}>{c.text}</Badge></p>
-        <p className="mx-note" style={{ margin: 0 }}>Made {r.createdAt.slice(0, 10)}. {data.link.expiresAt ? `This link works until ${data.link.expiresAt.slice(0, 10)}.` : "This link does not expire."}</p>
+        <p className="mx-note" style={{ margin: 0 }}>Made {dateText(r.createdAt)}. {data.link.expiresAt ? `This link works until ${dateText(data.link.expiresAt)}.` : "This link does not expire."}</p>
       </header>
       {!r.isLatest ? <p role="status" data-testid="public-superseded" style={{ margin: 0 }}><Badge tone="warning">Older version</Badge> A newer version of this report exists. Ask the sender for its link.</p> : null}
       {r.completeness === "PARTIAL" && flagged.length ? (

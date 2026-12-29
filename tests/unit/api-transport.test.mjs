@@ -157,3 +157,8 @@ test("a failed request always reads as a sentence: no code, path or bare status,
   }
   assert.equal((await fail(422, { message: "X_Y", code: "X_Y" })).code, "X_Y");
 });
+
+test("a stored reason loses its code and keeps its sentence", () => {
+  assert.equal(plainMessages.plainMessage("EMAIL_DELIVERY_FAILED: Email delivery failed", "x"), "Email delivery failed");
+  assert.equal(plainMessages.plainMessage("EMAIL_DELIVERY_FAILED", "x"), "x");
+});

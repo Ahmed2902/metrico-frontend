@@ -91,7 +91,7 @@ export type ReportMoney = Pick<ReviewProfit, "lines" | "netProfit" | "marginPct"
 export function MoneyKept({ data }: { data: ReportMoney }) {
   const { comparison: c } = data, quiet = !c.complete;
   return (
-    <div className="mx-stack" data-testid="report-money">
+    <div data-testid="report-money">
       {quiet && c.note ? <p className="mx-note" style={{ margin: 0 }}>{c.note}</p> : null}
       <ProfitLines profit={{ ...data, comparedWith: { from: c.from, to: c.to } }} money={(n) => (moneyAllowed() ? `${data.currency} ${plain(n)}` : plain(n))} quiet={quiet} />
     </div>
@@ -245,7 +245,7 @@ function DeliveryNumbers({ d }: { d: DeliveryPart }) {
   const rows = Object.entries(DELIVERY_LABEL).map(([k, label]) => ({ k, label, v: d[k] as { state?: string; value?: number | null; message?: string } | undefined })).filter((r) => r.v);
   if (rows.length === 0) return <p className="mx-note" style={{ margin: 0 }}>No delivery figures in this report.</p>;
   return (
-    <dl className="mx-finding-meta">
+    <dl className="mx-finding-meta mx-rep-meta">
       {rows.map((r) => <div key={r.k}><dt>{r.label}</dt><dd>{typeof r.v!.value === "number" ? (r.k === "averageDeliveryDays" ? `${r.v!.value.toFixed(1)} days` : `${Math.round(r.v!.value * 100)}%`) : unknown(r.v!.message)}</dd></div>)}
     </dl>
   );

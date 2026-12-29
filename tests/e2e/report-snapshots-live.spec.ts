@@ -48,8 +48,8 @@ test("before making one it shows what the report would hold and what is missing,
   await open(page, { [`GET ${scope}/reports/readiness`]: () => ({ json: readiness(mode) }) });
   const r = page.getByTestId("report-readiness");
   await expect(r).toContainText("Partial");
-  await expect(r).toContainText("It will hold: Money, Fulfilment.");
-  await expect(r).toContainText("Left out: Courier outcomes.");
+  await expect(r).toContainText("It will hold: Orders placed, Fulfilment in Shopify.");
+  await expect(r).toContainText("Left out: Delivery by the courier.");
   await expect(r).toContainText("Courier outcomes need a connected courier.");
   await expect(page.getByRole("button", { name: "Make the report" })).toBeEnabled();
   mode = "BLOCKED";
@@ -100,7 +100,7 @@ test("a report shows its sections as stored, a left-out section as Not included 
   await open(page, { [`GET ${scope}/reports/${R1}`]: { json: snapshot(R1) }, [`GET ${scope}/report-links`]: { json: { links: [] } } }, "OWNER", `/app/reports?reportId=${R1}`);
   const p = page.getByTestId("report-panel");
   await expect(p).toContainText("Partial");
-  await expect(p.getByTestId("report-missing")).toContainText("Courier outcomes: Courier outcomes need a connected courier.");
+  await expect(p.getByTestId("report-missing")).toContainText("Delivery by the courier: Courier outcomes need a connected courier.");
   await expect(p.getByTestId("commerce-section")).toContainText("EGP 55,000");
   await expect(p.getByTestId("commerce-section")).toContainText("120");
   await expect(p.getByTestId("fulfilment-section")).toContainText("Shopify fulfilment times are not collected yet");
@@ -490,4 +490,16 @@ test("a shared review without actions says nothing about them, and does not send
   await expect(page.getByText("What to do next")).toHaveCount(0);
   await expect(page.getByText("Nothing needs you right now.")).toHaveCount(0);
   await expect(page.getByTestId("review-no-currency")).toHaveCount(0);
+});
+
+test("orders placed says what customers pay, never calls it sales, and an amount that is not known is not written", async ({ page }) => {
+  const byState = { DELIVERED: { orders: 79, amount: 53019, unknownAmountOrders: 0 }, PENDING_UNVERIFIED: { orders: 1, amount: 100, unknownAmountOrders: 1 }, EXCLUDED: { orders: 0, amount: 0, unknownAmountOrders: 0 } };
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: snapshot(R1, { content: { commerce: { ...commerce, orders: { ...commerce.orders, otherCurrency: 1 }, revenue: { ...commerce.revenue, byState } } } }) } }, "OWNER", `/app/reports?reportId=${R1}`);
+  const part = page.getByTestId("commerce-section");
+  await expect(part).toContainText("DeliveredEGP 53,01979 orders");
+  await expect(part).toContainText("Still on the wayUnknown1 order");
+  await expect(part).not.toContainText("Cancelled or came back");
+  await expect(part).toContainText("Amounts are what customers pay, shipping and tax included.");
+  await expect(part).toContainText("1 order in another currency is not in the amounts.");
+  await expect(part).not.toContainText(/revenue|sales/i);
 });

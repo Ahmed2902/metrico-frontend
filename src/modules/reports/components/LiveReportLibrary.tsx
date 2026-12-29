@@ -8,7 +8,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Badge, Button, Card, Drawer, EmptyState, LoadingState } from "@/shared/design-system";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { alreadyExistsId, blockedMissing, createReport, errorCode, getReadiness, listReports, type Missing, type Readiness, type ReportItem } from "../report-snapshots.api";
-import { COMPLETENESS, MONTH_REPORT, REASONS_BY_CODE, SEVERITY_TEXT, SOURCE_STATE, TYPE_HELP, TYPE_LABEL, defaultPeriod, periodText, readinessNote, sectionLabel, sourceLabel, typeLabel, validatePeriod, versionText } from "../report-snapshots.model";
+import { COMPLETENESS, MONTH_REPORT, REASONS_BY_CODE, SEVERITY_TEXT, TYPE_HELP, TYPE_LABEL, defaultPeriod, periodText, readinessNote, sectionLabel, typeLabel, validatePeriod, versionText } from "../report-snapshots.model";
+import { SourceChips } from "./report-layout";
 import { ReportDetailPanel } from "./ReportDetailPanel";
 
 /* Stored reports: each is the finished numbers of one period and never changes. Making one first shows what it would hold and what is missing, so nothing
@@ -143,7 +144,7 @@ function CreateReport({ storeId, canManage, timeZone, onOpen, demo }: { demo: bo
             {ready.produce.length ? <p style={{ margin: 0 }}>It will hold: {ready.produce.map(sectionLabel).join(", ")}.</p> : null}
             {ready.withheld.length ? <p style={{ margin: 0 }}>Left out: {ready.withheld.map(sectionLabel).join(", ")}.</p> : null}
             {ready.missing.length ? <ul className="mx-plain" aria-label="What is missing">{ready.missing.map((m, i) => <li key={`${m.section}-${i}`} data-severity={m.severity}><Badge tone={m.severity === "WITHHELD" ? "warning" : "info"}>{SEVERITY_TEXT[m.severity]}</Badge> <strong>{sectionLabel(m.section)}</strong>: {m.reason}</li>)}</ul> : null}
-            <ul className="mx-plain" aria-label="Sources">{ready.sources.map((s) => <li key={s.source} className="mx-note">{sourceLabel(s.source)}: {SOURCE_STATE[s.state].text}</li>)}</ul>
+            <SourceChips sources={ready.sources} />
           </div>
         ) : null}
         {problem ? <p role="alert" style={{ margin: 0 }} data-testid="report-create-problem">{problem}{exists ? <> <button type="button" className="mx-link-button" onClick={() => onOpen(exists)}>Open it</button> to read it or make a correction.</> : null}</p> : null}
