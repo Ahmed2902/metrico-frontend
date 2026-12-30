@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getCourierHealth, type CourierHealth } from "../courier-health.api";
-import { TONE, countText, isOrderLink, itemMessage, itemTitle } from "../courier-health.model";
+import { TONE, countText, isOrderLink, itemMessage, itemTitle, statusWords } from "../courier-health.model";
 
 /* Where Shopify and the courier disagree. With no courier connected there is nothing to compare, so this says so instead of showing a healthy badge. */
 export function LiveCourierQuality({ storeId, timeZone, onOpenOrder, onOpenShipment }: { storeId: string; timeZone: string; onOpenOrder: (id: string) => void; onOpenShipment: (id: string) => void }) {
@@ -38,7 +38,7 @@ export function LiveCourierQuality({ storeId, timeZone, onOpenOrder, onOpenShipm
                   <ul className="mx-plain">
                     {i.links.map((l) => (
                       <li key={`${l.type}-${l.id}`}>
-                        <button type="button" className="mx-link-button" onClick={() => (isOrderLink(l) ? onOpenOrder(l.id) : onOpenShipment(l.id))} data-testid={`health-link-${l.id}`}>{l.label}</button> <Badge tone="neutral">{isOrderLink(l) ? "Order" : "Shipment"}</Badge> <span className="mx-note">{l.detail}</span>
+                        <button type="button" className="mx-link-button" onClick={() => (isOrderLink(l) ? onOpenOrder(l.id) : onOpenShipment(l.id))} data-testid={`health-link-${l.id}`}>{l.label}</button> <Badge tone="neutral">{isOrderLink(l) ? "Order" : "Shipment"}</Badge> <span className="mx-note">{statusWords(l.detail)}</span>
                       </li>
                     ))}
                   </ul>

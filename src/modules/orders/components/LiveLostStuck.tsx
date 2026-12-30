@@ -7,6 +7,7 @@ import { ExportButtons } from "@/modules/exports/ExportButtons";
 import { exportLostStuck } from "@/modules/exports/exports.api";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getLostStuck, type LostStuck, type LostStuckItem } from "../lost-stuck.api";
+import { statusWords } from "../courier-health.model";
 import { count, money } from "../delivery.model";
 
 const KIND: Record<LostStuckItem["kind"], string> = { LOST_OR_DAMAGED: "Lost or damaged", STUCK: "Stuck" };
@@ -62,7 +63,7 @@ export function LiveLostStuck({ storeId, timeZone, onOpenOrder }: { storeId: str
                   { key: "c", header: "Cash to collect", align: "end", render: (i) => (i.codAmount === null || !i.currency ? "—" : money(i.codAmount, i.currency)) },
                   { key: "p", header: "Product cost", align: "end", render: (i) => (i.productCost === null || !i.currency ? <UnknownValue /> : money(i.productCost, i.currency)) },
                   { key: "a", header: "At stake", align: "end", render: (i) => (i.amountAtStake === null || !i.currency ? <UnknownValue data-testid="at-stake-unknown" /> : money(i.amountAtStake, i.currency)) },
-                  { key: "l", header: "Last event", render: (i) => (i.lastEvent ? `${i.lastEvent.label} · ${formatStoreDate(i.lastEvent.occurredAt, timeZone, { month: "short", day: "numeric" })}` : "—") },
+                  { key: "l", header: "Last event", render: (i) => (i.lastEvent ? `${statusWords(i.lastEvent.label)} · ${formatStoreDate(i.lastEvent.occurredAt, timeZone, { month: "short", day: "numeric" })}` : "—") },
                 ]}
               />
               <div className="mx-row mx-pager">

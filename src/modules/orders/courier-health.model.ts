@@ -19,3 +19,10 @@ export function countText(i: Pick<HealthItem, "count" | "links" | "truncated">):
 }
 export const isOrderLink = (l: { type: string }) => l.type === "ORDER";
 export const TONE = { WARNING: "warning", INFO: "info" } as const;
+
+const STATUS_WORDS: Record<string, string> = {
+  CREATED: "Not picked up yet", IN_TRANSIT: "In transit", OUT_FOR_DELIVERY: "Out for delivery", DELIVERED: "Delivered", DELIVERY_FAILED: "Delivery failed",
+  RETURN_IN_PROGRESS: "Coming back", RETURNED: "Returned to you", CANCELLED: "Cancelled", EXCEPTION: "Problem with the courier", UNKNOWN: "Unknown",
+};
+/** A courier text with any status code in it said in words. The courier's own wording is left as it is. */
+export const statusWords = (text: string) => text.replace(/\b[A-Z]+(?:_[A-Z]+)*\b/g, (code) => STATUS_WORDS[code] ?? code);

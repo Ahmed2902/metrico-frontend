@@ -102,6 +102,17 @@ test("orders returned after delivery are named beside the chart that counts them
   await expect(page.getByTestId("delivery-returned-after")).toHaveText(/^Delivered includes \d+ orders? returned after delivery\.$/);
 });
 
+test("the demo store has lost, damaged and stuck parcels, said without status codes", async ({ page }) => {
+  await setupApproved(page, {});
+  await page.goto("/app/orders?tab=delivery");
+  await page.getByLabel("Data shown").selectOption("bosta");
+  const list = page.getByTestId("lost-stuck");
+  await expect(list.getByRole("row")).toHaveCount(4);
+  await expect(list).toContainText("Lost or damaged");
+  await expect(list).toContainText("In transit ·");
+  await expect(page.locator("main")).not.toContainText(/IN_TRANSIT|EXCEPTION/);
+});
+
 test("nine customer figures stand two to a row on a phone, wide enough to read", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await setupApproved(page, {});

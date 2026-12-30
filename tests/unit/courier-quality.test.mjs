@@ -47,6 +47,10 @@ test('a cut list says how many were found and how many are shown', () => {
   assert.equal(hmodel.countText({ count: 3, links: [0, 0, 0], truncated: false }), '3 found');
   assert.equal(hmodel.countText({ count: 3, links: [0], truncated: false }), '3 found, 1 shown');
   assert.equal(hmodel.isOrderLink({ type: 'ORDER' }), true);
+  assert.equal(hmodel.statusWords('IN_TRANSIT for 14 days'), 'In transit for 14 days');
+  assert.equal(hmodel.statusWords('EXCEPTION for 6 days'), 'Problem with the courier for 6 days');
+  assert.equal(hmodel.statusWords('Lost'), 'Lost');
+  assert.equal(hmodel.statusWords('COD 120 EGP'), 'COD 120 EGP');
   assert.equal(hmodel.isOrderLink({ type: 'SHIPMENT' }), false);
 });
 
