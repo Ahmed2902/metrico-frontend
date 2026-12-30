@@ -76,6 +76,22 @@ test("nothing to compare and not available are said in words, never 0", async ({
   await expect(card).not.toContainText("0.00x");
 });
 
+test("what each driver did on its own is shown instead of its share, which can pass 100% when they pull against each other", async ({ page }) => {
+  const card = await open(page, [channel("META", "Meta", { status: "OK", roas: { current: 2.8, previous: 3 }, roasChange: -0.2, biggest: "clickRate", drivers: [
+    { key: "cpm", current: 12, previous: 12, contribution: 0, sharePercent: 0, effectPercent: 0 },
+    { key: "clickRate", current: 0.009, previous: 0.018, contribution: -0.7, sharePercent: 800, effectPercent: -50 },
+    { key: "clickToPurchase", current: 0.08, previous: 0.043, contribution: 0.6, sharePercent: -700, effectPercent: 86.7 },
+  ] })]);
+  const meta = card.locator("[data-provider='META']"), row = (key: string) => meta.locator(`li[data-driver='${key}']`);
+  await expect(meta.getByTestId("roas-main-driver")).toHaveText("Mostly because click rate went down: on its own this would have cut the return by 50%.");
+  await expect(row("clickRate")).toContainText("1.8% → 0.9%: on its own this would have cut the return by 50%");
+  await expect(row("clickRate").locator(".mx-driverbars-bar")).toHaveAttribute("data-helped", "false");
+  await expect(row("clickToPurchase")).toContainText("raised the return by 86.7%");
+  await expect(row("clickToPurchase").locator(".mx-driverbars-bar")).toHaveAttribute("data-helped", "true");
+  await expect(row("cpm")).toContainText("on its own this would not have changed the return");
+  await expect(card).not.toContainText(/[78]00%/);
+});
+
 test("a return that barely moved is said with both numbers, and an older answer without them keeps its plain line", async ({ page }) => {
   const card = await open(page, [
     channel("META", "Meta", { status: "NOTHING_TO_COMPARE", reason: "NO_CHANGE", roas: { current: 4.01, previous: 3.98 } }),

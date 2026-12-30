@@ -27,7 +27,7 @@ export type AdsChannel = ProviderLabel & {
 };
 /** What moved a platform's ROAS since the previous period (backend AHM-306). sharePercent is signed and adds up to 100; a higher CPM counts against ROAS. */
 export type RoasDriverKey = "cpm" | "clickRate" | "clickToPurchase" | "orderValue" | /** Delivered orders only: */ "clickToOrder" | "itemsPerOrder" | "itemValue" | "deliveryRate";
-export type RoasDriver = { key: RoasDriverKey; current: number; previous: number; contribution: number; sharePercent: number };
+export type RoasDriver = { key: RoasDriverKey; current: number; previous: number; contribution: number; sharePercent: number; /** What this factor alone would have done to the return: -50 would have halved it. Absent on an older server. */ effectPercent?: number | null };
 export type RoasDrivers =
   | { status: "OK"; roas: { current: number; previous: number }; roasChange: number; drivers: RoasDriver[]; biggest: RoasDriverKey }
   | { status: "NOTHING_TO_COMPARE"; reason: "NO_PREVIOUS_SPEND" | "NO_CURRENT_SPEND" | "NO_CHANGE"; /** With NO_CHANGE: the two returns, which are nearly the same. Absent on an older server. */ roas?: { current: number; previous: number } }

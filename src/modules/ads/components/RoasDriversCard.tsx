@@ -16,6 +16,12 @@ function valueText(d: RoasDriver, n: number, currency: string): string {
   return d.key === "cpm" || d.key === "orderValue" || d.key === "itemValue" ? money(n, currency) : pctOf(n);
 }
 
+/** What the factor alone would have done to the return, in words. */
+function effectText(effect: number): string {
+  const n = Math.abs(Number(effect.toFixed(1)));
+  return n === 0 ? "on its own this would not have changed the return" : `on its own this would have ${effect > 0 ? "raised" : "cut"} the return by ${n}%`;
+}
+
 const NOTHING: Record<string, string> = {
   NO_PREVIOUS_SPEND: "There was no spend in the previous period, so there is nothing to compare.",
   NO_CURRENT_SPEND: "There is no spend in this period, so there is nothing to compare.",
@@ -36,18 +42,21 @@ export function RoasDriversView({ result, currency }: { result: RoasDrivers; cur
   if (result.status === "NOTHING_TO_COMPARE") return <p className="mx-note" style={{ margin: 0 }} data-testid="roas-drivers-nothing">{result.reason === "NO_CHANGE" && result.roas ? sameText(result.roas) : NOTHING[result.reason]}</p>;
   if (result.status === "NOT_AVAILABLE") return <p className="mx-note" style={{ margin: 0 }} data-testid="roas-drivers-unavailable">{NOT_AVAILABLE[result.reason] ?? "Not available from this platform."}</p>;
   const main = result.drivers.find((d) => d.key === result.biggest);
-  const top = Math.max(1, ...result.drivers.map((d) => Math.abs(d.sharePercent)));
+  // Shares of the change can pass 100% when factors pull against each other, so what each one did on its own is shown where the server sends it.
+  const alone = result.drivers.every((d) => typeof d.effectPercent === "number");
+  const sizeOf = (d: RoasDriver) => (alone ? d.effectPercent! : d.sharePercent);
+  const top = Math.max(1, ...result.drivers.map((d) => Math.abs(sizeOf(d))));
   return (
     <div className="mx-stack" data-testid="roas-drivers">
-      <p style={{ margin: 0 }}>ROAS went from <strong>{x2(result.roas.previous)}</strong> to <strong>{x2(result.roas.current)}</strong> ({result.roasChange >= 0 ? "+" : "−"}{Math.abs(result.roasChange).toFixed(2)}).{main ? <span data-testid="roas-main-driver"> Mostly because {LABEL[main.key].replace(/ \(.*\)$/, "").replace(/^(?!CPM)./, (c) => c.toLowerCase())} went {main.current >= main.previous ? "up" : "down"} ({share(main.sharePercent)} of the change).</span> : null}</p>
-      <ul className="mx-driverbars" aria-label="Share of the ROAS change by driver">
+      <p style={{ margin: 0 }}>ROAS went from <strong>{x2(result.roas.previous)}</strong> to <strong>{x2(result.roas.current)}</strong> ({result.roasChange >= 0 ? "+" : "−"}{Math.abs(result.roasChange).toFixed(2)}).{main ? <span data-testid="roas-main-driver"> Mostly because {LABEL[main.key].replace(/ \(.*\)$/, "").replace(/^(?!CPM)./, (c) => c.toLowerCase())} went {main.current >= main.previous ? "up" : "down"}{alone ? `: ${effectText(main.effectPercent!)}` : ` (${share(main.sharePercent)} of the change)`}.</span> : null}</p>
+      <ul className="mx-driverbars" aria-label={alone ? "What each driver did to ROAS on its own" : "Share of the ROAS change by driver"}>
         {result.drivers.map((d) => (
-          <li key={d.key} data-driver={d.key} data-share={d.sharePercent} data-biggest={d.key === result.biggest || undefined}>
-            <span className="mx-driverbars-top"><span>{LABEL[d.key]}</span><strong>{share(d.sharePercent)}</strong></span>
+          <li key={d.key} data-driver={d.key} data-share={sizeOf(d)} data-biggest={d.key === result.biggest || undefined}>
+            <span className="mx-driverbars-top"><span>{LABEL[d.key]}</span><strong>{share(sizeOf(d))}</strong></span>
             <span className="mx-driverbars-track" aria-hidden="true">
-              <span className="mx-driverbars-bar" data-sign={d.sharePercent >= 0 ? "up" : "down"} data-helped={(d.sharePercent >= 0) === (result.roasChange >= 0)} style={{ inlineSize: `${Math.max(2, (Math.abs(d.sharePercent) / top) * 50)}%` }} />
+              <span className="mx-driverbars-bar" data-sign={sizeOf(d) >= 0 ? "up" : "down"} data-helped={alone ? sizeOf(d) >= 0 : (d.sharePercent >= 0) === (result.roasChange >= 0)} style={{ inlineSize: `${Math.max(2, (Math.abs(sizeOf(d)) / top) * 50)}%` }} />
             </span>
-            <span className="mx-note">{valueText(d, d.previous, currency)} → {valueText(d, d.current, currency)}{d.key === "cpm" ? " (a higher CPM counts against ROAS)" : ""}</span>
+            <span className="mx-note">{valueText(d, d.previous, currency)} → {valueText(d, d.current, currency)}{alone ? `: ${effectText(d.effectPercent!)}` : ""}{d.key === "cpm" ? " (a higher CPM counts against ROAS)" : ""}</span>
           </li>
         ))}
       </ul>
