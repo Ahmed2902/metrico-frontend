@@ -263,16 +263,9 @@ export type DeliveryBoard = {
   returns: { returned: import("@/shared/design-system/kit").Metric; costPerReturn: import("@/shared/design-system/kit").Metric; byProduct: { key: string; label: string; rate: import("@/shared/design-system/kit").Metric }[] } | null;
   areas: { key: string; label: string; rate: import("@/shared/design-system/kit").Metric }[] | null;
 };
-export type ConnectionRow = {
-  id: string; name: string; kind: "store" | "ads" | "courier" | "gateway" | "ai"; status: "connected" | "not-connected"; note?: string;
-  /** ISO time of the last successful sync; null when none. */
-  lastSyncAt?: string | null;
-  health?: "healthy" | "needs-attention" | "not-connected";
-};
 /** One sample exchange: what an assistant asked, the read-only tool it used and the answer. Sample data. */
 export type AiSampleAnswer = { tool: string; question: string; answer: string[] };
 export type AiClientRow = { id: string; name: string; connectedAt: string; lastUsedAt: string | null; access: "Read-only"; sample?: AiSampleAnswer };
-export type ConnectionsData = { items: ConnectionRow[] };
 export type CostItem = { id: string; name: string; category: CostLine["category"]; basis: "per unit" | "per order" | "% of revenue" | "monthly" | "one-off"; amount: number; scope: string; effective: string; source: ValueSource };
 export type FeeRule = { id: string; gateway: string; percent: number | null; fixed: number | null; effective: string; actual: boolean; note?: string };
 export type TeamMember = { id: string; email: string; role: "Owner" | "Admin" | "Analyst" | "Viewer"; status: "Active" | "Invited" };
@@ -302,7 +295,6 @@ export interface LiveClient {
 }
 /** The examples built in the browser, for the pages the server's demo store has nothing for. */
 export interface SampleClient {
-  connections(): Promise<ApiResult<ConnectionsData>>;
   aiClients(): Promise<ApiResult<AiClientRow[]>>;
   settingsDetail(): Promise<ApiResult<SettingsDetail>>;
 }

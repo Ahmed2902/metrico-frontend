@@ -4,11 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, EmptyState, LoadingState } from "@/shared/design-system";
 import { useSession } from "@/modules/session/SessionProvider";
 import { useDataSource } from "@/modules/demo-data/scenario";
-import { can } from "@/modules/team/roles";
+import { can, lockedReason } from "@/modules/team/roles";
 import { RestrictedState } from "@/shared/design-system";
 import { ApiRequestError } from "@/shared/lib/api";
 import { MEMORY_KINDS, addMemory, deleteMemory, getMemory, resultDue, updateMemory, type MemoryInput, type MemoryItem, type MemoryKind, type MemoryRelatedType } from "./memory.api";
-import { DEMO_MEMORY } from "./memory-demo";
 import "./memory.css";
 
 /* Memory: what you and your connected AI have written down about the business. Read and write. Saving to it never changes Shopify or an ad account. */
@@ -28,10 +27,12 @@ export function MemoryPage() {
   const { store } = useSession();
   const [source] = useDataSource(store?.id);
   if (!can(store?.role, "viewMoney")) return <RestrictedState title="Memory" what="The notes, decisions and outcomes kept about this business." />;
-  return source === "live" && store?.id ? <LiveMemory key={store.id} storeId={store.id} role={store.role} /> : <MemoryView demo items={DEMO_MEMORY} total={DEMO_MEMORY.length} canWrite={false} filter={null} />;
+  if (!store?.id) return <LoadingState lines={2} compact />;
+  // Demo data is the demo store's own memory, read the same way. Its controls are shown and locked.
+  return <LiveMemory key={`${store.id}:${source}`} storeId={store.id} role={store.role} demo={source !== "live"} />;
 }
 
-function LiveMemory({ storeId, role }: { storeId: string; role?: string | null }) {
+function LiveMemory({ storeId, role, demo }: { storeId: string; role?: string | null; demo: boolean }) {
   const [kind, setKind] = useState<MemoryKind | "">("");
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
@@ -48,32 +49,27 @@ function LiveMemory({ storeId, role }: { storeId: string; role?: string | null }
   }, [storeId, kind, search, archived, n]);
   if (error) return <EmptyState title="Could not load memory" description={error} action={<Button onClick={reload}>Try again</Button>} />;
   if (!data) return <LoadingState lines={2} compact />;
-  return <MemoryView storeId={storeId} items={data.items} total={data.total} canWrite={can(role, "editSettings")} reload={reload} filter={{ kind, setKind, query, setQuery, archived, setArchived }} />;
+  return <MemoryView storeId={storeId} demo={demo} items={data.items} total={data.total} canWrite={demo || can(role, "editSettings")} reload={reload} filter={{ kind, setKind, query, setQuery, archived, setArchived }} />;
 }
 
-type Filter = { kind: MemoryKind | ""; setKind: (k: MemoryKind | "") => void; query: string; setQuery: (q: string) => void; archived: boolean; setArchived: (a: boolean) => void } | null;
+type Filter = { kind: MemoryKind | ""; setKind: (k: MemoryKind | "") => void; query: string; setQuery: (q: string) => void; archived: boolean; setArchived: (a: boolean) => void };
 
-function MemoryView({ storeId, demo = false, items, total, canWrite, reload, filter }: { storeId?: string; demo?: boolean; items: MemoryItem[]; total: number; canWrite: boolean; reload?: () => void; filter: Filter }) {
+function MemoryView({ storeId, demo, items, total, canWrite, reload, filter: f }: { storeId: string; /** The controls are shown but none can be used. */ demo: boolean; items: MemoryItem[]; total: number; canWrite: boolean; reload: () => void; filter: Filter }) {
   const [adding, setAdding] = useState<Draft | null>(null);
   const [editing, setEditing] = useState<{ id: string; draft: Draft } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [errors, setErrors] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const today = useMemo(todayText, []);
-  // The demo shows how it looks; its filters work on the sample entries and nothing is saved.
-  const [dKind, setDKind] = useState<MemoryKind | "">(""); const [dQuery, setDQuery] = useState(""); const [dArch, setDArch] = useState(false);
-  const f: NonNullable<Filter> = filter ?? { kind: dKind, setKind: setDKind, query: dQuery, setQuery: setDQuery, archived: dArch, setArchived: setDArch };
-  const shown = demo ? items.filter((i) => (!f.kind || i.kind === f.kind) && (dArch || !i.archived) && `${i.title} ${i.body}`.toLowerCase().includes(f.query.trim().toLowerCase())) : items;
-  const sorted = [...shown].sort((a, b) => (b.occurredOn ?? b.createdAt).localeCompare(a.occurredOn ?? a.createdAt));
+  const sorted = [...items].sort((a, b) => (b.occurredOn ?? b.createdAt).localeCompare(a.occurredOn ?? a.createdAt));
 
   async function run(task: () => Promise<unknown>, done: string, after?: () => void) {
-    if (!storeId) return;
     setBusy(true); setErrors(null); setNotice(null);
-    try { await task(); setNotice(done); after?.(); reload?.(); } catch (e) { setErrors(failure(e)); } finally { setBusy(false); }
+    try { await task(); setNotice(done); after?.(); reload(); } catch (e) { setErrors(failure(e)); } finally { setBusy(false); }
   }
   const save = (d: Draft, id?: string) => {
     if (!d.title.trim() || !d.body.trim()) { setErrors("Add a title and some text."); return; }
-    return run(() => (id ? updateMemory(storeId!, id, inputOf(d)) : addMemory(storeId!, inputOf(d))), id ? "Saved." : "Added to memory.", () => { setAdding(null); setEditing(null); });
+    return run(() => (id ? updateMemory(storeId, id, inputOf(d)) : addMemory(storeId, inputOf(d))), id ? "Saved." : "Added to memory.", () => { setAdding(null); setEditing(null); });
   };
 
   return (
@@ -83,7 +79,7 @@ function MemoryView({ storeId, demo = false, items, total, canWrite, reload, fil
           <p className="mx-note" style={{ margin: 0 }}>Things you want your AI to remember about this business: facts, preferences, decisions and how they turned out. Your connected AI (Claude etc.) can save and archive notes here too, and each note shows who saved it. It never changes Shopify or your ad accounts.</p>
         </div>
       </Card>
-      {demo ? <p className="mx-note" role="status" data-testid="memory-demo-note">These are sample entries. Nothing you do here is saved in the demo.</p> : null}
+      {demo ? <p className="mx-note" role="status" data-testid="memory-demo-note">{lockedReason()}</p> : null}
       {notice ? <p role="status" className="mx-note" style={{ margin: 0 }} data-testid="memory-notice">{notice}</p> : null}
       {errors ? <p role="alert" className="mx-note" style={{ margin: 0, color: "var(--mx-danger)" }} data-testid="memory-error">{errors}</p> : null}
       <div className="mx-row mx-memory-bar">
@@ -92,8 +88,8 @@ function MemoryView({ storeId, demo = false, items, total, canWrite, reload, fil
         </div>
         <input type="search" aria-label="Search memory" placeholder="Search memory" value={f.query} onChange={(e) => f.setQuery(e.target.value)} />
         <label className="mx-note" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><input type="checkbox" checked={f.archived} onChange={(e) => f.setArchived(e.target.checked)} /> Archived</label>
-        {canWrite && !demo ? <Button variant="primary" onClick={() => { setAdding(emptyDraft()); setEditing(null); }}>Add memory</Button> : null}
-        {!canWrite && !demo ? <span className="mx-note">Only owners and admins can add or change memory.</span> : null}
+        {canWrite ? <Button variant="primary" disabled={demo} onClick={() => { setAdding(emptyDraft()); setEditing(null); }}>Add memory</Button> : null}
+        {!canWrite ? <span className="mx-note">Only owners and admins can add or change memory.</span> : null}
       </div>
       {adding ? <MemoryForm title="Add memory" draft={adding} busy={busy} onChange={setAdding} onCancel={() => setAdding(null)} onSave={() => save(adding)} /> : null}
       {sorted.length === 0 ? (
@@ -119,12 +115,12 @@ function MemoryView({ storeId, demo = false, items, total, canWrite, reload, fil
                     {i.related ? <> · {RELATED.find((r) => r.id === i.related!.type)?.label ?? "Related"}: {i.related.label ?? "—"}</> : null}
                     {i.kind === "DECISION" && i.followUpOn ? <> · Follow up {dateText(i.followUpOn)}</> : null}
                   </p>
-                  {canWrite && !demo ? (
+                  {canWrite ? (
                     <div className="mx-row mx-memory-actions">
-                      <Button onClick={() => { setEditing({ id: i.id, draft: draftOf(i) }); setAdding(null); }}>Edit</Button>
-                      {i.kind === "DECISION" ? <Button onClick={() => { setAdding({ ...emptyDraft("OUTCOME"), title: `Result: ${i.title}`.slice(0, 120), body: `Outcome of the decision "${i.title}" (${dateText(i.occurredOn ?? i.createdAt)}): `, relatedType: i.related?.type ?? "", relatedLabel: i.related?.label ?? "" }); setEditing(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Add outcome</Button> : null}
-                      <Button disabled={busy} onClick={() => void run(() => updateMemory(storeId!, i.id, { archived: !i.archived }), i.archived ? "Restored." : "Archived.")}>{i.archived ? "Restore" : "Archive"}</Button>
-                      <Button disabled={busy} onClick={() => { if (window.confirm(`Delete "${i.title}" for good? This cannot be undone.`)) void run(() => deleteMemory(storeId!, i.id), "Deleted."); }}>Delete</Button>
+                      <Button disabled={demo} onClick={() => { setEditing({ id: i.id, draft: draftOf(i) }); setAdding(null); }}>Edit</Button>
+                      {i.kind === "DECISION" ? <Button disabled={demo} onClick={() => { setAdding({ ...emptyDraft("OUTCOME"), title: `Result: ${i.title}`.slice(0, 120), body: `Outcome of the decision "${i.title}" (${dateText(i.occurredOn ?? i.createdAt)}): `, relatedType: i.related?.type ?? "", relatedLabel: i.related?.label ?? "" }); setEditing(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Add outcome</Button> : null}
+                      <Button disabled={demo || busy} onClick={() => void run(() => updateMemory(storeId, i.id, { archived: !i.archived }), i.archived ? "Restored." : "Archived.")}>{i.archived ? "Restore" : "Archive"}</Button>
+                      <Button disabled={demo || busy} onClick={() => { if (window.confirm(`Delete "${i.title}" for good? This cannot be undone.`)) void run(() => deleteMemory(storeId, i.id), "Deleted."); }}>Delete</Button>
                     </div>
                   ) : null}
                 </>

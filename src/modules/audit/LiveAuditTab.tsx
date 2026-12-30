@@ -5,14 +5,15 @@ import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
 import { formatStoreDate, storeDayBound } from "@/shared/lib/store-time";
 import { listMembers, type StoreMember } from "@/modules/team/team.api";
 import { getAuditCatalogue, listAudit, type AuditCatalogue, type AuditEntry } from "./audit.api";
-import { EMPTY, NO_MATCH, READ_ONLY_NOTE, actionsFor, actorLabel, categoryLabel, metadataFacts } from "./audit.model";
+import { EMPTY, NO_MATCH, READ_ONLY_NOTE, actionsFor, actorLabel, categoryLabel, metadataFacts, peopleIn, type Person } from "./audit.model";
 
 const PAGE = 50;
 
 /* Who changed what in this store, newest first. Read-only. The summary is the row's title. System entries are Metrico or Shopify. */
-export function LiveAuditTab({ storeId, timeZone }: { storeId: string; timeZone: string }) {
+export function LiveAuditTab({ storeId, timeZone, demo = false }: { storeId: string; timeZone: string; /** The demo store: its people are the ones in its history, never the real store's members. */ demo?: boolean }) {
   const [catalogue, setCatalogue] = useState<AuditCatalogue | null>(null);
   const [members, setMembers] = useState<StoreMember[]>([]);
+  const [seen, setSeen] = useState<Person[]>([]);
   const [category, setCategory] = useState("");
   const [action, setAction] = useState("");
   const [actor, setActor] = useState("");
@@ -24,7 +25,7 @@ export function LiveAuditTab({ storeId, timeZone }: { storeId: string; timeZone:
   const [more, setMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => { getAuditCatalogue(storeId).then(setCatalogue).catch(() => setCatalogue(null)); listMembers(storeId).then((r) => setMembers(r.members)).catch(() => setMembers([])); }, [storeId]);
+  useEffect(() => { getAuditCatalogue(storeId).then(setCatalogue).catch(() => setCatalogue(null)); if (!demo) listMembers(storeId).then((r) => setMembers(r.members)).catch(() => setMembers([])); }, [storeId, demo]);
 
   const query = useCallback((c?: string) => ({
     category: category || undefined, action: action || undefined, actor: actor || undefined,
@@ -34,17 +35,18 @@ export function LiveAuditTab({ storeId, timeZone }: { storeId: string; timeZone:
   useEffect(() => {
     let cancelled = false;
     setItems(null); setError(null); setCursor(null);
-    listAudit(storeId, query()).then((r) => { if (!cancelled) { setItems(r.items); setCursor(r.nextCursor); } }).catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load the history."); });
+    listAudit(storeId, query()).then((r) => { if (!cancelled) { setItems(r.items); setCursor(r.nextCursor); setSeen((cur) => peopleIn(r.items, cur)); } }).catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load the history."); });
     return () => { cancelled = true; };
   }, [storeId, query, attempt]);
 
   const showMore = async () => {
     if (!cursor) return;
     setMore(true);
-    try { const r = await listAudit(storeId, query(cursor)); setItems((cur) => [...(cur ?? []), ...r.items]); setCursor(r.nextCursor); }
+    try { const r = await listAudit(storeId, query(cursor)); setItems((cur) => [...(cur ?? []), ...r.items]); setCursor(r.nextCursor); setSeen((cur) => peopleIn(r.items, cur)); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not load more."); }
     finally { setMore(false); }
   };
+  const people: Person[] = demo ? seen : members.map((m) => ({ id: m.userId, name: m.name ?? m.email ?? "Unknown person" }));
   const filtered = !!(category || action || actor || from || to);
   const actions = catalogue ? actionsFor(catalogue.actions, category) : [];
 
@@ -69,7 +71,7 @@ export function LiveAuditTab({ storeId, timeZone }: { storeId: string; timeZone:
             <label className="mx-filter-field"><span>Who</span>
               <select aria-label="Who" value={actor} onChange={(e) => setActor(e.target.value)}>
                 <option value="">Everyone</option>
-                {members.map((m) => <option key={m.userId} value={m.userId}>{m.name ?? m.email ?? "Unknown person"}</option>)}
+                {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
             <label className="mx-filter-field"><span>From</span><input type="date" aria-label="From date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>

@@ -35,3 +35,10 @@ test('metadata becomes short facts, nested values are left out, and categories r
   assert.deepEqual(model.actionsFor(actions, 'TEAM').map((a) => a.action), ['a']);
   assert.equal(model.actionsFor(actions, '').length, 2);
 });
+
+test('the people in the demo history come from its own entries, each once, and never from a system entry', () => {
+  const by = (kind, userId, label) => ({ actor: { kind, userId, label } });
+  const first = model.peopleIn([by('USER', 'u1', 'owner@example.test'), by('SYSTEM', null, 'Metrico'), by('USER', 'u1', 'owner@example.test'), by('USER', 'u2', null)]);
+  assert.deepEqual(first, [{ id: 'u1', name: 'owner@example.test' }, { id: 'u2', name: 'Unknown person' }]);
+  assert.equal(model.peopleIn([by('USER', 'u1', 'owner@example.test')], first), first);
+});

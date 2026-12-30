@@ -13,7 +13,7 @@ const S = '/v1/stores/s1';
 test('while demo data is on, every read of store figures asks for the demo store, also one nobody has listed', () => {
   store.clear();
   const figures = ['/findings', '/findings/top?limit=5', '/ads/overview', '/business-performance/money?from=2026-11-01', '/customers', '/tracking/funnel', '/creatives/top', '/event-delivery?compare=true', '/business-brain/coverage', '/report-schedules/emails', '/report-schedules/emails/preview?report=weekly',
-    '/integrations/bosta/status', '/integrations/payment-gateways', '/integrations/shopify/products?limit=5', '/integrations/shopify/orders', '/exports/orders', '/reports', '/data-quality', '/urgent-alerts', '/sync-health', '/setup', '/something-new/tomorrow'];
+    '/integrations/bosta/status', '/integrations/payment-gateways', '/integrations/shopify/products?limit=5', '/integrations/shopify/orders', '/exports/orders', '/reports', '/data-quality', '/urgent-alerts', '/audit?limit=50', '/audit/catalogue', '/memory?limit=100', '/sync-health', '/setup', '/something-new/tomorrow'];
   for (const p of figures) assert.equal(requestDataMode(S + p), 'live', p);
   store.set('metrico:data-source:s1', 'demo');
   for (const p of figures) assert.equal(requestDataMode(S + p), 'demo', p);
@@ -24,7 +24,7 @@ test('while demo data is on, every read of store figures asks for the demo store
 
 test('what belongs to the account is read as it is, whichever data is on', () => {
   store.set('metrico:data-source:s1', 'demo');
-  for (const p of ['', '?x=1', '/feature-flags', '/feature-flags/expenses', '/billing/status', '/members', '/team', '/audit?page=1', '/ai-connections', '/saved-views', '/urgent-alerts/settings', '/integrations/shopify', '/integrations/shopify/development-store', '/integrations/shopify/status', '/integrations/bosta', '/integrations/meta/beta-access', '/integrations/tiktok/status']) {
+  for (const p of ['', '?x=1', '/feature-flags', '/feature-flags/expenses', '/billing/status', '/members', '/team', '/ai-connections', '/saved-views', '/urgent-alerts/settings', '/integrations/shopify', '/integrations/shopify/development-store', '/integrations/shopify/status', '/integrations/bosta', '/integrations/meta/beta-access', '/integrations/tiktok/status']) {
     assert.equal(isAccountPath(S + p), true, p);
     assert.equal(requestDataMode(S + p), 'live', p);
   }

@@ -23,7 +23,8 @@ for (const [path, title] of screens)
     await expect(
       page.getByRole("heading", { level: 1, name: new RegExp(title!) }),
     ).toBeVisible();
-    await expect(page.locator("main details")).toHaveCount(0);
+    // Nothing is folded away, except the setup steps of a connection card, which are the same ones as on real data.
+    await expect(page.locator("main details:not(.mx-step > details)")).toHaveCount(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth + 2,

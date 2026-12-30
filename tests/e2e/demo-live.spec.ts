@@ -4,9 +4,9 @@ import { cashOn } from "./helpers/cash-fixture";
 
 /* Demo data is the server's demo store, read by the same screens as real data. The promise: while it is on, no page asks for the real store's figures and nothing is written. */
 const PAGES = ["/app", "/app/advisor", "/app/ads", "/app/ads?tab=creatives", "/app/ads?tab=regions", "/app/business", "/app/business?tab=products", "/app/business?tab=customers", "/app/business?tab=funnel", "/app/business?tab=delivery",
-  "/app/finance", "/app/finance?open=owes", "/app/finance?tab=profit-and-loss", "/app/finance?tab=expenses", "/app/finance?tab=expenses&view=order", "/app/finance?tab=expenses&view=settings", "/app/finance?tab=expenses&view=settings&part=all", "/app/finance?tab=expenses&view=settings&part=returns", "/app/finance?tab=expenses&view=settings&part=vat", "/app/tracking", "/app/tracking?tab=attribution", "/app/orders", "/app/orders?tab=delivery", "/app/brain", "/app/brain?tab=memory", "/app/reports", "/app/reports?tab=views", "/app/reports?tab=scheduled", "/app/reports?tab=quality", "/app/integrations", "/app/settings", "/app/settings?tab=costs", "/app/settings?tab=shipping", "/app/settings?tab=team", "/app/settings?tab=billing"];
+  "/app/finance", "/app/finance?open=owes", "/app/finance?tab=profit-and-loss", "/app/finance?tab=expenses", "/app/finance?tab=expenses&view=order", "/app/finance?tab=expenses&view=settings", "/app/finance?tab=expenses&view=settings&part=all", "/app/finance?tab=expenses&view=settings&part=returns", "/app/finance?tab=expenses&view=settings&part=vat", "/app/tracking", "/app/tracking?tab=attribution", "/app/orders", "/app/orders?tab=delivery", "/app/brain", "/app/brain?tab=memory", "/app/reports", "/app/reports?tab=views", "/app/reports?tab=scheduled", "/app/reports?tab=quality", "/app/integrations", "/app/settings", "/app/settings?tab=history", "/app/settings?tab=costs", "/app/settings?tab=shipping", "/app/settings?tab=team", "/app/settings?tab=billing"];
 /** What belongs to the account and holds no figures. Anything else without the demo mark is a leak, so a new path has to be added here by someone who looked. */
-const ACCOUNT = /^\/(?:$|feature-flags$|billing(?:\/|$)|members$|team(?:\/|$)|audit$|ai-connections$|saved-views$|demo$|urgent-alerts\/settings$|integrations\/(?!bosta\/status|payment-gateways|shopify\/(?:summary|products|inventory|orders|locations)))/;
+const ACCOUNT = /^\/(?:$|feature-flags$|billing(?:\/|$)|members$|team(?:\/|$)|ai-connections$|saved-views$|demo$|urgent-alerts\/settings$|integrations\/(?!bosta\/status|payment-gateways|shopify\/(?:summary|products|inventory|orders|locations)))/;
 
 function watch(page: Page) {
   const leaks: string[] = [], writes: string[] = [];
@@ -100,6 +100,17 @@ test("orders returned after delivery are named beside the chart that counts them
   await page.goto("/app/orders?tab=delivery");
   await page.getByLabel("Data shown").selectOption("bosta");
   await expect(page.getByTestId("delivery-returned-after")).toHaveText(/^Delivered includes \d+ orders? returned after delivery\.$/);
+});
+
+test("the demo store has lost, damaged and stuck parcels, said without status codes", async ({ page }) => {
+  await setupApproved(page, {});
+  await page.goto("/app/orders?tab=delivery");
+  await page.getByLabel("Data shown").selectOption("bosta");
+  const list = page.getByTestId("lost-stuck");
+  await expect(list.getByRole("row")).toHaveCount(4);
+  await expect(list).toContainText("Lost or damaged");
+  await expect(list).toContainText("In transit ·");
+  await expect(page.locator("main")).not.toContainText(/IN_TRANSIT|EXCEPTION/);
 });
 
 test("nine customer figures stand two to a row on a phone, wide enough to read", async ({ page }) => {

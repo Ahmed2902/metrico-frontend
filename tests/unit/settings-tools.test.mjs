@@ -27,7 +27,7 @@ test('custom cost validation', () => {
   assert.ok(t.validateCostItem({ ...ok, effective: '2028-01-01' }, TODAY).some((e) => /year ahead/.test(e)));
 });
 
-test('override, fee rule, shipping, invite and brain validation', () => {
+test('override, fee rule, shipping and brain validation', () => {
   assert.deepEqual(t.validateOverride({ product: 'p', cost: '0', effective: TODAY }, TODAY), []);
   assert.ok(t.validateOverride({ product: '', cost: '5', effective: TODAY }, TODAY).length);
   assert.ok(t.validateFeeRule({ gateway: 'COD', percent: '101', fixed: '0', effective: TODAY }, TODAY).length);
@@ -38,10 +38,6 @@ test('override, fee rule, shipping, invite and brain validation', () => {
   assert.deepEqual(t.validateShipping({ ...base, source: 'courier', courierConnected: true }, TODAY), []);
   assert.ok(t.validateShipping({ ...base, flat: '' }, TODAY).length);
   assert.ok(t.validateShipping({ ...base, mode: 'region', perRegion: { Cairo: 'x' } }, TODAY).some((e) => /Cairo/.test(e)));
-  assert.deepEqual(t.validateInvite({ email: 'new@example.test', role: 'Analyst' }, ['owner@example.test']), []);
-  assert.ok(t.validateInvite({ email: 'owner@example.test', role: 'Viewer' }, ['owner@example.test']).some((e) => /already/.test(e)));
-  assert.ok(t.validateInvite({ email: 'x@example.test', role: 'Owner' }, []).length);
-  assert.ok(t.validateInvite({ email: 'nope', role: 'Viewer' }, []).length);
   assert.deepEqual(t.validateBrain({ targetMargin: '30', targetCostPerOrder: '180', targetRoas: '3' }), []);
   assert.equal(t.validateBrain({ targetMargin: '130', targetCostPerOrder: '-1', targetRoas: '' }).length, 3);
 });

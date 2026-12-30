@@ -25,7 +25,7 @@ test("no screen or tab shows the Preview data badge or a sample table on real da
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(500);
     const badges = await page.getByTestId("preview-data-badge").count();
-    const sample = await page.getByTestId("source-status").count();
+    const sample = await page.getByTestId("demo-sources").count();
     if (badges > 0 || sample > 0) leaks.push(`${route} (badge ${badges}, sample status table ${sample})`);
   }
   expect(leaks).toEqual([]);

@@ -2,35 +2,25 @@ import { expect, test } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 
 for (const scenario of ["no-courier", "bosta"] as const) {
-  test(`Connections on demo data shows the demo status and no real connection cards for the ${scenario} store`, async ({ page }) => {
+  test(`Connections on demo data follows the demo store for the ${scenario} store`, async ({ page }) => {
     await setupApproved(page, {});
     await page.goto("/app/integrations");
     await expect(page.getByRole("heading", { level: 1, name: "Connections" })).toBeVisible();
-    // Demo data never mixes with the real store: the real connection cards are not shown, and the page says so.
+    // Demo data never mixes with the real store, and the page says which one this is.
     await expect(page.getByTestId("connections-demo-note")).toContainText("demo data");
-    await expect(page.getByTestId("bosta-card")).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "Connection sections" }).getByRole("link", { name: "Data sources" })).toHaveAttribute("aria-current", "page");
-    const status = page.getByTestId("source-status");
-    await expect(status.getByTestId("preview-data-badge")).toBeVisible();
     await page.getByLabel("Data shown").selectOption(scenario);
-    for (const source of ["Shopify", "Meta Ads", "Google Ads", "TikTok Ads", "Bosta", "Paymob", "Kashier"]) await expect(status.getByRole("rowheader", { name: new RegExp(`^${source.replace(/[()]/g, "\\$&")}`) })).toBeVisible();
-    await expect(status).not.toContainText("Unverified");
-    await expect(status.locator('tr[data-source="kashier"]')).toContainText("Not connected");
-    await expect(status.locator('tr[data-source="paymob"]')).toContainText(scenario === "bosta" ? "Connected" : "Not connected");
-    await expect(status).toContainText("Amounts reported by Bosta, Paymob and Kashier are shown as reported.");
-    await expect(status).not.toContainText("Bosta is the only courier");
-    if (scenario === "bosta") {
-      await expect(status.locator('tr[data-source="bosta"]')).toContainText("Connected");
-      await expect(status.locator('tr[data-source="tiktok"]')).toContainText("Needs attention");
-    } else {
-      // No fake connect button on demo data: connecting is real, on real data only.
-      await expect(status.getByRole("button", { name: "Connect Bosta" })).toHaveCount(0);
-      await expect(page.getByTestId("connections-demo-note")).toContainText("Real data");
-      await expect(status.locator('tr[data-source="bosta"]')).toContainText("Not connected");
-    }
+    // The courier and the gateways follow the demo store. What each source card says is in demo-account.spec.ts.
+    const badge = (card: string) => page.getByTestId(card).locator(".mx-source-badges");
+    await expect(badge("bosta-card")).toHaveText(scenario === "bosta" ? "Connected" : "Not connected");
+    await expect(badge("gateway-paymob")).toHaveText(scenario === "bosta" ? "Connected" : "Not connected");
+    await expect(badge("gateway-kashier")).toHaveText(scenario === "bosta" ? "Not connected" : "Connected");
+    // Connecting is real, on real data only.
+    if (scenario === "no-courier") await expect(page.getByTestId("bosta-card").getByRole("button", { name: "Connect", exact: true })).toBeDisabled();
+    await expect(page.getByTestId("connections-demo-note")).toContainText("Real data");
   });
 
-  test(`AI connections: setup cards, copyable config and revoke for the ${scenario} store`, async ({ page }) => {
+  test(`AI connections: setup cards, copyable config and a locked revoke for the ${scenario} store`, async ({ page }) => {
     await setupApproved(page, {});
     await page.goto("/app/integrations?tab=ai");
     await expect(page.getByRole("heading", { level: 1, name: "Connections" })).toBeVisible();
@@ -55,11 +45,10 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     if (scenario === "bosta") await expect(sample).toContainText("as reported by Paymob");
     if (scenario === "bosta") {
       await expect(clients.locator('[data-client="ai-codex"]')).toContainText("Never used");
-      await clients.getByRole("button", { name: "Revoke Cursor" }).click();
-      await expect(clients.locator('[data-client="ai-cursor"]')).toHaveCount(0);
+      await expect(clients.getByRole("button", { name: "Revoke Cursor" })).toBeDisabled();
     }
-    await clients.getByRole("button", { name: "Revoke Claude.ai" }).click();
-    await expect(clients.locator('[data-client="ai-claude"]')).toHaveCount(0);
+    await expect(clients.getByRole("button", { name: "Revoke Claude.ai" })).toBeDisabled();
+    await expect(clients.locator('[data-client="ai-claude"]')).toContainText("Demo data cannot be changed.");
   });
 }
 

@@ -27,3 +27,11 @@ export const READ_ONLY_NOTE = "This history is read-only. Entries cannot be edit
 
 /** Actions for the chosen category (or all), for the filter list. */
 export const actionsFor = (actions: { action: string; category: string; label: string }[], category: string) => (category ? actions.filter((a) => a.category === category) : actions);
+
+export type Person = { id: string; name: string };
+/** The people named in these entries, added to the ones already known. For the demo store, which has no members to list. */
+export function peopleIn(entries: Pick<AuditEntry, "actor">[], known: Person[] = []): Person[] {
+  const all = new Map(known.map((p) => [p.id, p]));
+  for (const { actor } of entries) if (actor.kind === "USER" && actor.userId && !all.has(actor.userId)) all.set(actor.userId, { id: actor.userId, name: actor.label ?? "Unknown person" });
+  return all.size === known.length ? known : [...all.values()];
+}

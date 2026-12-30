@@ -37,7 +37,7 @@ export function isDemoSource(storeId?: string | null): boolean {
 /* What belongs to the account and not to the store's figures: who may sign in, the plan, which features are on, connections and saved views. The same whichever data is on screen, so
    it is read as it is. Everything else under a store is asked for as demo data while demo data is on, so a new read can never show the real store in a demo: the server answers it from the demo
    store, or refuses it (DEMO_UNSUPPORTED_SURFACE). */
-const ACCOUNT = /^(?:$|feature-flags|billing|members|team|audit|ai-connections|saved-views|demo|urgent-alerts\/settings|integrations(?!\/(?:bosta\/status|payment-gateways|shopify\/(?:summary|products|inventory|orders|locations))(?:\/|$)))(?:\/|$)/;
+const ACCOUNT = /^(?:$|feature-flags|billing|members|team|ai-connections|saved-views|demo|urgent-alerts\/settings|integrations(?!\/(?:bosta\/status|payment-gateways|shopify\/(?:summary|products|inventory|orders|locations))(?:\/|$)))(?:\/|$)/;
 export function isAccountPath(path: string) {
   const m = /^\/v1\/stores\/[^/?]+\/?([^?]*)/.exec(path);
   return !m || ACCOUNT.test(m[1] ?? "");

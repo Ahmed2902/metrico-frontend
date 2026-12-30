@@ -10,23 +10,6 @@ export function createDemoClient(scenario: Scenario, today: string): SampleClien
   const meta = (range: Range): DemoMeta => ({ dataMode: "DEMO", scenario, currency: "EGP", timezone: "Africa/Cairo", range });
   const delay = <T,>(value: T) => Promise.resolve(value);
   return {
-    async connections() {
-      const bosta = scenario === "bosta";
-      const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
-      return delay(wrap({ from: w.start, to: w.today }, {
-        items: [
-          { id: "shopify", name: "Shopify", kind: "store" as const, status: "connected" as const, lastSyncAt: ago(1), health: "healthy" as const },
-          { id: "meta", name: "Meta Ads", kind: "ads" as const, status: "connected" as const, lastSyncAt: ago(3), health: "healthy" as const },
-          { id: "google", name: "Google Ads", kind: "ads" as const, status: "connected" as const, lastSyncAt: ago(5), health: "healthy" as const },
-          { id: "tiktok", name: "TikTok Ads", kind: "ads" as const, status: "connected" as const, lastSyncAt: ago(bosta ? 31 : 4), health: bosta ? ("needs-attention" as const) : ("healthy" as const), note: bosta ? "Data is more than 26 hours old" : undefined },
-          { id: "bosta", name: "Bosta", kind: "courier" as const, status: bosta ? ("connected" as const) : ("not-connected" as const), lastSyncAt: bosta ? ago(2) : null, health: bosta ? ("healthy" as const) : ("not-connected" as const), note: bosta ? undefined : "Connect a courier to see delivery data" },
-          { id: "paymob", name: "Paymob", kind: "gateway" as const, status: bosta ? ("connected" as const) : ("not-connected" as const), lastSyncAt: bosta ? ago(2) : null, health: bosta ? ("healthy" as const) : ("not-connected" as const), note: bosta ? "Payments matched to Shopify orders by exact order number" : undefined },
-          { id: "kashier", name: "Kashier", kind: "gateway" as const, status: "not-connected" as const, lastSyncAt: null, health: "not-connected" as const },
-          { id: "claude", name: "Claude", kind: "ai" as const, status: "connected" as const },
-          { id: "chatgpt", name: "ChatGPT", kind: "ai" as const, status: "not-connected" as const },
-        ],
-      }));
-    },
     async aiClients() {
       const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
       const rows = [

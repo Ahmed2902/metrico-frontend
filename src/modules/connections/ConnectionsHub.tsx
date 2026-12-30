@@ -1,11 +1,9 @@
 "use client";
 
-import { SampleBostaFees } from "@/modules/couriers/BostaFees";
-import { SampleGatewayFees } from "@/modules/payments/GatewayFees";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, ChannelMark, EmptyState, StatusDot } from "@/shared/design-system";
+import { Badge, Button, Card, EmptyState } from "@/shared/design-system";
 import "@/shared/design-system/tokens.css";
 import "@/shared/design-system/design-system.css";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -18,11 +16,12 @@ import { aiClientSetups } from "@/modules/mcp/mcp-config";
 import { PreviewDataBadge } from "@/shared/design-system";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useAreaData } from "@/modules/demo-data/useAreaData";
-import type { AiClientRow, ConnectionRow } from "@/modules/demo-data/types";
+import type { AiClientRow } from "@/modules/demo-data/types";
 import { useSession } from "@/modules/session/SessionProvider";
 import { BostaConnectionCard } from "@/modules/couriers/BostaConnectionCard";
 import { PaymentGatewayCards } from "@/modules/payments/PaymentGatewayCards";
-import { useLocalState } from "@/shared/hooks/useLocalState";
+import { lockedReason } from "@/modules/team/roles";
+import { DemoDataSources } from "./DemoDataSources";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { LiveAiConnections } from "@/modules/mcp/LiveAiConnections";
 import { validTimezone } from "@/shared/lib/store-time";
@@ -41,42 +40,6 @@ function TabNav({ tab }: { tab: "sources" | "ai" }) {
       <Link href={href("sources")} aria-current={tab === "sources" ? "page" : undefined}>Data sources</Link>
       <Link href={href("ai")} aria-current={tab === "ai" ? "page" : undefined}>AI connections</Link>
     </nav>
-  );
-}
-
-const HEALTH = { healthy: ["success", "Healthy"], "needs-attention": ["warning", "Needs attention"], "not-connected": ["neutral", "Not connected"] } as const;
-
-/** Preview-data status of every data source. Demo data only: on real data the connection cards are the whole page and nothing here is shown. */
-function SourceStatus() {
-  const { data, scenario } = useAreaData<{ items: ConnectionRow[] }>("connections", (c) => c.connections());
-  if (!data) return null;
-  const rows = data.items.filter((i) => i.kind !== "ai");
-  return (
-    <section className="mx-connections-preview" aria-label="Data source status (Preview data)" data-testid="source-status">
-      <Card title="Data source status" actions={<><PreviewDataBadge /><ScenarioSwitch /></>} padded={false}>
-        <div className="mx-table-wrap">
-          <table className="mx-table mx-table-numeric">
-            <caption className="mx-table-caption">Status, last sync and health for each source. Sample data, not your real connections.</caption>
-            <thead><tr><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Last sync</th><th scope="col">Health</th></tr></thead>
-            <tbody>
-              {rows.map((r) => {
-                const [tone, label] = HEALTH[r.health ?? "not-connected"];
-                return (
-                  <tr key={r.id} data-source={r.id}>
-                    <th scope="row"><span className="mx-pcell"><ChannelMark channel={r.id === "shopify" ? "shopify" : r.id === "meta" ? "meta" : r.id === "tiktok" ? "tiktok" : r.id === "google" ? "google" : r.id === "paymob" ? "paymob" : r.id === "kashier" ? "kashier" : "bosta"} size={28} />{r.name}</span></th>
-                    <td>{r.status === "not-connected" ? "Not connected" : "Connected"}</td>
-                    <td>{r.lastSyncAt ? relativeTime(r.lastSyncAt) : "Never"}</td>
-                    <td><StatusDot tone={tone === "success" ? "success" : tone === "warning" ? "warning" : "neutral"} /> <Badge tone={tone}>{label}</Badge>{r.note ? <span className="mx-note"> {r.note}</span> : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <p className="mx-note mx-cohort-note" data-scenario={scenario}>Amounts reported by Bosta, Paymob and Kashier are shown as reported.</p>
-      </Card>
-    </section>
   );
 }
 
@@ -112,13 +75,11 @@ function AiConnections({ endpoint, requestId }: { endpoint: string; requestId: s
 
 function DemoAiConnections({ endpoint, requestId }: { endpoint: string; requestId: string }) {
   const { ai, loading, error } = useBillingAccess();
-  const { store } = useSession();
   const clients = useAreaData<AiClientRow[]>("connections", (c) => c.aiClients());
-  const [revoked, setRevoked] = useLocalState<string[]>(`metrico:ai-revoked:${store?.id ?? "none"}:${clients.scenario}`, []);
   if (error) return <StatePanel tone="error" title="Plan access could not be checked." description={error} />;
   if (loading) return <StatePanel title="Checking your plan…" />;
   if (!ai) return <StatePanel eyebrow="PLAN" title="Your plan does not include AI assistant access." description="Your subscription is not active. Choose a plan in Shopify to continue." action={<Link className="primary-button" href="/app/settings">Manage plan in Shopify</Link>} />;
-  const visible = (clients.data ?? []).filter((c) => !revoked.includes(c.id));
+  const visible = clients.data ?? [];
   return (
     <div className="mx-stack" data-testid="ai-connections">
       <h2 className="mx-section-title" style={{ margin: 0 }}>Connect your AI assistant</h2>
@@ -151,7 +112,7 @@ function DemoAiConnections({ endpoint, requestId }: { endpoint: string; requestI
                     <pre className="mx-code" tabIndex={0} aria-label="Answer, sample data">{c.sample.answer.join("\n")}</pre>
                   </figure>
                 ) : null}
-                <Button onClick={() => setRevoked((r) => [...r, c.id])} aria-label={`Revoke ${c.name}`}>Revoke</Button>
+                <div className="mx-row"><Button disabled aria-label={`Revoke ${c.name}`}>Revoke</Button><span className="mx-note">{lockedReason()}</span></div>
               </li>
             ))}
           </ul>
@@ -172,10 +133,8 @@ export function ConnectionsHub({ oauthReturn, endpoint, requestId }: { oauthRetu
       <div className="feature-page merchant-page workspace-page connections-page">
         <PageHeader title="Connections" eyebrow="Store setup" description="Your store, advertising accounts and AI clients." />
         <TabNav tab="sources" />
-        <p className="mx-note" role="status" data-testid="connections-demo-note" style={{ margin: 0 }}>You are looking at demo data, so your real connections are not shown and cannot be changed. Choose Real data in the header to connect or change a source.</p>
-        <SourceStatus />
-        {store?.id ? <SampleBostaFees key={store.id} storeId={store.id} /> : null}
-        {store?.id ? <SampleGatewayFees key={`g-${store.id}`} storeId={store.id} /> : null}
+        <p className="mx-note" role="status" data-testid="connections-demo-note" style={{ margin: 0 }}>You are looking at demo data, so these are the demo store’s connections and not yours. Choose Real data in the header to connect or change a source.</p>
+        <DemoDataSources />
       </div>
     );
   }

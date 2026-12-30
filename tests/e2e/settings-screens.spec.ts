@@ -63,23 +63,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
   });
 }
 
-test("Team and Billing are demo forms that validate and save locally", async ({ page }) => {
+test("Billing on demo data shows the plan cards with seats", async ({ page }) => {
   await setupApproved(page, {});
-  await page.goto("/app/settings?tab=team");
-  const team = page.getByTestId("team-tab");
-  await team.getByRole("button", { name: "Send invite" }).click();
-  await expect(team.getByRole("alert")).toContainText("valid email");
-  await team.getByLabel("Invite email").fill("admin@example.test");
-  await team.getByRole("button", { name: "Send invite" }).click();
-  await expect(team.getByRole("alert")).toContainText("already on the team");
-  await team.getByLabel("Invite email").fill("new@example.test");
-  await team.getByLabel("Invite role").selectOption("Viewer");
-  await team.getByRole("button", { name: "Send invite" }).click();
-  await expect(team.locator('[data-member="new@example.test"]')).toContainText("Invited");
-  await team.getByLabel("Role for new@example.test").selectOption("Analyst");
-  await team.getByRole("button", { name: "Remove new@example.test" }).click();
-  await expect(team.locator('[data-member="new@example.test"]')).toHaveCount(0);
-
   await page.goto("/app/settings?tab=billing");
   // Demo billing: the real plan cards in each state a store can be in, with seats.
   const demoBilling = page.getByTestId("demo-billing");

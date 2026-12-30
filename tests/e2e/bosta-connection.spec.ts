@@ -18,7 +18,7 @@ test("Bosta is available to every store: no flag state, no 'not available yet' w
   let fail = true;
   await open(page, { [`GET ${scope}/integrations/bosta/status`]: () => (fail ? { status: 500, json: { error: { code: "INTERNAL_ERROR", message: "INTERNAL_ERROR" } } } : { json: status() }) });
   // On real data the connection cards are the whole page: the preview status table is demo data only.
-  await expect(page.getByTestId("source-status")).toHaveCount(0);
+  await expect(page.getByTestId("demo-sources")).toHaveCount(0);
   await expect(page.getByTestId("preview-data-badge")).toHaveCount(0);
   const card = page.getByTestId("bosta-card");
   await expect(card).toBeVisible();
@@ -325,7 +325,7 @@ test("sample data shows the fees read only, and nothing where the server has no 
   const box = page.getByTestId("bosta-fees");
   await expect(box.getByLabel("VAT on the fee")).toHaveValue("INSIDE");
   await expect(box.getByRole("button", { name: "Save fees" })).toBeDisabled();
-  await expect(box).toContainText("Demo data cannot be changed.");
+  await expect(page.getByTestId("bosta-card").getByTestId("source-locked")).toContainText("Demo data cannot be changed.");
   allowed = false;
   await page.reload();
   await expect(page.getByTestId("connections-demo-note")).toBeVisible();

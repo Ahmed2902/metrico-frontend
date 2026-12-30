@@ -57,11 +57,11 @@ test("choice 2, Demo · courier (Bosta): labelled Demo, delivery outcomes appear
   await menu(page).selectOption("bosta");
   await expect(page.getByTestId("home-screen")).toBeVisible();
   await expect(page.getByRole("tab", { name: /^COD collected/ })).toContainText(/EGP/);
-  // Connections shows the demo status, not the real cards, and the Bosta row is connected.
+  // Connections shows the demo store's own sources, and Bosta is connected.
   await page.goto("/app/integrations");
   await menu(page).selectOption("bosta");
   await expect(page.getByTestId("connections-demo-note")).toBeVisible();
-  await expect(page.getByTestId("source-status").locator('tr[data-source="bosta"]')).toContainText("Connected");
+  await expect(page.getByTestId("bosta-card").locator(".mx-source-badges")).toHaveText("Connected");
   expect(t.reads.filter((p) => p.includes("/delivery/overview") || p.includes("/setup") || p.includes("/integrations/bosta"))).toEqual([]);
   expect(t.writes).toEqual([]);
 });

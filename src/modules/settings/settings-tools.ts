@@ -62,15 +62,6 @@ export function validateShipping(i: { source: ShippingSource; courierConnected: 
   return [...errors, ...dateErrors(i.effective, today)];
 }
 
-export function validateInvite(i: { email: string; role: string }, existing: string[]): string[] {
-  const errors: string[] = [];
-  const email = i.email.trim().toLowerCase();
-  if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) errors.push("Enter a valid email address.");
-  else if (existing.map((e) => e.toLowerCase()).includes(email)) errors.push("That person is already on the team.");
-  if (!(ROLES as readonly string[]).includes(i.role) || i.role === "Owner") errors.push("Choose Admin, Analyst or Viewer.");
-  return errors;
-}
-
 export function validateBrain(i: { targetMargin: string; targetCostPerOrder: string; targetRoas: string }): string[] {
   const errors: string[] = [];
   const m = Number(i.targetMargin);

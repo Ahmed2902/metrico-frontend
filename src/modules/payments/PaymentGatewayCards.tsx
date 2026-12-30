@@ -6,6 +6,8 @@ import { SourceCard } from "@/modules/connections/SourceCard";
 import { CopyField } from "@/modules/connections/CopyField";
 import { plainError } from "@/modules/connections/plain-error";
 import { useSession } from "@/modules/session/SessionProvider";
+import { useDemoShown } from "@/shared/design-system/demo-shown";
+import { lockedReason } from "@/modules/team/roles";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { relativeTime } from "@/shared/lib/format";
 import { connectPaymentGateway, disconnectPaymentGateway, getPaymentGateways, type GatewayList, type GatewayRow } from "./payment-gateways.api";
@@ -17,6 +19,7 @@ import { GATEWAY_NAME, gatewayBadge, isConnected, secretReady, webhookInstructio
 export function PaymentGatewayCards() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
+  const demo = useDemoShown();
   const list = useApiResource(storeId ? `payment-gateways:${storeId}` : null, () => getPaymentGateways(storeId!));
   // Cards stay mounted while the list is read again (the one-time webhook address lives in a card). With no list yet: nothing while loading, nothing on a 404 (it reads as no data), and one plain line when the read failed.
   if (!storeId || !list.data) {
@@ -28,12 +31,12 @@ export function PaymentGatewayCards() {
   const data: GatewayList = list.data;
   return (
     <>
-      {data.gateways.map((g) => <GatewayCard key={g.provider} gateway={g} storeId={storeId} canManage={store?.role === "OWNER" || store?.role === "ADMIN"} onChanged={() => void list.reload()} />)}
+      {data.gateways.map((g) => <GatewayCard key={g.provider} gateway={g} storeId={storeId} demo={demo} canManage={demo || store?.role === "OWNER" || store?.role === "ADMIN"} onChanged={() => void list.reload()} />)}
     </>
   );
 }
 
-function GatewayCard({ gateway, storeId, canManage, onChanged }: { gateway: GatewayRow; storeId: string; canManage: boolean; onChanged: () => void }) {
+function GatewayCard({ gateway, storeId, demo, canManage, onChanged }: { gateway: GatewayRow; storeId: string; /** The controls are shown but none can be used. */ demo: boolean; canManage: boolean; onChanged: () => void }) {
   const name = GATEWAY_NAME[gateway.provider] ?? gateway.provider;
   const connected = isConnected(gateway);
   const [secret, setSecret] = useState("");
@@ -86,15 +89,15 @@ function GatewayCard({ gateway, storeId, canManage, onChanged }: { gateway: Gate
             <Button variant="primary" onClick={() => setWebhookUrl(null)}>{`I have added it to ${name}`}</Button>
           </div>
         ) : null}
-        {connected ? <GatewayFees storeId={storeId} gateway={gateway} locked={canManage ? null : "Only owners and admins can change this."} changed={onChanged} /> : null}
+        {connected ? <GatewayFees sayWhy={!demo} storeId={storeId} gateway={gateway} locked={demo ? lockedReason() : canManage ? null : "Only owners and admins can change this."} changed={onChanged} /> : null}
         {!connected ? (
           canManage ? (
             <form className="mx-row" onSubmit={(e) => void submit(e)} autoComplete="off">
               <label className="mx-filter-field">
                 <span>{`${name} ${gateway.secretLabel}`}</span>
-                <input type="password" name={`${gateway.provider.toLowerCase()}-secret`} aria-label={`${name} ${gateway.secretLabel}`} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} value={secret} onChange={(e) => setSecret(e.target.value)} />
+                <input type="password" name={`${gateway.provider.toLowerCase()}-secret`} aria-label={`${name} ${gateway.secretLabel}`} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} disabled={demo} value={secret} onChange={(e) => setSecret(e.target.value)} />
               </label>
-              <Button variant="primary" type="submit" disabled={!secretReady(secret) || busy !== null}>{busy === "connect" ? "Connecting…" : "Connect"}</Button>
+              <Button variant="primary" type="submit" disabled={demo || !secretReady(secret) || busy !== null}>{busy === "connect" ? "Connecting…" : "Connect"}</Button>
             </form>
           ) : <p className="mx-note">Only a store owner or admin can connect {name}.</p>
         ) : canManage ? (
@@ -105,9 +108,10 @@ function GatewayCard({ gateway, storeId, canManage, onChanged }: { gateway: Gate
                 <Button variant="primary" onClick={() => void disconnect()}>Yes, disconnect</Button>
                 <Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button>
               </span>
-            ) : <Button variant="ghost" onClick={() => setConfirm(true)} disabled={busy !== null}>{busy === "disconnect" ? "Disconnecting…" : "Disconnect"}</Button>}
+            ) : <Button variant="ghost" onClick={() => setConfirm(true)} disabled={demo || busy !== null}>{busy === "disconnect" ? "Disconnecting…" : "Disconnect"}</Button>}
           </div>
         ) : <p className="mx-note">Only a store owner or admin can change this connection.</p>}
+        {demo ? <p className="mx-note" style={{ margin: 0 }} data-testid="source-locked">{lockedReason()}</p> : null}
       </>
     </SourceCard>
   );
