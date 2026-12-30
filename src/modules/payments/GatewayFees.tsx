@@ -3,14 +3,13 @@
 import { useState } from "react";
 import { Button } from "@/shared/design-system";
 import { plainError } from "@/modules/connections/plain-error";
-import { useApiResource } from "@/shared/hooks/useApiResource";
-import { getPaymentGateways, setPaymobApiKey, type GatewayRow } from "./payment-gateways.api";
+import { setPaymobApiKey, type GatewayRow } from "./payment-gateways.api";
 import { GATEWAY_NAME } from "./payment-gateways.model";
 
 const KEY_STATE: Record<string, string> = { MISSING: "No API key saved, so Paymob's fees are not read.", SAVED: "API key saved. Metrico reads Paymob's fees with it.", REJECTED: "Paymob did not accept the saved API key. Save a new one." };
 
 /** How many payments have a fee, and, for Paymob, the key that lets Metrico read them: Paymob does not send its fees by itself. */
-export function GatewayFees({ storeId, gateway, locked, changed }: { storeId: string; gateway: GatewayRow; /** Why the key cannot be changed here. */ locked: string | null; changed: () => void }) {
+export function GatewayFees({ storeId, gateway, locked, sayWhy = true, changed }: { storeId: string; gateway: GatewayRow; /** Why the key cannot be changed here. */ locked: string | null; /** Off when the card around it already says why. */ sayWhy?: boolean; changed: () => void }) {
   const [key, setKey] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const f = gateway.fees;
   if (!f) return null;
@@ -34,17 +33,11 @@ export function GatewayFees({ storeId, gateway, locked, changed }: { storeId: st
             <Button type="submit" disabled={Boolean(locked) || busy || !key.trim()}>{busy ? "Saving…" : "Save key"}</Button>
             {f.apiKey === "SAVED" || f.apiKey === "REJECTED" ? <Button variant="ghost" disabled={Boolean(locked) || busy} onClick={() => void save(null)}>Remove key</Button> : null}
           </form>
-          {locked ? <p className="mx-note" style={{ margin: 0 }}>{locked}</p> : null}
+          {locked && sayWhy ? <p className="mx-note" style={{ margin: 0 }}>{locked}</p> : null}
           {error ? <p className="mx-form-errors" role="alert">{error}</p> : null}
           <p className="mx-note" role="status" style={{ margin: 0 }}>{notice}</p>
         </>
       )}
     </div>
   );
-}
-
-/** Connections on sample data has no live cards, so the fees are shown on their own, read only. */
-export function SampleGatewayFees({ storeId }: { storeId: string }) {
-  const sample = useApiResource(`payment-gateways-demo:${storeId}`, () => getPaymentGateways(storeId, true));
-  return <>{(sample.data?.gateways ?? []).filter((g) => g.fees).map((g) => <div key={g.provider} className="mx-card mx-card-body"><GatewayFees storeId={storeId} gateway={g} locked="Demo data cannot be changed." changed={() => {}} /></div>)}</>;
 }

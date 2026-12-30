@@ -22,6 +22,8 @@ const NOTHING: Record<string, string> = {
   NO_CHANGE: "ROAS did not change, so there is nothing to split.",
 };
 
+const sameText = (r: { current: number; previous: number }) => `Return stayed about the same (${x2(r.previous)} before, ${x2(r.current)} now), so there is nothing to explain.`;
+
 /** Why a split of ROAS on delivered orders is missing. The platform's own split only ever says Not available from this platform. */
 const NOT_AVAILABLE: Record<string, string> = {
   NO_CREDITED_ORDERS: "The pixel credited no order to this channel in one of the two periods, so there is nothing to split.",
@@ -31,7 +33,7 @@ const NOT_AVAILABLE: Record<string, string> = {
 /* What moved ROAS (AHM-306): each driver's signed share of the change, adding up to 100%. A platform that does not report purchases says Not available from this platform,
    never 0; a period with nothing to compare says so. */
 export function RoasDriversView({ result, currency }: { result: RoasDrivers; currency: string }) {
-  if (result.status === "NOTHING_TO_COMPARE") return <p className="mx-note" style={{ margin: 0 }} data-testid="roas-drivers-nothing">{NOTHING[result.reason]}</p>;
+  if (result.status === "NOTHING_TO_COMPARE") return <p className="mx-note" style={{ margin: 0 }} data-testid="roas-drivers-nothing">{result.reason === "NO_CHANGE" && result.roas ? sameText(result.roas) : NOTHING[result.reason]}</p>;
   if (result.status === "NOT_AVAILABLE") return <p className="mx-note" style={{ margin: 0 }} data-testid="roas-drivers-unavailable">{NOT_AVAILABLE[result.reason] ?? "Not available from this platform."}</p>;
   const main = result.drivers.find((d) => d.key === result.biggest);
   const top = Math.max(1, ...result.drivers.map((d) => Math.abs(d.sharePercent)));

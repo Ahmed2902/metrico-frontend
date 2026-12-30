@@ -5,13 +5,13 @@ import { useId, useState } from "react";
 import { Button } from "@/shared/design-system";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { getShippingSetting } from "@/modules/settings/shipping-cost.api";
-import { getBostaStatus, saveBostaFees, type BostaFees as Fees } from "./bosta.api";
+import { saveBostaFees, type BostaFees as Fees } from "./bosta.api";
 
 type Draft = { vat: "" | "NONE" | "INSIDE" | "ON_TOP"; percent: string; cod: "" | "yes" | "no"; currency: string };
 const draftOf = (f: Fees): Draft => ({ vat: f.vat ?? "", percent: f.vatPercent === null ? "" : String(f.vatPercent), cod: f.codFeeIncluded === null ? "" : f.codFeeIncluded ? "yes" : "no", currency: f.currencyCode ?? "" });
 
 /** What the merchant reads off one Bosta invoice: Bosta's own answers say neither whether VAT is in the fee nor what the cash collection fee covers. */
-function Form({ fees, locked, save }: { fees: Fees; locked: string | null; save: (body: Parameters<typeof saveBostaFees>[1]) => Promise<void> }) {
+function Form({ fees, locked, sayWhy, save }: { fees: Fees; locked: string | null; sayWhy: boolean; save: (body: Parameters<typeof saveBostaFees>[1]) => Promise<void> }) {
   const [changed, setChanged] = useState<Draft | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(""), [saved, setSaved] = useState("");
   const d = changed ?? draftOf(fees), ids = [useId(), useId(), useId(), useId()], withVat = d.vat === "INSIDE" || d.vat === "ON_TOP";
   const set = (patch: Partial<Draft>) => { setChanged({ ...d, ...patch }); setSaved(""); };
@@ -39,16 +39,11 @@ function Form({ fees, locked, save }: { fees: Fees; locked: string | null; save:
           <select id={ids[3]} value={d.currency} onChange={(e) => set({ currency: e.target.value })}><option value="">Not said</option>{fees.currencies.map((c) => <option key={c} value={c}>{c}</option>)}</select></label> : null}
         <Button type="submit" variant="primary" disabled={Boolean(locked) || busy}>{busy ? "Saving…" : "Save fees"}</Button>
       </fieldset>
-      {locked ? <p className="mx-note">{locked}</p> : null}
+      {locked && sayWhy ? <p className="mx-note">{locked}</p> : null}
       {error ? <p role="alert" className="mx-note">{error}</p> : null}
       <p role="status" className="mx-note">{saved}</p>
     </form>
   );
-}
-
-/** Connections on sample data has no live cards, so the fees are shown on their own, read only. */
-export function SampleBostaFees({ storeId }: { storeId: string }) {
-  return <BostaFees storeId={storeId} demo canEdit={false} fees={undefined} saved={async () => {}} />;
 }
 
 /** Fees count in profit only when the shipping cost comes from the courier. */
@@ -59,18 +54,14 @@ function SourceHint({ storeId }: { storeId: string }) {
   return <p className="mx-note" data-testid="bosta-fees-source">These fees do not count in profit yet, because your shipping cost does not come from the courier. <Link className="mx-card-link" href="/app/settings?tab=shipping">Change the shipping cost source</Link></p>;
 }
 
-export function BostaFees({ storeId, demo, canEdit, fees, saved }: { storeId: string; demo: boolean; canEdit: boolean; /** From the live connection. Sample data reads its own. */ fees: Fees | undefined; saved: () => Promise<unknown> }) {
-  const sample = useApiResource(demo ? `bosta-status-demo:${storeId}` : null, () => getBostaStatus(storeId, true));
-  const f = demo ? sample.data?.fees : fees;
+export function BostaFees({ storeId, locked, sayWhy = true, fees: f, saved }: { storeId: string; /** Why the fees cannot be changed here. */ locked: string | null; /** Off when the card around it already says why. */ sayWhy?: boolean; /** Absent on an older server. */ fees: Fees | undefined; saved: () => Promise<unknown> }) {
   if (!f) return null;
-  const box = demo ? "mx-card mx-card-body mx-stack" : "mx-stack";
-  const locked = demo ? "Demo data cannot be changed." : canEdit ? null : "Only owners and admins can change this.";
   return (
-    <div className={box} data-testid="bosta-fees" style={{ gap: "var(--mx-space-2)" }}>
+    <div className="mx-stack" data-testid="bosta-fees" style={{ gap: "var(--mx-space-2)" }}>
       <strong>Bosta fees</strong>
       <p className="mx-note" style={{ margin: 0 }} data-testid="bosta-fees-count">{f.finishedParcels === 0 ? "No finished parcels yet." : `Fee known for ${f.withFee.toLocaleString("en-US")} of ${f.finishedParcels.toLocaleString("en-US")} finished parcels.`}</p>
-      <Form fees={f} locked={locked} save={async (body) => { await saveBostaFees(storeId, body); await saved(); }} />
-      {demo ? null : <SourceHint storeId={storeId} />}
+      <Form fees={f} locked={locked} sayWhy={sayWhy} save={async (body) => { await saveBostaFees(storeId, body); await saved(); }} />
+      <SourceHint storeId={storeId} />
     </div>
   );
 }

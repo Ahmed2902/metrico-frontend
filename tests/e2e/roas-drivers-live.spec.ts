@@ -76,6 +76,15 @@ test("nothing to compare and not available are said in words, never 0", async ({
   await expect(card).not.toContainText("0.00x");
 });
 
+test("a return that barely moved is said with both numbers, and an older answer without them keeps its plain line", async ({ page }) => {
+  const card = await open(page, [
+    channel("META", "Meta", { status: "NOTHING_TO_COMPARE", reason: "NO_CHANGE", roas: { current: 4.01, previous: 3.98 } }),
+    channel("TIKTOK", "TikTok", { status: "NOTHING_TO_COMPARE", reason: "NO_CHANGE" }),
+  ]);
+  await expect(card.locator("[data-provider='META']").getByTestId("roas-drivers-nothing")).toHaveText("Return stayed about the same (3.98x before, 4.01x now), so there is nothing to explain.");
+  await expect(card.locator("[data-provider='TIKTOK']").getByTestId("roas-drivers-nothing")).toHaveText("ROAS did not change, so there is nothing to split.");
+});
+
 test("an older server with no roasDrivers shows no card", async ({ page }) => {
   await setupApproved(page, { [`GET ${scope}/ads/overview`]: { json: overview([{ ...channel("META", "Meta", undefined), providerReported: { ...reported(undefined), roasDrivers: undefined } }]) }, [`GET ${scope}/ads/campaigns`]: { json: { contractVersion: "1", items: [], pagination: { page: 1, limit: 25, total: 0, totalPages: 1 } } } });
   await page.goto("/app/ads");

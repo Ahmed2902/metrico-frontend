@@ -36,8 +36,8 @@ export type BostaSyncResult = { checked: number; updated: number; unchanged: num
 
 const base = (storeId: string) => `/v1/stores/${storeId}/integrations/bosta`;
 
-export function getBostaStatus(storeId: string, demo = false) {
-  return api<BostaStatus>(`${base(storeId)}/status`, {}, demo ? { serverDemo: true } : {});
+export function getBostaStatus(storeId: string) {
+  return api<BostaStatus>(`${base(storeId)}/status`);
 }
 
 export function saveBostaFees(storeId: string, body: BostaFeeSettings) {

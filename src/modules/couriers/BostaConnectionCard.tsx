@@ -5,6 +5,8 @@ import { Badge, Button } from "@/shared/design-system";
 import { SourceCard } from "@/modules/connections/SourceCard";
 import { CopyField } from "@/modules/connections/CopyField";
 import { useSession } from "@/modules/session/SessionProvider";
+import { useDemoShown } from "@/shared/design-system/demo-shown";
+import { lockedReason } from "@/modules/team/roles";
 import { useApiResource } from "@/shared/hooks/useApiResource";
 import { ApiRequestError } from "@/shared/lib/api-core";
 import { relativeTime } from "@/shared/lib/format";
@@ -47,7 +49,9 @@ const NO_COURIER_NOTE = "Without a courier, delivery numbers stay Assumed: Metri
 export function BostaConnectionCard() {
   const { store } = useSession();
   const storeId = store?.id ?? null;
-  const canManage = store?.role === "OWNER" || store?.role === "ADMIN";
+  // On demo data the controls are there to be seen, and none of them can be used.
+  const demo = useDemoShown();
+  const canManage = demo || store?.role === "OWNER" || store?.role === "ADMIN";
   const status = useApiResource(storeId ? `bosta-status:${storeId}` : null, () => getBostaStatus(storeId!));
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState<"connect" | "sync" | "rotate" | "disconnect" | "import" | null>(null);
@@ -199,15 +203,15 @@ export function BostaConnectionCard() {
                 <form className="mx-row" onSubmit={(e) => void submitKey(e)} autoComplete="off">
                   <label className="mx-filter-field">
                     <span>Bosta API key (Read Only)</span>
-                    <input type="password" name="bosta-api-key" aria-label="Bosta API key" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+                    <input type="password" name="bosta-api-key" aria-label="Bosta API key" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} disabled={demo} value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
                   </label>
-                  <Button variant="primary" type="submit" disabled={!apiKey.trim() || busy !== null}>{busy === "connect" ? "Connecting…" : s.status === "REAUTH_REQUIRED" ? "Reconnect" : "Connect"}</Button>
+                  <Button variant="primary" type="submit" disabled={demo || !apiKey.trim() || busy !== null}>{busy === "connect" ? "Connecting…" : s.status === "REAUTH_REQUIRED" ? "Reconnect" : "Connect"}</Button>
                 </form>
               ) : <p className="mx-note">Only a store owner or admin can connect Bosta.</p>}
             </>
           ) : null}
 
-          {connected ? <BostaFees storeId={storeId} demo={false} canEdit={canManage} fees={s.fees} saved={() => status.reload()} /> : null}
+          {connected ? <BostaFees storeId={storeId} locked={demo ? lockedReason() : canManage ? null : "Only owners and admins can change this."} sayWhy={!demo} fees={s.fees} saved={() => status.reload()} /> : null}
 
           {connected ? (
             <>
@@ -230,10 +234,10 @@ export function BostaConnectionCard() {
                       <div className="mx-row">
                         {view ? null : (
                           <label className="mx-filter-field"><span>How far back</span>
-                            <select aria-label="How far back to import" value={months} onChange={(e) => setMonths(Number(e.target.value))}>{MONTH_CHOICES.map((m) => <option key={m} value={m}>{m === 1 ? "1 month" : `${m} months`}</option>)}</select>
+                            <select aria-label="How far back to import" disabled={demo} value={months} onChange={(e) => setMonths(Number(e.target.value))}>{MONTH_CHOICES.map((m) => <option key={m} value={m}>{m === 1 ? "1 month" : `${m} months`}</option>)}</select>
                           </label>
                         )}
-                        <Button onClick={() => void runImport(view ? undefined : months)} disabled={busy !== null}>{busy === "import" ? "Starting…" : view ? "Continue" : "Import past shipments"}</Button>
+                        <Button onClick={() => void runImport(view ? undefined : months)} disabled={demo || busy !== null}>{busy === "import" ? "Starting…" : view ? "Continue" : "Import past shipments"}</Button>
                       </div>
                     ) : null}
                     <p className="mx-note" style={{ margin: 0 }}>Reading past shipments depends on Bosta allowing it for your key. It has not been checked against a real Bosta account yet.</p>
@@ -243,25 +247,26 @@ export function BostaConnectionCard() {
               {sync ? <p className="mx-note" role="status" data-testid="bosta-sync-result">Checked {sync.checked} shipments: {sync.updated} updated, {sync.unchanged} unchanged{sync.failed ? `, ${sync.failed} failed` : ""}.{sync.stopped ? " The sync stopped early; run it again later." : ""}</p> : null}
               {canManage ? (
                 <div className="mx-row">
-                  <Button onClick={() => void runSync()} disabled={busy !== null}>{busy === "sync" ? "Syncing…" : "Sync now"}</Button>
+                  <Button onClick={() => void runSync()} disabled={demo || busy !== null}>{busy === "sync" ? "Syncing…" : "Sync now"}</Button>
                   {confirm === "rotate" ? (
                     <span className="mx-row" role="group" aria-label="Confirm webhook change">
                       <span className="mx-note">The old webhook secret stops working at once. Change it?</span>
                       <Button variant="primary" onClick={() => void rotate()}>Yes, change it</Button>
                       <Button variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button>
                     </span>
-                  ) : <Button variant="ghost" onClick={() => setConfirm("rotate")} disabled={busy !== null}>Change webhook secret</Button>}
+                  ) : <Button variant="ghost" onClick={() => setConfirm("rotate")} disabled={demo || busy !== null}>Change webhook secret</Button>}
                   {confirm === "disconnect" ? (
                     <span className="mx-row" role="group" aria-label="Confirm disconnect">
                       <span className="mx-note">Delivery numbers go back to Assumed. Disconnect Bosta?</span>
                       <Button variant="primary" onClick={() => void disconnect()}>Yes, disconnect</Button>
                       <Button variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button>
                     </span>
-                  ) : <Button variant="ghost" onClick={() => setConfirm("disconnect")} disabled={busy !== null}>Disconnect</Button>}
+                  ) : <Button variant="ghost" onClick={() => setConfirm("disconnect")} disabled={demo || busy !== null}>Disconnect</Button>}
                 </div>
               ) : <p className="mx-note">Only a store owner or admin can sync or change this connection.</p>}
             </>
           ) : null}
+          {demo ? <p className="mx-note" style={{ margin: 0 }} data-testid="source-locked">{lockedReason()}</p> : null}
       </>
     </SourceCard>
   );

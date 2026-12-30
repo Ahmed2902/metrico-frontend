@@ -66,11 +66,11 @@ export function DemoTabs({ tab, embedded = false }: { tab: Exclude<TabId, "gener
   // Costs and shipping cost are money: a role that may not see money gets a plain state, not the tab.
   if ((tab === "costs" || tab === "shipping") && !canMoney) return <div className="mx-stack" data-testid={`settings-${tab}`}><RestrictedState title={tab === "costs" ? "Costs" : "Shipping cost"} what={tab === "costs" ? "Product costs, custom cost items and monthly fixed costs." : "Where shipping cost comes from and the rules behind it."} /></div>;
   // The Business Brain has a real backend: with the Data switch on "Live store" it reads and saves the store's own Brain.
-  // The history is for owners and admins. Demo data has none: it is the store's own record of changes.
+  // The history is for owners and admins. Demo data has the demo store's own.
   if (tab === "history") {
     if (!can(store?.role, "viewAudit")) return <div className="mx-stack" data-testid="settings-history"><EmptyState title="Only owners and admins can see the history" description="It lists who changed connections, costs, the team and settings." /></div>;
-    if (source === "live" && store?.id) return <div className="mx-stack" data-testid="settings-history"><LiveAuditTab key={store.id} storeId={store.id} timeZone={store.ianaTimezone ?? "UTC"} /></div>;
-    return <div className="mx-stack" data-testid="settings-history"><EmptyState title="The history shows your real store" description="Turn demo data off in Settings > General to see who changed what in your store." /></div>;
+    if (!store?.id) return <LoadingState />;
+    return <div className="mx-stack" data-testid="settings-history"><LiveAuditTab key={`${store.id}:${source}`} storeId={store.id} timeZone={store.ianaTimezone ?? "UTC"} demo={source !== "live"} /></div>;
   }
   if (tab === "brain" && source === "live" && store?.id) {
     return (
@@ -123,7 +123,7 @@ export function DemoTabs({ tab, embedded = false }: { tab: Exclude<TabId, "gener
         <>
           {tab === "shipping" ? <ShippingTab key={storeKey} detail={detail.data} storeKey={storeKey} today={today} courierConnected={courier} /> : null}
           {tab === "shipping" ? <DemoCourierFees key={`fees:${storeKey}`} scenario={detail.scenario} today={today} timeZone={store?.ianaTimezone ?? "UTC"} /> : null}
-          {tab === "team" ? <TeamTab key={storeKey} seed={detail.data.team} storeKey={storeKey} /> : null}
+          {tab === "team" ? <TeamTab key={storeKey} members={detail.data.team} /> : null}
           {tab === "billing" ? <DemoBillingTab seatsUsed={detail.data.team.length} /> : null}
           {tab === "costs" || tab === "shipping" ? <Card title="How changes apply"><p style={{ margin: 0 }}>Every cost and shipping change has an effective date. It applies from that date forward; reports for earlier dates keep the values they were saved with.</p></Card> : null}
         </>

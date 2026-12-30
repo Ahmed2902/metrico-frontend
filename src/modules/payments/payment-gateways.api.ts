@@ -21,9 +21,9 @@ const base = (storeId: string) => `/v1/stores/${storeId}/integrations/payment-ga
 const path = (provider: GatewayProvider) => provider.toLowerCase();
 
 /** The list, or null on a 404 (the card is then not drawn). Any other failure is thrown. */
-export async function getPaymentGateways(storeId: string, demo = false): Promise<GatewayList | null> {
+export async function getPaymentGateways(storeId: string): Promise<GatewayList | null> {
   try {
-    return await api<GatewayList>(base(storeId), {}, demo ? { serverDemo: true } : {});
+    return await api<GatewayList>(base(storeId));
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 404) return null;
     throw error;

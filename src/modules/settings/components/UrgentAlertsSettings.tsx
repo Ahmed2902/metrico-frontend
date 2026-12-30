@@ -15,7 +15,7 @@ const STATUS: Record<UrgentAlert["status"], string> = { SENT: "Emailed", SENDING
 const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 /** Which urgent alerts are sent, when they stay quiet, and the last ones. Nothing is drawn on a server that does not have them. */
-export function UrgentAlertsSettings({ storeId, on, canChange }: { storeId: string; /** The main switch. */ on: boolean; canChange: boolean }) {
+export function UrgentAlertsSettings({ storeId, on, canChange, onRead }: { storeId: string; /** The main switch. */ on: boolean; canChange: boolean; /** Told what the server answered, for the main switch on demo data. */ onRead?: (data: UrgentAlerts) => void }) {
   const [data, setData] = useState<UrgentAlerts | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -23,9 +23,9 @@ export function UrgentAlertsSettings({ storeId, on, canChange }: { storeId: stri
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let off = false;
-    getUrgentAlerts(storeId).then((d) => { if (!off) { setData(d); setLoadError(false); } }, (e: unknown) => { if (!off) setLoadError((e as { status?: number })?.status !== 404); });
+    getUrgentAlerts(storeId).then((d) => { if (!off) { setData(d); setLoadError(false); onRead?.(d); } }, (e: unknown) => { if (!off) setLoadError((e as { status?: number })?.status !== 404); });
     return () => { off = true; };
-  }, [storeId, attempt]);
+  }, [storeId, attempt, onRead]);
   if (loadError) return <p role="alert" className="mx-note" style={{ margin: 0 }}>Could not read the urgent alerts. <button type="button" className="mx-link-button" onClick={() => setAttempt((n) => n + 1)}>Try again</button></p>;
   if (!data) return null;
   const s = data.settings;

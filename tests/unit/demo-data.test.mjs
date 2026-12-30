@@ -44,7 +44,7 @@ const scenarios = ['no-courier', 'bosta'];
 test('the examples left in the browser are only for the pages the server has no demo for, and load for both stores', async () => {
   for (const scenario of scenarios) {
     const c = createDemoClient(scenario, TODAY);
-    assert.deepEqual(Object.keys(c).sort(), ['aiClients', 'connections', 'settingsDetail']);
+    assert.deepEqual(Object.keys(c).sort(), ['aiClients', 'settingsDetail']);
     for (const read of Object.values(c)) {
       const { data, meta } = await read();
       assert.ok(data);
@@ -59,13 +59,6 @@ test('the examples hold no real personal data: no emails but the example ones, n
   const everything = JSON.stringify(await Promise.all(Object.values(c).map((read) => read())));
   assert.deepEqual((everything.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) ?? []).filter((e) => !/@(example\.(com|test|org)|[\w-]+\.(example|test))$/.test(e)), []);
   assert.ok(!/(?<![\d.])(?:\+|00)\d{9,}|(?<![\d.])01[0125]\d{8}(?![\d])/.test(everything), 'phone-like text');
-});
-
-test('the example connections include both payment gateways, with Paymob connected only in the courier store', async () => {
-  for (const scenario of scenarios) {
-    const gateways = (await createDemoClient(scenario, TODAY).connections()).data.items.filter((r) => r.kind === 'gateway');
-    assert.deepEqual(gateways.map((r) => [r.id, r.status]), [['paymob', scenario === 'bosta' ? 'connected' : 'not-connected'], ['kashier', 'not-connected']]);
-  }
 });
 
 test('demo: the assistant sample answers from the read-only money summary tool with the same numbers as the Money screen, and states what is only reported', async () => {
