@@ -1,4 +1,3 @@
-import { buildMcpSample } from "./mcp-sample";
 import type { ApiResult, DemoMeta, Range, SampleClient, Scenario, SettingsDetail } from "./types";
 import { recognised } from "./aggregate";
 import { addDays, buildWorld, type DemoWorld } from "./world";
@@ -13,7 +12,7 @@ export function createDemoClient(scenario: Scenario, today: string): SampleClien
     async aiClients() {
       const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
       const rows = [
-        { id: "ai-claude", name: "Claude.ai", connectedAt: ago(24 * 20), lastUsedAt: ago(2), access: "Read-only" as const, sample: buildMcpSample(w) },
+        { id: "ai-claude", name: "Claude.ai", connectedAt: ago(24 * 20), lastUsedAt: ago(2), access: "Read-only" as const, asked: true },
         ...(scenario === "bosta" ? [{ id: "ai-cursor", name: "Cursor", connectedAt: ago(24 * 6), lastUsedAt: ago(30), access: "Read-only" as const }, { id: "ai-codex", name: "Codex", connectedAt: ago(24 * 2), lastUsedAt: null, access: "Read-only" as const }] : []),
       ];
       return delay(wrap({ from: w.start, to: w.today }, rows));

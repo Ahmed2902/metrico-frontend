@@ -16,7 +16,6 @@ function load(p) {
     if (id === './types') return {};
     if (id === './sources') return load('src/modules/demo-data/sources.ts');
     if (id === './reports') return load('src/modules/demo-data/reports.ts');
-    if (id === './mcp-sample') return load('src/modules/demo-data/mcp-sample.ts');
     if (id === '@/modules/analytics/analytics.api') return { getOverviewAnalytics: async () => { throw new Error('no network in unit tests'); } };
     if (id === '@/modules/tracking/storefront.api') return { getAttribution: async () => { throw new Error('no network in unit tests'); } };
     if (id === '@/modules/home/home-metrics') return load('src/modules/home/home-metrics.ts');
@@ -61,16 +60,22 @@ test('the examples hold no real personal data: no emails but the example ones, n
   assert.ok(!/(?<![\d.])(?:\+|00)\d{9,}|(?<![\d.])01[0125]\d{8}(?![\d])/.test(everything), 'phone-like text');
 });
 
-test('demo: the assistant sample answers from the read-only money summary tool with the same numbers as the Money screen, and states what is only reported', async () => {
-  for (const scenario of scenarios) {
-    const c = createDemoClient(scenario, TODAY);
-    const row = (await c.aiClients()).data[0];
-    assert.equal(row.access, 'Read-only');
-    assert.equal(row.sample.tool, 'metrico_get_money_summary');
-    const text = row.sample.answer.join('\n');
-    assert.match(text, /Net revenue/);
-    assert.doesNotMatch(text, /\bNaN\b|undefined/);
-    if (scenario === 'bosta') assert.match(text, /as reported by Paymob/); assert.doesNotMatch(text, /Unverified/);
+test('demo: the assistant answers with the lines of the demo store\'s own money statement, and what is missing is Unknown', () => {
+  const { moneySummaryAnswer, MONEY_QUESTION } = load('src/modules/demo-data/mcp-sample.ts');
+  assert.equal(MONEY_QUESTION.tool, 'metrico_get_money_summary');
+  for (const [file, courier] of [['courier', true], ['no-courier', false]]) {
+    const res = JSON.parse(readFileSync(`tests/e2e/fixtures/demo-server/${file}.json`, 'utf8'))['/business-performance/money'], t = res.total;
+    const lines = moneySummaryAnswer(res), text = lines.join('\n'), said = (n) => Math.round(n).toLocaleString('en-US');
+    assert.match(lines[0], courier ? /confirmed by Bosta/ : /assumed delivered/);
+    for (const n of [t.revenue.netRevenue, t.costs.cogs, t.adSpend, t.costs.shippingCost, t.costs.paymentFees, t.fixedCosts, t.netProfit]) assert.ok(text.includes(said(n.amount)), said(n.amount));
+    // The lines shown add up to what was kept, give or take the rounding of each one.
+    const n = (l) => Number(l.replace(/[^0-9]/g, ''));
+    const sum = lines.slice(1, -1).reduce((s, l) => s + (l.includes('−') ? -n(l) : n(l)), 0);
+    assert.ok(Math.abs(sum - n(lines.at(-1))) <= 6, `${sum} against ${lines.at(-1)}`);
+    assert.doesNotMatch(text, /NaN|undefined|EGP 0\b/);
+    const missing = moneySummaryAnswer({ ...res, total: { ...t, costs: { ...t.costs, cogs: { ...t.costs.cogs, amount: null } }, netProfit: { ...t.netProfit, amount: null } } }).join('\n');
+    assert.match(missing, /Cost of goods\s+Unknown/);
+    assert.match(missing, /kept is Unknown/);
   }
 });
 

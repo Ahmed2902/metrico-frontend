@@ -37,12 +37,19 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await page.getByLabel("Data shown").selectOption(scenario);
     const clients = ai.getByTestId("ai-clients");
     await expect(clients.locator('[data-client="ai-claude"]')).toContainText("Last used");
-    // A sample of what the assistant sees from the read-only money summary tool, with the demo's own numbers.
+    // A sample of what the assistant sees from the read-only money summary tool, with the demo store's own numbers.
     const sample = clients.locator('[data-client="ai-claude"]').getByTestId("ai-sample");
     await expect(sample).toContainText("metrico_get_money_summary");
-    await expect(sample).toContainText("What did I really make this month, after ads?");
-    await expect(sample.getByLabel("Answer, sample data")).toContainText("Net revenue");
-    if (scenario === "bosta") await expect(sample).toContainText("as reported by Paymob");
+    await expect(sample).toContainText("What did I really make this month?");
+    await expect(sample.getByLabel("Answer, sample data")).toContainText("Net sales");
+    // The same amount as Home shows.
+    const kept = /You kept (EGP [\d,]+)\./.exec(await sample.innerText())?.[1];
+    expect(kept).toBeTruthy();
+    await page.goto("/app");
+    await page.getByLabel("Data shown").selectOption(scenario);
+    await expect(page.getByTestId("home-screen")).toContainText(kept!);
+    await page.goto("/app/integrations?tab=ai");
+    await page.getByLabel("Data shown").selectOption(scenario);
     if (scenario === "bosta") {
       await expect(clients.locator('[data-client="ai-codex"]')).toContainText("Never used");
       await expect(clients.getByRole("button", { name: "Revoke Cursor" })).toBeDisabled();
