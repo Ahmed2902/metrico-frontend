@@ -1,9 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
+import { useDemoPhoto } from "@/shared/design-system/product-media";
 
-export function ProductThumbnail({ src, title }: { src?: string | null; title: string }) {
+export function ProductThumbnail({ src: given, title }: { src?: string | null; title: string }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const demo = useDemoPhoto(title), src = given || demo;
   return (
     <span className="product-thumbnail" aria-hidden="true" title={title}>
       {src && src !== failedSrc ? (

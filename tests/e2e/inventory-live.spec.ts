@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
+import { servePictures } from "./helpers/pictures";
 
 const scope = "/v1/stores/store_test_1";
 const q = (over: Partial<Record<"onHand" | "available" | "committed" | "incoming", number>> = {}) => ({ onHand: 12, available: 9, committed: 3, incoming: 5, ...over });
@@ -149,13 +150,14 @@ test("the demo inventory is the same section, on the server's demo store", async
 });
 
 test("products show their Shopify picture, and a neutral placeholder when there is none", async ({ page }) => {
+  await servePictures(page, "cdn.example.test");
   await open(page);
   const table = page.getByRole("table", { name: "Stock by variant" });
   await expect(table.getByRole("row", { name: /Linen shirt/ }).locator("img")).toHaveAttribute("src", "https://cdn.example.test/linen.jpg");
   const tote = table.getByRole("row", { name: /Canvas tote/ });
   await expect(tote.locator("img")).toHaveCount(0);
   await expect(tote.getByRole("img", { name: "Canvas tote" })).toBeVisible();
-  await expect(tote.locator("[data-product-image='none']")).toHaveCount(1);
+  await expect(tote.locator("[data-product-image]")).toHaveCount(1);
 });
 
 test("the days for every product: the starting values are confirmed or changed, and products with their own are listed", async ({ page }) => {

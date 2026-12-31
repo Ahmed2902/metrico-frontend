@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { guardMoney } from "@/shared/lib/money-access";
 import { Card, ChannelMark, CreativeThumb, EmptyState } from "@/shared/design-system";
 import { type AdRow } from "../ad-manager.model";
+import { AdPicture } from "./AdPicture";
 import { AdDetailDrawer } from "./AdDetailDrawer";
 import "./ad-manager.css";
 
@@ -40,9 +41,8 @@ function thirdCut(values: number[], better: "high" | "low"): number | null {
    Numbers are what the platform reports for the ad; ROAS here is the platform's, never Shopify's. */
 /** The ad's artwork: the platform's picture when there is one, otherwise the sample art, otherwise a neutral square. */
 function Art({ r, size }: { r: AdRow; size: "sm" | "lg" }) {
-  if (r.imageUrl) return <span className="mx-adm-art" data-size={size}><img src={r.imageUrl} alt={`${r.name} in the ad`} loading="lazy" /></span>;
-  if (!r.productId) return <span className="mx-adm-art" data-size={size} data-empty="true" role="img" aria-label="No artwork from the platform">{r.kind === "video" ? "▶" : "▣"}</span>;
-  return <CreativeThumb productId={r.productId} productTitle={r.productTitle} channel={r.channel} name={r.name} video={r.kind === "video"} size={size === "lg" ? "lg" : "sm"} />;
+  if (r.productId && !r.imageUrl) return <CreativeThumb productId={r.productId} productTitle={r.productTitle} channel={r.channel} name={r.name} video={r.kind === "video"} size={size === "lg" ? "lg" : "sm"} />;
+  return <span className="mx-adm-art" data-size={size}><AdPicture src={r.imageUrl} names={[r.name]} alt={`${r.name} in the ad`} fallback={<span role="img" aria-label="No artwork from the platform">{r.kind === "video" ? "▶" : "▣"}</span>} /></span>;
 }
 
 export function TopCreativesBoard({ rows, currency = "EGP", extra }: { rows: AdRow[]; currency?: string; /** More about an ad, inside its panel. */ extra?: (row: AdRow) => React.ReactNode }) {

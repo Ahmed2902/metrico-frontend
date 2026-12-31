@@ -2,6 +2,7 @@
 
 import { guardMoney } from "@/shared/lib/money-access";
 import { ChannelMark, Drawer, CreativeThumb } from "@/shared/design-system";
+import { AdPicture } from "./AdPicture";
 import { inCurrency, rowCurrency, type AdRow } from "../ad-manager.model";
 
 const PLATFORM = { meta: "Meta", tiktok: "TikTok", google: "Google Ads" } as const;
@@ -25,7 +26,7 @@ export function AdDetailDrawer({ row, currency, onClose, extra }: { row: AdRow |
       {row ? (
         <div className="mx-stack" data-testid="ad-drawer">
           <div className="mx-adrawer-head">
-            {row.imageUrl ? <img className="mx-adrawer-art" src={row.imageUrl} alt={`${row.name} in the ad`} /> : row.productId ? <CreativeThumb productId={row.productId} productTitle={row.productTitle} channel={row.channel} name={row.name} video={row.kind === "video"} size="lg" /> : <span className="mx-adrawer-art" data-empty="true" role="img" aria-label="No artwork from the platform">{row.kind === "video" ? "▶" : "▣"}</span>}
+            <AdPicture className="mx-adrawer-art" src={row.imageUrl} names={[row.name]} alt={`${row.name} in the ad`} fallback={row.productId ? <CreativeThumb productId={row.productId} productTitle={row.productTitle} channel={row.channel} name={row.name} video={row.kind === "video"} size="lg" /> : <span className="mx-adrawer-art" data-empty="true" role="img" aria-label="No artwork from the platform">{row.kind === "video" ? "▶" : "▣"}</span>} />
             <div className="mx-adrawer-kpis">
               <div><span>Spend</span><strong>{money(row.spend)}</strong></div>
               <div><span>ROAS</span><strong>{cell(row.roas, (n) => `${n.toFixed(2)}×`)}</strong></div>

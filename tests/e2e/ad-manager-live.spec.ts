@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
+import { servePictures } from "./helpers/pictures";
 import { testStore } from "./helpers/mock-api";
 
 /* The ad manager on real ad accounts: the server filters, pages and adds up; a field the platform does not report is a dash, never 0; nothing here edits an ad. */
@@ -121,6 +122,7 @@ test("Creatives on real data: bars with artwork, a neutral square when there is 
       ], { level: "ad", total: 3 }) };
     },
   } as never);
+  await servePictures(page, "img.example.test");
   await page.goto("/app/ads?tab=creatives");
   await goLive(page);
   await expect.poll(() => seen.some((q) => q.get("level") === "ad" && q.get("limit") === "100")).toBe(true);

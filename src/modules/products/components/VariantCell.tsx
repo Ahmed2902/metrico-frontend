@@ -9,7 +9,7 @@ type Row = { product: { id: string; title: string; imageUrl?: string | null }; v
 export function VariantCell({ row, onOpen, testId }: { row: Row; onOpen: () => void; testId: string }) {
   return (
     <span className="mx-pcell">
-      <ProductImage title={row.product.title} src={row.product.imageUrl ?? null} size="sm" />
+      <ProductImage productId={row.product.id} title={row.product.title} src={row.product.imageUrl} size="sm" />
       <span className="mx-pcell-text">
         <button type="button" className="mx-link-button" onClick={onOpen} data-testid={testId}>{variantName(row as Parameters<typeof variantName>[0])}</button>
         {row.variant.sku ? <span className="mx-pcell-sub">SKU {row.variant.sku}</span> : null}
