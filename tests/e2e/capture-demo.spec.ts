@@ -16,8 +16,11 @@ const SCREENS: { id: string; path: string; ready: (p: Page) => import("@playwrig
   { id: "delivery", path: "/app/orders?tab=delivery", ready: (p) => p.getByText("Where shipped orders end up").first() },
   { id: "visitors", path: "/app/tracking?tab=funnel&days=30", ready: (p) => p.getByTestId("device-breakdown") },
 ];
-/** The demo store sells in Egyptian pounds, so the store it is shown in does too: one currency in every picture. */
-const store = { "GET /v1/stores": { json: { stores: [{ ...testStore, currencyCode: "EGP", ianaTimezone: "Africa/Cairo" }] } } };
+/** The demo store sells in Egyptian pounds, so the store it is shown in does too: one currency in every picture. The features a store has are on, so the menus are the real ones. */
+const store = {
+  "GET /v1/stores": { json: { stores: [{ ...testStore, currencyCode: "EGP", ianaTimezone: "Africa/Cairo" }] } },
+  [`GET /v1/stores/${testStore.id}/feature-flags`]: { json: { flags: { "profit-and-loss": true, "who-owes-what": true, expenses: true, "month-closing": true, "vat-report": true, "courier-profit": true, "cash-forecast": false } } },
+};
 
 /** The test store has a test name; the pictures show a plain sample store, without developer badges or motion. */
 async function tidy(page: Page) {
