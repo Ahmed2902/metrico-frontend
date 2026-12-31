@@ -5,17 +5,17 @@ import { DEMO_TABS, SAMPLE_LABEL, type DemoTabId } from "../landing-sample-data"
 
 /* The real Metrico app in demo mode, as it looks: the same sidebar, top bar, page header and screens. The pictures are captured from the app by
    `npm run capture:demo` (public/demo/*.webp), so they stay what the product is without bringing any app code or styles into this page.
-   A tour moves through Money, Ads, Stock, Visitors and Assistant, six seconds each. It pauses on hover, focus or a click, and can be paused or jumped
+   A tour moves through Money, Ads, Stock, Delivery and Visitors, six seconds each. It pauses on hover, focus or a click, and can be paused or jumped
    with the controls. With reduced motion it does not move: it shows the first tab. Everything shown is sample data. */
 
 const STEP_MS = 6000;
 const SIZES = { desktop: { width: 2000, height: 1250 }, mobile: { width: 780, height: 1688 } } as const;
 const ALT: Record<DemoTabId, string> = {
-  money: "The Money screen: revenue, profit and where the money is, from Shopify sales to cash from Bosta and card payments.",
+  money: "The Money screen: net revenue, total costs, net profit and margin, and what to do first.",
   ads: "The Ads screen: spend and platform-reported ROAS for Meta, TikTok and Google Ads.",
-  stock: "The Products screen on its Inventory tab: products running low and days of cover.",
-  visitors: "The Tracking screen on its Storefront funnel tab: where shoppers drop off, and sessions by device.",
-  assistant: "The AI connections screen: connected assistants with read-only access and a sample question about money.",
+  stock: "The Products screen: stock you can sell, top products and a warning about one that is about to run out.",
+  delivery: "The Delivery screen: where shipped orders end up, and the cash still on the road.",
+  visitors: "The Tracking screen on its Storefront funnel tab: where shoppers drop off, and what happened after the order.",
 };
 
 export function DemoSection() {

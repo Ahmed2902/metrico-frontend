@@ -1,0 +1,216 @@
+/* The home page: white, big short headlines, one idea to a section. It keeps the public site's parts (nav, demo window, pricing, FAQ, footer) and turns their tokens to light under
+   .lp-home; its own parts are hp-*. The two black sections are the money story and the assistant. */
+
+.lp-dark.lp-home {
+  --lp-slate-2: #0000000a; --lp-slate-3: #0000000d; --lp-slate-4: #00000012; --lp-slate-5: #0000001a; --lp-slate-6: #d2d2d7; --lp-slate-7: #c7c7cc; --lp-slate-8: #aeaeb2;
+  --lp-slate-9: #8e8e93; --lp-slate-10: #636366; --lp-slate-11: #55555a; --lp-slate-12: #1d1d1f;
+  --lp-bg: #ffffff; --lp-panel: #ffffff; --lp-well: #f5f5f7; --lp-soft: #f5f5f7;
+  --lp-blue: #2563eb; --lp-green: #177a3c; --lp-line-strong: #c7c7cc;
+}
+.lp-home :is(h1, h2, h3) { color: var(--lp-text); }
+.lp-home :is(.hp-hero, .hp-money, .hp-highlights, .hp-mcp, .hp-pocket, .lp-demo, .lp-pricing, .lp-faq) { padding-block: 4.5rem; border: 0; }
+.lp-home :is(.hp-money, .hp-highlights, .hp-mcp, .hp-pocket, .lp-demo, .lp-pricing) h2, .lp-home :is(.lp-faq, .lp-cta) h2 { margin: 0; font-size: 2.625rem; line-height: 1.07; font-weight: 700; letter-spacing: -0.045em; text-wrap: balance; }
+.lp-home :is(.hp-highlights, .hp-pocket) header { text-align: center; }
+.hp-lead { max-width: 45rem; margin: 1.25rem auto 0; font-size: 1.1875rem; line-height: 1.4; font-weight: 500; letter-spacing: -0.012em; color: var(--lp-text-2); text-align: center; text-wrap: balance; }
+.hp-note { margin-top: 1rem; font-size: 13px; color: var(--lp-text-3); text-align: center; }
+@media (min-width: 768px) {
+  .lp-home :is(.hp-hero, .hp-money, .hp-highlights, .hp-mcp, .hp-pocket, .lp-demo, .lp-pricing, .lp-faq) { padding-block: 7rem; }
+  .lp-home :is(.hp-money, .hp-highlights, .hp-mcp, .hp-pocket, .lp-demo, .lp-pricing) h2 { font-size: 4.5rem; }
+  .lp-home .lp-cta h2 { font-size: 3.5rem; }
+  .lp-home .lp-faq h2 { font-size: 2.75rem; line-height: 1.12; }
+  .hp-lead { font-size: 1.5rem; }
+}
+
+/* Buttons: one blue pill, and a quiet blue link beside it. */
+.lp-home .lp-btn { height: 2.75rem; padding: 0 1.375rem; border: 0; border-radius: 999px; font-size: 1rem; font-weight: 500; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.lp-dark.lp-home .lp-btn-primary { background: #2563eb; color: #fff; }
+.lp-dark.lp-home .lp-btn-primary:hover { background: #1d4fd0; color: #fff; box-shadow: none; }
+.lp-dark.lp-home :focus-visible { outline-color: #2563eb; }
+.lp-dark.lp-home .lp-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; border-radius: 999px; box-shadow: none; }
+.lp-dark.lp-home ::selection { background: #2563eb33; }
+.hp-textlink { display: inline-flex; align-items: center; gap: 6px; min-height: 2.75rem; font-size: 1.0625rem; font-weight: 500; }
+.lp-dark .hp-textlink { color: #1d4fd0; }
+.lp-dark .hp-textlink:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Nav: a thin translucent white bar. */
+.lp-home .lp-nav { border-color: transparent; }
+.lp-home .lp-nav::before { background: rgba(255, 255, 255, 0.82); }
+.lp-home .lp-nav[data-scrolled] { border-color: var(--lp-line); }
+.lp-home .lp-nav-inner { height: 3.5rem; }
+.lp-home .lp-nav-toggle { width: 44px; height: 44px; border-color: transparent; }
+.lp-home .lp-nav-menu { background: #fff; }
+.lp-home .lp-nav .lp-btn-sm { height: 2.25rem; padding-inline: 1rem; font-size: 14px; }
+
+/* Hero */
+.lp-home .hp-hero { padding-top: 3rem; padding-bottom: 3rem; text-align: center; overflow: clip; }
+.hp-hero h1 { font-size: clamp(3.125rem, 15vw, 4.5rem); line-height: 1.02; font-weight: 700; letter-spacing: -0.05em; text-wrap: balance; }
+.hp-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem 1.5rem; margin-top: 1.75rem; }
+.hp-actions .lp-btn { height: 3rem; padding-inline: 1.625rem; font-size: 1.0625rem; }
+.hp-laptop { max-width: 67.5rem; margin: 2.75rem auto 0; padding-inline: 5.5%; }
+.hp-laptop-screen { padding: 1.5% 1.5% 1.9%; border-radius: 1.6em 1.6em 0 0; font-size: clamp(8px, 1.4vw, 16px); background: #0b0b0c; box-shadow: inset 0 0 0 2px #3a3a3d, 0 0 0 1px #b9b9be; }
+.hp-laptop-screen img { display: block; inline-size: 100%; block-size: auto; border-radius: 0.6em; }
+.hp-laptop-base { position: relative; height: clamp(8px, 1.5vw, 21px); margin-inline: -6.2%; border-radius: 3px 3px 1.4rem 1.4rem; background: linear-gradient(#e9e9ec, #b7b8bd 45%, #8d8e94); box-shadow: 0 1.6rem 1.8rem -1.1rem rgba(0, 0, 0, 0.32); }
+.hp-laptop-base::after { content: ""; position: absolute; inset: 0 42.5% auto; height: 42%; border-radius: 0 0 10px 10px; background: #9d9ea4; }
+.hp-laptop .hp-note { margin-top: 2.5rem; }
+@media (min-width: 768px) {
+  .lp-home .hp-hero { padding-top: 5rem; }
+  .hp-hero h1 { font-size: clamp(5rem, 7.4vw, 6.75rem); }
+  .hp-laptop { margin-top: 3.75rem; }
+}
+
+/* The money story: real amounts, large, and the share said last. */
+.lp-home .hp-money { background: #000; color: #f5f5f7; text-align: center; }
+.lp-home .hp-money h2 { color: #f5f5f7; }
+.hp-money :is(.hp-lead, .hp-note, dt) { color: #a1a1a6; }
+.hp-money figure { margin-top: 3rem; }
+.hp-story { display: grid; gap: 0; margin: 0; }
+.hp-story dt { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.012em; }
+.hp-story dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hp-story-big dd { display: flex; align-items: baseline; justify-content: center; gap: 0.18em; font-size: clamp(3.5rem, 18vw, 5rem); line-height: 1.1; letter-spacing: -0.04em; font-variant-numeric: normal; white-space: nowrap; }
+.hp-story-big dd span { font-size: 0.36em; letter-spacing: -0.02em; font-weight: 600; }
+.hp-story-cost { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.9rem 0; border-top: 1px solid #2c2c2e; text-align: start; }
+.hp-story-cost dt { font-size: 1rem; font-weight: 500; }
+.hp-story-cost dd { flex: none; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; }
+.hp-story-big + .hp-story-cost { margin-top: 1.75rem; }
+.hp-story-kept { margin-top: 0; padding-top: 2.5rem; border-top: 1px solid #2c2c2e; }
+.hp-story-kept dd { background: linear-gradient(95deg, #3b82f6, #22b8b0 48%, #34c759); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hp-share { max-width: 40rem; margin: 1.5rem auto 0; }
+.hp-share p { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.025em; }
+.hp-share strong { color: #34c759; font-weight: 700; }
+.hp-share-bar { height: 10px; margin-top: 1.25rem; border-radius: 999px; background: #2c2c2e; overflow: hidden; }
+.hp-share-bar i { display: block; height: 100%; border-radius: 999px; background: #34c759; }
+.hp-money > .lp-container > .hp-lead { margin-top: 3rem; }
+@media (min-width: 900px) {
+  .hp-money figure { margin-top: 4.5rem; }
+  .hp-story { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 1.5rem; }
+  .hp-story-big { grid-column: 1 / -1; }
+  .hp-story dt { font-size: 1.5rem; }
+  .hp-story-big dd { font-size: clamp(7rem, 12vw, 10.5rem); }
+  .hp-story-cost, .hp-story-big + .hp-story-cost { flex-direction: column-reverse; align-items: flex-start; justify-content: flex-end; gap: 0.35rem; margin-top: 3.5rem; padding: 1.25rem 0 0; border-top: 3px solid var(--cost, #48484a); }
+  .hp-story-cost dt { font-size: 1.0625rem; line-height: 1.35; }
+  .hp-story-cost dd { font-size: 2.5rem; line-height: 1.1; }
+  .hp-story-kept { margin-top: 4.5rem; padding-top: 0; border: 0; }
+  .hp-share p { font-size: 2.25rem; }
+}
+.hp-story-cost[data-cost="products"] { --cost: #3b82f6; } .hp-story-cost[data-cost="ads"] { --cost: #ff9646; } .hp-story-cost[data-cost="shipping"] { --cost: #f2c46d; }
+
+/* Highlights: tiles, each with one close-up that runs off its bottom edge. */
+.lp-home .hp-highlights { background: var(--lp-soft); }
+.hp-tiles { display: grid; gap: 0.875rem; margin-top: 2.5rem; }
+.hp-tile { display: flex; flex-direction: column; min-width: 0; padding: 1.75rem 1.5rem 0; border-radius: 1.5rem; background: #fff; overflow: hidden; scroll-margin-top: 5rem; }
+.hp-tile h3 { font-size: 1.6875rem; line-height: 1.12; font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
+.hp-tile > p { margin-top: 0.6rem; font-size: 1rem; line-height: 1.42; font-weight: 500; color: var(--lp-text-2); text-wrap: pretty; }
+.hp-tile-dark { background: #000; }
+.lp-home .hp-tile-dark h3 { color: #f5f5f7; }
+.hp-tile-dark > p { color: #a1a1a6; }
+.hp-shot { max-height: 24rem; margin: auto 0 0; padding-top: 1.75rem; overflow: hidden; }
+.hp-shot img { display: block; inline-size: 100%; block-size: auto; border-radius: 1rem 1rem 0 0; }
+/* On a tablet the narrow cards would be blown up to the tile's width. */
+@media (min-width: 560px) and (max-width: 899px) { .hp-shot[data-narrow] img { max-inline-size: 26rem; margin-inline: auto; } }
+.hp-apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 0.75rem; margin: auto 0 !important; padding-block: 1.75rem !important; }
+.hp-apps li { display: grid; justify-items: center; gap: 0.5rem; font-size: 12.5px; font-weight: 500; text-align: center; color: var(--lp-text-2); }
+.hp-apps li:last-child:nth-child(3n + 1) { grid-column: 2; }
+.hp-apps span { display: grid; place-items: center; inline-size: 4rem; block-size: 4rem; border-radius: 1.125rem; background: #1d1d1f; }
+@media (min-width: 900px) {
+  .hp-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.25rem; margin-top: 3.5rem; }
+  .hp-tile { min-height: 33rem; padding: 2.375rem 2.375rem 0; border-radius: 1.875rem; }
+  .hp-tile[data-span="2"] { grid-column: span 2; } .hp-tile[data-span="3"] { grid-column: span 3; } .hp-tile[data-span="4"] { grid-column: span 4; }
+  .hp-tile h3 { font-size: 2.125rem; }
+  .hp-tile > p { font-size: 1.125rem; }
+}
+
+/* Just ask: the questions, and the answer beside them */
+.lp-home .hp-mcp { background: #000; color: #f5f5f7; }
+.lp-home .hp-mcp h2 { color: #f5f5f7; text-align: center; }
+.hp-mcp :is(.hp-lead, .hp-note) { color: #a1a1a6; }
+.hp-ask-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin-top: 2.5rem; }
+.hp-ask-list { display: grid; align-content: start; gap: 0.625rem; }
+.hp-ask-list button { min-height: 3.25rem; padding: 0.875rem 1.25rem; border: 0; border-radius: 1.25rem; background: #1c1c1e; color: #d1d1d6; font: 600 1.0625rem/1.35 var(--lp-font); letter-spacing: -0.015em; text-align: start; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.hp-ask-list button:hover { background: #2c2c2e; color: #fff; }
+.hp-ask-list button[aria-selected="true"] { background: #2563eb; color: #fff; }
+.lp-dark.lp-home .hp-ask-list button:focus-visible { outline: 2px solid #f5f5f7; outline-offset: 3px; border-radius: 1.25rem; }
+.hp-ask { margin: 0; padding: 1.5rem 1.25rem; border-radius: 1.5rem; background: #1c1c1e; }
+.hp-ask-body { display: grid; align-content: start; gap: 1.125rem; }
+.hp-ask-question { justify-self: end; max-inline-size: 88%; padding: 0.7rem 1.1rem; border-radius: 1.35rem; background: #2563eb; color: #fff; font-size: 1rem; line-height: 1.4; font-weight: 500; }
+.hp-ask-tool { font-size: 13px; line-height: 1.5; color: #a1a1a6; }
+.hp-ask-tool code { font-family: var(--lp-mono); font-size: 12px; overflow-wrap: anywhere; }
+.hp-ask-answer { display: grid; gap: 1.5rem; }
+.hp-ask-lead { display: grid; gap: 0.35rem; font-size: 1.0625rem; line-height: 1.4; font-weight: 500; color: #d1d1d6; text-wrap: balance; }
+.hp-ask-lead strong { font-size: 1.875rem; line-height: 1.12; font-weight: 700; letter-spacing: -0.035em; color: #fff; }
+.hp-ask-foot { font-size: 13px; line-height: 1.5; color: #a1a1a6; }
+.hp-ask-split { display: flex; gap: 3px; height: 2.5rem; }
+.hp-ask-split i { flex: 1 1 0; min-width: 4px; border-radius: 6px; background: var(--part, #6e6e73); }
+.hp-ask [data-part="products"] { --part: #3b82f6; } .hp-ask [data-part="ads"] { --part: #ff9646; } .hp-ask [data-part="shipping"] { --part: #f2c46d; } .hp-ask [data-part="rest"] { --part: #6e6e73; } .hp-ask [data-part="kept"] { --part: #34c759; }
+.hp-ask-key { display: grid; margin: 0; }
+.hp-ask-key div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid #38383a; font-size: 15px; }
+.hp-ask-key dt { display: flex; align-items: baseline; gap: 10px; color: #d1d1d6; }
+.hp-ask-key dt::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--part); }
+.hp-ask-key dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hp-ask-key [data-part="kept"] :is(dt, dd) { color: #fff; font-weight: 700; }
+.hp-ask-rows { display: grid; gap: 1.35rem; }
+.hp-ask-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px 16px; font-size: 1rem; font-weight: 600; }
+.hp-ask-rows small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: #a1a1a6; }
+.hp-ask-rows strong { font-size: 1.1875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hp-ask-rows i { position: relative; grid-column: 1 / -1; height: 10px; border-radius: 5px; background: #38383a; }
+.hp-ask-rows b { display: block; height: 100%; border-radius: 5px; background: #3b82f6; }
+.hp-ask-rows [data-tone="low"] b { background: #ff9646; }
+.hp-ask-rows [data-tone="low"] strong { color: #ff9646; }
+.hp-ask-rows u { position: absolute; inset-block: -5px; width: 2px; background: #fff; }
+.hp-ask-parcels { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; }
+.hp-ask-parcels i { aspect-ratio: 1; border-radius: 3px; background: #2f5fb3; }
+.hp-ask-parcels [data-back] { background: #ff9646; }
+@media (min-width: 900px) {
+  .hp-ask-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 1.25rem; margin-top: 4rem; }
+  .hp-ask-list { align-content: center; }
+  .hp-ask-list button { padding: 1.35rem 1.625rem; border-radius: 1.5rem; font-size: 1.3125rem; }
+  .hp-ask { display: flex; flex-direction: column; justify-content: space-between; min-height: 40rem; padding: 2.25rem; border-radius: 1.875rem; }
+  .hp-ask-lead { font-size: 1.1875rem; }
+  .hp-ask-lead strong { font-size: 2.75rem; }
+  .hp-ask-split { height: 3rem; }
+  .hp-ask-parcels { grid-template-columns: repeat(32, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hp-ask-body[data-play] > * { animation: hp-ask-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .hp-ask-body[data-play] > .hp-ask-tool { animation-delay: 0.15s; }
+  .hp-ask-body[data-play] > .hp-ask-answer { animation-delay: 0.35s; }
+}
+@keyframes hp-ask-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Phones */
+.lp-home .hp-pocket { padding-bottom: 0; overflow: clip; }
+.hp-phones { display: flex; justify-content: center; align-items: flex-start; gap: 2.75rem; height: 34rem; margin-top: 3rem; padding-top: 1px; overflow: clip; overflow-clip-margin: 3rem; }
+.hp-phones figure { flex: none; inline-size: 18.5rem; padding: 0.65rem; border-radius: 3.25rem; background: #000; box-shadow: inset 0 0 0 2px #6b6b70, 0 0 0 1px #2a2a2c, 0 1.5rem 3rem rgba(0, 0, 0, 0.2); }
+.hp-phones img { display: block; inline-size: 100%; block-size: auto; border-radius: 2.65rem; }
+.hp-phones figure:not(:nth-child(2)) { display: none; }
+@media (min-width: 1024px) {
+  .hp-phones { height: 38rem; margin-top: 4rem; }
+  .hp-phones figure:not(:nth-child(2)) { display: block; margin-top: 3.5rem; }
+  .hp-phones figure:nth-child(2) { inline-size: 20rem; }
+}
+
+/* The demo window, pricing, questions and footer, in light. */
+.lp-home .lp-section-head { max-width: 50rem; }
+.lp-home .lp-intro, .lp-home .lp-pricing-head p { font-size: 1.1875rem; font-weight: 500; letter-spacing: -0.012em; }
+.lp-home .lp-demo-stage { margin-top: 2.5rem; }
+.lp-home .lp-demo-stage::after { display: none; }
+.lp-home .lp-appwindow { background: #fff; border-color: var(--lp-line); box-shadow: 0 1.5rem 4rem -1.5rem rgba(0, 0, 0, 0.22); }
+.lp-home :is(.lp-appbar, .lp-tourbar) { background: #fbfbfd; }
+.lp-home .lp-dots i { background: #d2d2d7; }
+.lp-home .lp-pricing { background: var(--lp-soft); }
+.lp-home .lp-plan-grid { max-width: 60rem; margin: 2.75rem auto 0; }
+.lp-home .lp-plan { align-items: flex-start; padding: 2.25rem 1.75rem; border: 0; border-radius: 1.875rem; background: #fff; box-shadow: none; text-align: start; }
+.lp-home .lp-plan::before, .lp-home .lp-plan::after { display: none; }
+.lp-home .lp-plan h3 { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em; }
+.lp-home .lp-plan-price { justify-content: flex-start; margin-top: 0.5rem; }
+.lp-home .lp-plan-price strong { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
+.lp-home .lp-plan-price span { font-size: 15px; }
+.lp-home .lp-plan-list li { font-size: 15px; }
+.lp-home .lp-faq-list summary:hover { color: #1d4fd0; }
+.lp-home .lp-footer { border: 0; background: var(--lp-soft); }
+.lp-home .lp-cta { margin-block: 0; padding: 5rem 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.lp-home .lp-cta::before, .lp-home .lp-cta::after { display: none; }
+@media (min-width: 768px) {
+  .lp-home .lp-intro, .lp-home .lp-pricing-head p { font-size: 1.5rem; }
+  .lp-home .lp-plan { padding: 2.75rem; }
+  .lp-home .lp-cta { padding-block: 7rem; }
+}

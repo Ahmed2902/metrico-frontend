@@ -15,8 +15,8 @@ const links = [
   ["FAQ", "/#faq"],
 ] as const;
 
-/* The public site's navigation: dark, translucent, with a hairline under it. Shared by the home page and every public page. */
-export function LandingNav() {
+/* The public site's navigation: dark, translucent, with a hairline under it. Shared by every public page; the home page is light and asks for the light one. */
+export function LandingNav({ light = false }: { light?: boolean }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -42,7 +42,7 @@ export function LandingNav() {
   return (
     <header className="lp-nav" data-scrolled={scrolled || open || undefined}>
       <nav className="lp-nav-inner" aria-label="Primary navigation">
-        <div className="lp-nav-brand"><Brand href="/" compact tone="light" /></div>
+        <div className="lp-nav-brand"><Brand href="/" compact tone={light ? "dark" : "light"} /></div>
         <div className="lp-nav-links">
           {links.map(([label, href]) => <Link href={href} key={href}>{label}</Link>)}
         </div>
