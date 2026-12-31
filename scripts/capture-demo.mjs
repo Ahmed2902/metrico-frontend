@@ -15,9 +15,9 @@ if (run.status !== 0) process.exit(run.status ?? 1);
 
 mkdirSync("public/demo", { recursive: true });
 for (const file of readdirSync(out).filter((f) => f.endsWith(".png"))) {
-  const mobile = file.includes("-mobile");
+  const mobile = file.includes("-mobile"), card = file.startsWith("card-");
   const target = `public/demo/${file.replace(".png", ".webp")}`;
-  await sharp(`${out}/${file}`).resize({ width: mobile ? 780 : 2000 }).webp({ quality: 80, effort: 6 }).toFile(target);
+  await sharp(`${out}/${file}`).resize({ width: mobile ? 780 : card ? 1400 : 2000, withoutEnlargement: true }).webp({ quality: 80, effort: 6 }).toFile(target);
   console.log(target, `${Math.round(statSync(target).size / 1024)} KB`);
 }
 rmSync(out, { recursive: true, force: true });

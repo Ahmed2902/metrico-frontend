@@ -1,17 +1,22 @@
 "use client";
 
 import { useState, type KeyboardEvent, type ReactNode } from "react";
-import { ASK_ADS, ASK_MONEY, ASK_PARCELS, ASK_STOCK, SAMPLE_LABEL } from "../landing-sample-data";
+import { ASK_ADS, ASK_PARCELS, ASK_STOCK, MONEY_STORY, SAMPLE_LABEL, storyKept, storyShare } from "../landing-sample-data";
 
 /* Ask your store: pick a question a merchant really asks and see the answer an assistant gives through Metrico, each drawn the way that answer is best read.
-   Every tool named here is a real read-only Metrico MCP tool. Sample numbers. An answer plays once when it is picked; with reduced motion it is simply there. */
+   Every tool named here is a real read-only Metrico MCP tool. Sample numbers, from the same store as the rest of the page. An answer plays once when it is picked; with
+   reduced motion it is simply there. */
+
+const num = (n: number) => n.toLocaleString("en-US");
+const money = (n: number) => `${MONEY_STORY.currency} ${num(n)}`;
 
 function MoneyAnswer() {
+  const parts = [...MONEY_STORY.costs, { id: "kept", label: "You kept", amount: storyKept() }];
   return (
     <>
-      <p className="lp-ask-lead"><strong>{ASK_MONEY.left}</strong> <span>kept from {ASK_MONEY.net} of net revenue</span></p>
-      <div className="lp-ask-split" aria-hidden="true">{ASK_MONEY.parts.map((part) => <i key={part.id} data-part={part.id} style={{ flexGrow: part.amount }} />)}</div>
-      <dl className="lp-ask-key">{ASK_MONEY.parts.map((part) => <div key={part.id} data-part={part.id}><dt>{part.label}</dt><dd>{part.value}</dd></div>)}</dl>
+      <p className="hp-ask-lead"><strong>{money(storyKept())}</strong> <span>kept from {money(MONEY_STORY.sold)} of sales. That’s {storyShare()}%.</span></p>
+      <div className="hp-ask-split" aria-hidden="true">{parts.map((part) => <i key={part.id} data-part={part.id} style={{ flexGrow: part.amount }} />)}</div>
+      <dl className="hp-ask-key">{parts.map((part) => <div key={part.id} data-part={part.id}><dt>{part.label}</dt><dd>{part.id === "kept" ? "" : "−"}{num(part.amount)}</dd></div>)}</dl>
     </>
   );
 }
@@ -19,16 +24,16 @@ function MoneyAnswer() {
 function AdsAnswer() {
   return (
     <>
-      <p className="lp-ask-lead"><strong>Prospecting</strong> <span>spends the most and is the only one below break-even</span></p>
-      <ul className="lp-ask-rows" data-kind="ads">
+      <p className="hp-ask-lead"><strong>{ASK_ADS.rows[0].name}</strong> <span>It spent {money(ASK_ADS.rows[0].spend)} and got no orders.</span></p>
+      <ul className="hp-ask-rows">
         {ASK_ADS.rows.map((row) => (
           <li key={row.name} data-tone={row.tone}>
-            <span>{row.name}<small>{row.channel} · {row.spend} spent</small></span><strong>{row.roas}×</strong>
+            <span>{row.name}<small>{row.channel} · {money(row.spend)} spent</small></span><strong>{row.roas}×</strong>
             <i aria-hidden="true"><b style={{ inlineSize: `${(row.roas / ASK_ADS.scale) * 100}%` }} /><u style={{ insetInlineStart: `${(ASK_ADS.breakEven / ASK_ADS.scale) * 100}%` }} /></i>
           </li>
         ))}
       </ul>
-      <p className="lp-ask-foot">The line marks your break-even ROAS, {ASK_ADS.breakEven}×. ROAS is what each platform reports.</p>
+      <p className="hp-ask-foot">The line marks your break-even ROAS, {ASK_ADS.breakEven}×. ROAS is what each platform reports.</p>
     </>
   );
 }
@@ -36,12 +41,12 @@ function AdsAnswer() {
 function StockAnswer() {
   return (
     <>
-      <p className="lp-ask-lead"><strong>Linen shirt</strong> <span>runs out in 3 days, and its ads are still running</span></p>
-      <ul className="lp-ask-rows">
-        {ASK_STOCK.map((row) => (
+      <p className="hp-ask-lead"><strong>{ASK_STOCK.rows[0].name}</strong> <span>One left, gone in about a day, and its ads are still running.</span></p>
+      <ul className="hp-ask-rows">
+        {ASK_STOCK.rows.map((row) => (
           <li key={row.name} data-tone={row.tone}>
-            <span>{row.name}<small>{row.note}</small></span><strong>{row.days} days</strong>
-            <i aria-hidden="true"><b style={{ inlineSize: `${(row.days / 30) * 100}%` }} /></i>
+            <span>{row.name}<small>{num(row.left)} left</small></span><strong>{row.days} {row.days === 1 ? "day" : "days"}</strong>
+            <i aria-hidden="true"><b style={{ inlineSize: `${(row.days / ASK_STOCK.scale) * 100}%` }} /></i>
           </li>
         ))}
       </ul>
@@ -52,17 +57,17 @@ function StockAnswer() {
 function ParcelsAnswer() {
   return (
     <>
-      <p className="lp-ask-lead"><strong>{ASK_PARCELS.cost}</strong> <span>in delivery and return fees, for {ASK_PARCELS.refused} refused parcels out of {ASK_PARCELS.sent}</span></p>
-      <div className="lp-ask-parcels" aria-hidden="true">{Array.from({ length: ASK_PARCELS.sent }, (_, i) => <i key={i} data-refused={i >= ASK_PARCELS.sent - ASK_PARCELS.refused || undefined} />)}</div>
-      <p className="lp-ask-foot">Each square is one parcel sent. Orange ones came back.</p>
+      <p className="hp-ask-lead"><strong>{money(ASK_PARCELS.cost)}</strong> <span>in courier fees, for {ASK_PARCELS.back} parcels that came back out of {ASK_PARCELS.finished}.</span></p>
+      <div className="hp-ask-parcels" aria-hidden="true">{Array.from({ length: ASK_PARCELS.finished }, (_, i) => <i key={i} data-back={i >= ASK_PARCELS.finished - ASK_PARCELS.back || undefined} />)}</div>
+      <p className="hp-ask-foot">Each square is one parcel. Orange ones came back.</p>
     </>
   );
 }
 
 const QUESTIONS: { id: string; question: string; tool: string; reads: string; answer: ReactNode }[] = [
-  { id: "money", question: "What did I really make last week, after ads?", tool: "metrico_get_money_summary", reads: "your money statement", answer: <MoneyAnswer /> },
-  { id: "parcels", question: "How much did refused parcels cost me last month?", tool: "metrico_get_delivery", reads: "your courier's deliveries", answer: <ParcelsAnswer /> },
+  { id: "money", question: "What did I really make this month?", tool: "metrico_get_money_summary", reads: "your money statement", answer: <MoneyAnswer /> },
   { id: "ads", question: "Which campaign should I look at first?", tool: "metrico_get_ads", reads: "your campaigns", answer: <AdsAnswer /> },
+  { id: "parcels", question: "What did returned parcels cost me?", tool: "metrico_get_returns", reads: "your courier's returns", answer: <ParcelsAnswer /> },
   { id: "stock", question: "What will I run out of first?", tool: "metrico_get_inventory", reads: "your stock", answer: <StockAnswer /> },
 ];
 
@@ -80,29 +85,27 @@ export function McpSection() {
     document.getElementById(`ask-tab-${QUESTIONS[to]!.id}`)?.focus();
   };
   return (
-    <section id="mcp" className="lp-mcp" aria-labelledby="mcp-title">
+    <section id="mcp" className="hp-mcp" aria-labelledby="mcp-title">
       <div className="lp-container">
-        <div className="lp-mcp-grid" data-reveal>
-          <div className="lp-mcp-side">
-            <header className="lp-section-head">
-              <h2 id="mcp-title">Ask your store anything</h2>
-              <p className="lp-intro">Connect Claude, ChatGPT or any MCP client to Metrico. Read-only: it can look, never change.</p>
-            </header>
-            <div className="lp-ask-list" role="tablist" aria-orientation="vertical" aria-label="Questions to ask">
-              {QUESTIONS.map((item, index) => (
-                <button key={item.id} type="button" role="tab" id={`ask-tab-${item.id}`} aria-selected={index === active} aria-controls="ask-panel" tabIndex={index === active ? 0 : -1} onClick={() => pick(index)} onKeyDown={(event) => move(event, index)}>
-                  {item.question}
-                </button>
-              ))}
-            </div>
+        <header data-reveal>
+          <h2 id="mcp-title">Just ask.</h2>
+          <p className="hp-lead">Connect Claude, ChatGPT or any MCP client to your store. It can read your numbers and never change them.</p>
+        </header>
+        <div className="hp-ask-grid" data-reveal>
+          <div className="hp-ask-list" role="tablist" aria-orientation="vertical" aria-label="Questions to ask">
+            {QUESTIONS.map((item, index) => (
+              <button key={item.id} type="button" role="tab" id={`ask-tab-${item.id}`} aria-selected={index === active} aria-controls="ask-panel" tabIndex={index === active ? 0 : -1} onClick={() => pick(index)} onKeyDown={(event) => move(event, index)}>
+                {item.question}
+              </button>
+            ))}
           </div>
-          <figure className="lp-ask" aria-label="Your assistant, shown with sample data">
-            <div className="lp-window-bar"><span>Your assistant</span><span className="lp-pill lp-pill-sample">{SAMPLE_LABEL}</span></div>
-            <div key={current.id} id="ask-panel" role="tabpanel" aria-labelledby={`ask-tab-${current.id}`} className="lp-ask-body" data-play={played || undefined}>
-              <p className="lp-ask-question">{current.question}</p>
-              <p className="lp-ask-tool"><span className="lp-check" aria-hidden="true">✓</span><span>Metrico read {current.reads} <code>{current.tool}</code></span></p>
-              <div className="lp-ask-answer">{current.answer}</div>
+          <figure className="hp-ask" aria-label="Your assistant, shown with sample data">
+            <div key={current.id} id="ask-panel" role="tabpanel" aria-labelledby={`ask-tab-${current.id}`} className="hp-ask-body" data-play={played || undefined}>
+              <p className="hp-ask-question">{current.question}</p>
+              <p className="hp-ask-tool">Metrico read {current.reads} <code>{current.tool}</code></p>
+              <div className="hp-ask-answer">{current.answer}</div>
             </div>
+            <figcaption className="hp-note">{SAMPLE_LABEL}</figcaption>
           </figure>
         </div>
       </div>

@@ -1,12 +1,13 @@
 import { STRIDE_PRICING } from "@/shared/config/pricing";
 import type { Metadata } from "next";
+import "@/modules/landing/landing-home.css";
 import { LandingNav } from "@/modules/landing/components/LandingNav";
-import { LandingHero } from "@/modules/landing/components/LandingHero";
-import { IntegrationsSection } from "@/modules/landing/components/IntegrationsSection";
-import { ProductExplainer } from "@/modules/landing/components/ProductExplainer";
+import { HomeHero } from "@/modules/landing/components/HomeHero";
+import { MoneyStory } from "@/modules/landing/components/MoneyStory";
+import { Highlights } from "@/modules/landing/components/Highlights";
+import { PocketSection } from "@/modules/landing/components/PocketSection";
 import { McpSection } from "@/modules/landing/components/McpSection";
 import { DemoSection } from "@/modules/landing/components/DemoSection";
-import { FeatureTrio } from "@/modules/landing/components/FeatureTrio";
 import { PricingSection } from "@/modules/landing/components/PricingSection";
 import { FAQSection } from "@/modules/landing/components/FAQSection";
 import { LandingFooter } from "@/modules/landing/components/LandingFooter";
@@ -67,21 +68,21 @@ const organizationSchema = {
 
 export default function HomePage() {
   return (
-    <main className="lp-dark">
+    <main className="lp-dark lp-home">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(softwareApplicationSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationSchema) }} />
       <LandingAnalytics />
       <LandingMotion />
-      <LandingNav />
-      <LandingHero />
-      <IntegrationsSection />
-      <ProductExplainer />
+      <LandingNav light />
+      <HomeHero />
+      <MoneyStory />
+      <Highlights />
       <McpSection />
       <DemoSection />
-      <FeatureTrio />
+      <PocketSection />
       <PricingSection />
       <FAQSection />
-      <LandingFooter />
+      <LandingFooter light />
     </main>
   );
 }

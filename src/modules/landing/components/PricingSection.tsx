@@ -46,7 +46,7 @@ export function PricingSection() {
     <section id="pricing" className="lp-pricing" data-track-view="pricing_view" aria-labelledby="pricing-title">
       <div className="lp-container">
         <header className="lp-pricing-head" data-reveal>
-          <h2 id="pricing-title">Pricing</h2>
+          <h2 id="pricing-title">Two plans. That’s it.</h2>
           <p>Pick a plan. Shopify handles app billing.</p>
           <span className="lp-pricing-trial">Eligible stores get a {STRIDE_PRICING.trialDays}-day trial of their selected plan, confirmed by Shopify.</span>
         </header>

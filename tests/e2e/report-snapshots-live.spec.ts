@@ -555,6 +555,23 @@ test("any newer report is a sheet: units, at least, what is not known, changes, 
   await expect(page.getByText("No comparison")).toHaveCount(0);
 });
 
+test("a report opened from its link slides in from the edge and does not jump back", async ({ page }) => {
+  await open(page, { [`GET ${scope}/reports/${R1}`]: { json: adsReport({ adsReport: sheet({}) }) } }, "OWNER", `/app/reports?reportId=${R1}`);
+  await page.addInitScript(() => {
+    const seen: number[] = [];
+    Object.assign(window, { drawerSeen: seen });
+    const look = () => { const el = document.querySelector(".mx-drawer"); if (el) seen.push(el.getBoundingClientRect().right); if (seen.length < 60) requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  });
+  await page.reload();
+  const seen = () => page.evaluate(() => (window as unknown as { drawerSeen: number[] }).drawerSeen);
+  await expect.poll(async () => (await seen()).length).toBe(60);
+  const rights = await seen();
+  // Frame by frame it only moves towards its place, and it ends at the edge of the window.
+  expect(rights.filter((right, i) => i > 0 && right > rights[i - 1]! + 0.5)).toEqual([]);
+  expect(Math.round(rights.at(-1)!)).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+});
+
 for (const [where, width] of [["the app on a computer", 1280], ["the app on a phone", 375], ["a shared link on a phone", 375]] as const) test(`every value of a sheet is on screen in ${where}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   const columns = ["Profit", "Net sales", "Units", "Margin", "Ad spend", "Returned"], wide = sheet({ tables: [{ key: "campaigns", title: "Products", empty: "", more: 0, columns: columns.map((label) => ({ label, unit: "MONEY" })), rows: [{ label: "Linen shirt, long sleeve", detail: "Losing money after ads", values: [-1320.5, 123400, 42000, 31200, 5200, 4100] }] }] });
