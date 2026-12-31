@@ -9,8 +9,8 @@ const footerGroups = [
   { label: "Legal", links: [["Contact", "/contact"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Cookies", "/cookies"], ["Refund policy", "/refund-policy"]] },
 ] as const;
 
-/* The public site's footer: one closing call to action, then the links. Shared by every public page; the home page asks for the light one. */
-export function LandingFooter({ light = false }: { light?: boolean }) {
+/* The public site's footer: one closing call to action, then the links. Shared by every public page. */
+export function LandingFooter() {
   return (
     <footer id="cta" className="lp-footer">
       <div className="lp-container">
@@ -20,7 +20,7 @@ export function LandingFooter({ light = false }: { light?: boolean }) {
           <TrackedLink className="lp-btn lp-btn-primary" href="/install" event="footer_install_click" properties={{ origin: "footer" }}>Install on Shopify</TrackedLink>
         </div>
         <div className="lp-footer-grid">
-          <div className="lp-footer-intro"><Brand href="/" tone={light ? "dark" : "light"} /><Link className="lp-footer-lang" href="/ar" lang="ar" hrefLang="ar">العربية</Link></div>
+          <div className="lp-footer-intro"><Brand href="/" tone="dark" /></div>
           {footerGroups.map((group) => (
             <nav aria-label={`Footer ${group.label}`} key={group.label}>
               <h2>{group.label}</h2>

@@ -1,4 +1,4 @@
-import "../landing-dark.css";
+import "../site.css";
 import { STRIDE_PRICING } from "@/shared/config/pricing";
 import { PLAN_FEATURES } from "@/modules/billing/plan-content";
 import { TrackedLink } from "./TrackedLink";

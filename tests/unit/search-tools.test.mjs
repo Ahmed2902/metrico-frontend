@@ -46,19 +46,15 @@ test('needed boxes, limits and zeros stop a result; optional ones do not', () =>
   assert.deepEqual(missingFields('reorder-point-calculator', example('reorder-point-calculator', { sold: 0, safety: 0, stock: 0 })), ['sold']);
 });
 
-test('every page has both languages with the same parts, and search texts of a usable length', () => {
-  for (const [slug, page] of Object.entries(SEARCH_PAGES)) {
-    assert.equal(page.en.sections.length, page.ar.sections.length, slug);
-    page.en.sections.forEach((s, i) => assert.deepEqual([s.p.length, s.list?.length, s.table?.rows.map((r) => r[1])], [page.ar.sections[i].p.length, page.ar.sections[i].list?.length, page.ar.sections[i].table?.rows.map((r) => r[1])], `${slug} ${s.h}`));
-    for (const c of [page.en, page.ar]) {
-      assert.ok(c.metaTitle.length <= 62, `${slug}: ${c.metaTitle.length}`);
-      assert.ok(c.description.length >= 80 && c.description.length <= 165, `${slug}: ${c.description.length}`);
-      if (slug in TOOLS) for (const f of TOOLS[slug].fields) assert.ok(c.tool.fields[f.key].label, `${slug} ${f.key}`);
-    }
+test('every page has search texts of a usable length and a label for every box', () => {
+  for (const [slug, c] of Object.entries(SEARCH_PAGES)) {
+    assert.ok(c.metaTitle.length <= 62, `${slug}: ${c.metaTitle.length}`);
+    assert.ok(c.description.length >= 80 && c.description.length <= 165, `${slug}: ${c.description.length}`);
+    if (slug in TOOLS) for (const f of TOOLS[slug].fields) assert.ok(c.tool.fields[f.key].label, `${slug} ${f.key}`);
   }
 });
 
 test("a guide's example adds up", () => {
-  const rows = SEARCH_PAGES['cash-on-delivery-profit'].en.sections.find((s) => s.table).table.rows.map(([, v]) => Number(v.replace(/,/g, '').replace('−', '-')));
+  const rows = SEARCH_PAGES['cash-on-delivery-profit'].sections.find((s) => s.table).table.rows.map(([, v]) => Number(v.replace(/,/g, '').replace('−', '-')));
   assert.equal(rows.slice(0, -1).reduce((a, b) => a + b, 0), rows.at(-1));
 });
