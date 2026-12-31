@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AdPicture } from "./AdPicture";
 import { Badge, BarList, Button, Card, ChannelChip, ChannelMark, DataTable, Drawer, EmptyState, ProductImage, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
 import { getCreativeAnalysis, type CreativeAnalysis, type CreativeAnalysisResponse, type PeerBenchmark } from "../creative-analysis.api";
 import { CREATIVE_PROVIDERS, type CreativeProvider } from "../creatives.api";
@@ -108,15 +109,11 @@ export function LiveCreativeAnalysis({ storeId, currency }: { storeId: string; c
 
 function Picture({ c }: { c: CreativeAnalysis }) {
   const url = picture(c);
-  const [broken, setBroken] = useState(false);
   const label = c.creative?.title ?? c.name;
   return (
-    <span className="mx-creative-thumb mx-creative-thumb-lg" data-has-image={Boolean(url && !broken)}>
+    <span className="mx-creative-thumb mx-creative-thumb-lg" data-has-image={Boolean(url)}>
       <span className="mx-creative-art">
-        {url && !broken
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img className="mx-pimg mx-pimg-fill mx-pimg-square" src={url} alt={`Preview of the ad “${label}”`} loading="lazy" onError={() => setBroken(true)} />
-          : <ProductImage productId={null} title={`No preview for the ad “${label}”`} size="fill" rounded={false} />}
+        <AdPicture className="mx-pimg mx-pimg-fill mx-pimg-square" src={url} names={[c.creative?.title, c.name]} alt={`Preview of the ad “${label}”`} fallback={<ProductImage productId={null} title={`No preview for the ad “${label}”`} size="fill" rounded={false} />} />
       </span>
       <span className="mx-creative-chip"><ChannelMark channel={PROVIDER_CHANNEL[c.provider]} size={18} /></span>
     </span>

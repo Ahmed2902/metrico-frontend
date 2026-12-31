@@ -1,7 +1,7 @@
 "use client";
 
 import "./product-identity.css";
-import { useProductImage } from "@/modules/products/ProductMediaProvider";
+import { useProductImage } from "@/shared/design-system/product-media";
 import { ProductThumbnail } from "./ProductThumbnail";
 
 export function ProductIdentity({ productId, title, imageUrl }: { productId?: string | null; title: string; imageUrl?: string | null }) {

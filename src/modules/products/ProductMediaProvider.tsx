@@ -1,20 +1,15 @@
 "use client";
 
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { ProductMediaContext } from "@/shared/design-system/product-media";
 import { getProductMedia } from "./product-media.api";
 
-const MediaContext = createContext<{
-  images: ReadonlyMap<string, string | null>;
-  request(id: string): void;
-}>({ images: new Map(), request: () => {} });
 const productIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** One store-scoped cache and bounded batch for all product identities on a page. */
@@ -78,16 +73,8 @@ export function ProductMediaProvider({
     [storeId],
   );
   return (
-    <MediaContext.Provider value={{ images, request }}>
+    <ProductMediaContext.Provider value={{ images, request }}>
       {children}
-    </MediaContext.Provider>
+    </ProductMediaContext.Provider>
   );
-}
-
-export function useProductImage(id?: string | null) {
-  const { images, request } = useContext(MediaContext);
-  useEffect(() => {
-    if (id) request(id);
-  }, [id, request]);
-  return id ? images.get(id) : null;
 }
