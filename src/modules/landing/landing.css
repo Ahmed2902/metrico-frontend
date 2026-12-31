@@ -688,11 +688,6 @@
 .legal-content > span { color: #008060; font-size: 11px; font-weight: 760; letter-spacing: .1em; text-transform: uppercase; }
 .legal-content h1 { margin: 18px 0 0; font-size: clamp(48px, 7vw, 82px); line-height: .95; letter-spacing: -.06em; }
 .legal-content > p { margin: 24px 0 0; color: #686e6a; font-size: 16px; line-height: 1.75; }
-.legal-sections { display: grid; gap: 42px; margin-top: 64px; }
-.legal-sections section { padding-top: 28px; border-top: 1px solid #e3e5e3; }
-.legal-sections h2 { margin: 0; font-size: 24px; letter-spacing: -.03em; }
-.legal-sections p, .legal-sections li { color: #656b67; font-size: 14px; line-height: 1.75; }
-.legal-sections ul { padding-left: 20px; }
 .legal-callout { margin-top: 52px; padding: 22px; border-radius: 16px; background: #f5f6f3; color: #555b57; font-size: 13px; line-height: 1.65; }
 
 /* Accessibility + responsive */

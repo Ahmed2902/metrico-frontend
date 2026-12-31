@@ -7,7 +7,7 @@ import { useEffect } from "react";
    so the page reads fully without JavaScript. */
 export function LandingMotion() {
   useEffect(() => {
-    const root = document.querySelector<HTMLElement>(".lp-dark");
+    const root = document.querySelector<HTMLElement>(".lp-site");
     if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
     const items = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]"));
     const observer = new IntersectionObserver((entries) => {

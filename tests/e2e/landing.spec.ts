@@ -42,7 +42,7 @@ test("removed pages redirect permanently to the matching section of the home pag
   expect((await request.get("/integrations/complete?provider=TIKTOK&status=connected", { maxRedirects: 0 })).status()).toBe(200);
 });
 
-test("the sitemap, llms.txt and footer list only the home page, the free tools and guides, the Arabic page and the legal pages", async ({ page, request }) => {
+test("the sitemap, llms.txt and footer list only the home page, the free tools and guides, and the legal pages", async ({ page, request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   for (const gone of ["/pricing", "/features", "/guides", "/glossary", "/tools", "/integrations", "/use-cases", "/compare", "/docs", "/changelog"]) expect(sitemap, gone).not.toContain(`${gone}<`);
   expect(sitemap).toContain("/privacy<");
@@ -52,10 +52,10 @@ test("the sitemap, llms.txt and footer list only the home page, the free tools a
   expect(llms).not.toMatch(/\/(guides|glossary|tools|features|use-cases|compare)\b/);
   await page.goto("/");
   const links = await page.locator("footer.lp-footer a").evaluateAll((els) => els.map((a) => a.getAttribute("href")));
-  // The footer install button goes to the App Store listing; every other link is a section of this page, a free tool or guide, the Arabic page or a legal page.
-  for (const href of links.filter((link) => link !== "https://apps.shopify.com/metrico" && !String(link).startsWith("https://apps.shopify.com/"))) expect(href, String(href)).toMatch(/^(\/#(product|mcp|demo|pricing|faq)|\/(security|data-processing|subprocessors|data-deletion|responsible-disclosure|accessibility|contact|privacy|terms|cookies|refund-policy|ar|profit-calculator|break-even-roas-calculator|refused-parcel-cost-calculator|reorder-point-calculator|roas-vs-shopify-sales|cash-on-delivery-profit)|\/)$/);
+  // The footer install button goes to the App Store listing; every other link is a section of this page, a free tool or guide, or a legal page.
+  for (const href of links.filter((link) => link !== "https://apps.shopify.com/metrico" && !String(link).startsWith("https://apps.shopify.com/"))) expect(href, String(href)).toMatch(/^(\/#(product|mcp|demo|pricing|faq)|\/(security|data-processing|subprocessors|data-deletion|responsible-disclosure|accessibility|contact|privacy|terms|cookies|refund-policy|profit-calculator|break-even-roas-calculator|refused-parcel-cost-calculator|reorder-point-calculator|roas-vs-shopify-sales|cash-on-delivery-profit)|\/)$/);
   // Every free tool and guide is reachable from the home page, so search engines find them.
-  for (const path of ["/ar", "/profit-calculator", "/break-even-roas-calculator", "/refused-parcel-cost-calculator", "/reorder-point-calculator", "/roas-vs-shopify-sales", "/cash-on-delivery-profit"]) {
+  for (const path of ["/profit-calculator", "/break-even-roas-calculator", "/refused-parcel-cost-calculator", "/reorder-point-calculator", "/roas-vs-shopify-sales", "/cash-on-delivery-profit"]) {
     expect(links, path).toContain(path);
     expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(200);
   }
@@ -223,11 +223,11 @@ test("the primary button darkens on hover and keeps a visible focus ring", async
   expect(await install.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
 });
 
-test("every public page has the shared nav and footer; the home page is light and the others are dark", async ({ page }) => {
+test("every public page has the shared nav and footer; they are all light", async ({ page }) => {
   test.setTimeout(120_000);
   for (const path of ["/", "/privacy", "/contact", "/security", "/definitely-not-a-page"]) {
     await page.goto(path);
-    await expect(page.locator("main").first(), path).toHaveCSS("background-color", path === "/" ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)");
+    await expect(page.locator("main").first(), path).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await expect(page.locator("header.lp-nav"), path).toBeVisible();
     await expect(page.locator("footer.lp-footer"), path).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), path).toBe(true);

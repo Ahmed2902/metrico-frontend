@@ -28,6 +28,10 @@ const publicRedirects = [
   { source: "/templates/:path*", destination: "/" },
   { source: "/checklists/:path*", destination: "/" },
   { source: "/feed.xml", destination: "/" },
+  // The site was also in Arabic for a while; each of those pages goes to the same one in English.
+  { source: "/ar", destination: "/" },
+  ...["profit-calculator", "break-even-roas-calculator", "refused-parcel-cost-calculator", "reorder-point-calculator", "roas-vs-shopify-sales", "cash-on-delivery-profit"].map((slug) => ({ source: `/ar/${slug}`, destination: `/${slug}` })),
+  { source: "/ar/:path*", destination: "/" },
 ].map((rule) => ({ ...rule, permanent }));
 
 const nextConfig: NextConfig = {

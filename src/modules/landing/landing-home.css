@@ -1,45 +1,21 @@
-/* The home page: white, big short headlines, one idea to a section. It keeps the public site's parts (nav, demo window, pricing, FAQ, footer) and turns their tokens to light under
-   .lp-home; its own parts are hp-*. The two black sections are the money story and the assistant. */
+/* The home page: white, big short headlines, one idea to a section. The nav, buttons, demo window, pricing, questions and footer come from site.css; its own parts are hp-*.
+   The two black sections are the money story and the assistant. */
 
-.lp-dark.lp-home {
-  --lp-slate-2: #0000000a; --lp-slate-3: #0000000d; --lp-slate-4: #00000012; --lp-slate-5: #0000001a; --lp-slate-6: #d2d2d7; --lp-slate-7: #c7c7cc; --lp-slate-8: #aeaeb2;
-  --lp-slate-9: #8e8e93; --lp-slate-10: #636366; --lp-slate-11: #55555a; --lp-slate-12: #1d1d1f;
-  --lp-bg: #ffffff; --lp-panel: #ffffff; --lp-well: #f5f5f7; --lp-soft: #f5f5f7;
-  --lp-blue: #2563eb; --lp-green: #177a3c; --lp-line-strong: #c7c7cc;
-}
-.lp-home :is(h1, h2, h3) { color: var(--lp-text); }
 .lp-home :is(.hp-hero, .hp-money, .hp-highlights, .hp-mcp, .hp-pocket, .lp-demo, .lp-pricing, .lp-faq) { padding-block: 4.5rem; border: 0; }
-.lp-home :is(.hp-money, .hp-highlights, .hp-mcp, .hp-pocket, .lp-demo, .lp-pricing) h2, .lp-home :is(.lp-faq, .lp-cta) h2 { margin: 0; font-size: 2.625rem; line-height: 1.07; font-weight: 700; letter-spacing: -0.045em; text-wrap: balance; }
+.lp-home :is(.hp-money, .hp-highlights, .hp-mcp, .hp-pocket) h2 { font-size: 2.625rem; line-height: 1.07; font-weight: 700; letter-spacing: -0.045em; text-wrap: balance; }
 .lp-home :is(.hp-highlights, .hp-pocket) header { text-align: center; }
 .hp-lead { max-width: 45rem; margin: 1.25rem auto 0; font-size: 1.1875rem; line-height: 1.4; font-weight: 500; letter-spacing: -0.012em; color: var(--lp-text-2); text-align: center; text-wrap: balance; }
 .hp-note { margin-top: 1rem; font-size: 13px; color: var(--lp-text-3); text-align: center; }
 @media (min-width: 768px) {
   .lp-home :is(.hp-hero, .hp-money, .hp-highlights, .hp-mcp, .hp-pocket, .lp-demo, .lp-pricing, .lp-faq) { padding-block: 7rem; }
-  .lp-home :is(.hp-money, .hp-highlights, .hp-mcp, .hp-pocket, .lp-demo, .lp-pricing) h2 { font-size: 4.5rem; }
-  .lp-home .lp-cta h2 { font-size: 3.5rem; }
-  .lp-home .lp-faq h2 { font-size: 2.75rem; line-height: 1.12; }
+  .lp-home :is(.hp-money, .hp-highlights, .hp-mcp, .hp-pocket) h2 { font-size: 4.5rem; }
   .hp-lead { font-size: 1.5rem; }
 }
 
-/* Buttons: one blue pill, and a quiet blue link beside it. */
-.lp-home .lp-btn { height: 2.75rem; padding: 0 1.375rem; border: 0; border-radius: 999px; font-size: 1rem; font-weight: 500; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
-.lp-dark.lp-home .lp-btn-primary { background: #2563eb; color: #fff; }
-.lp-dark.lp-home .lp-btn-primary:hover { background: #1d4fd0; color: #fff; box-shadow: none; }
-.lp-dark.lp-home :focus-visible { outline-color: #2563eb; }
-.lp-dark.lp-home .lp-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; border-radius: 999px; box-shadow: none; }
-.lp-dark.lp-home ::selection { background: #2563eb33; }
+/* A quiet blue link beside a button. */
 .hp-textlink { display: inline-flex; align-items: center; gap: 6px; min-height: 2.75rem; font-size: 1.0625rem; font-weight: 500; }
-.lp-dark .hp-textlink { color: #1d4fd0; }
-.lp-dark .hp-textlink:hover { text-decoration: underline; text-underline-offset: 4px; }
-
-/* Nav: a thin translucent white bar. */
-.lp-home .lp-nav { border-color: transparent; }
-.lp-home .lp-nav::before { background: rgba(255, 255, 255, 0.82); }
-.lp-home .lp-nav[data-scrolled] { border-color: var(--lp-line); }
-.lp-home .lp-nav-inner { height: 3.5rem; }
-.lp-home .lp-nav-toggle { width: 44px; height: 44px; border-color: transparent; }
-.lp-home .lp-nav-menu { background: #fff; }
-.lp-home .lp-nav .lp-btn-sm { height: 2.25rem; padding-inline: 1rem; font-size: 14px; }
+.lp-site .hp-textlink { color: var(--lp-link); }
+.lp-site .hp-textlink:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 /* Hero */
 .lp-home .hp-hero { padding-top: 3rem; padding-bottom: 3rem; text-align: center; overflow: clip; }
@@ -128,7 +104,7 @@
 .hp-ask-list button { min-height: 3.25rem; padding: 0.875rem 1.25rem; border: 0; border-radius: 1.25rem; background: #1c1c1e; color: #d1d1d6; font: 600 1.0625rem/1.35 var(--lp-font); letter-spacing: -0.015em; text-align: start; cursor: pointer; transition: background 0.2s, color 0.2s; }
 .hp-ask-list button:hover { background: #2c2c2e; color: #fff; }
 .hp-ask-list button[aria-selected="true"] { background: #2563eb; color: #fff; }
-.lp-dark.lp-home .hp-ask-list button:focus-visible { outline: 2px solid #f5f5f7; outline-offset: 3px; border-radius: 1.25rem; }
+.lp-site .hp-ask-list button:focus-visible { outline: 2px solid #f5f5f7; outline-offset: 3px; border-radius: 1.25rem; }
 .hp-ask { margin: 0; padding: 1.5rem 1.25rem; border-radius: 1.5rem; background: #1c1c1e; }
 .hp-ask-body { display: grid; align-content: start; gap: 1.125rem; }
 .hp-ask-question { justify-self: end; max-inline-size: 88%; padding: 0.7rem 1.1rem; border-radius: 1.35rem; background: #2563eb; color: #fff; font-size: 1rem; line-height: 1.4; font-weight: 500; }
@@ -186,31 +162,4 @@
   .hp-phones { height: 38rem; margin-top: 4rem; }
   .hp-phones figure:not(:nth-child(2)) { display: block; margin-top: 3.5rem; }
   .hp-phones figure:nth-child(2) { inline-size: 20rem; }
-}
-
-/* The demo window, pricing, questions and footer, in light. */
-.lp-home .lp-section-head { max-width: 50rem; }
-.lp-home .lp-intro, .lp-home .lp-pricing-head p { font-size: 1.1875rem; font-weight: 500; letter-spacing: -0.012em; }
-.lp-home .lp-demo-stage { margin-top: 2.5rem; }
-.lp-home .lp-demo-stage::after { display: none; }
-.lp-home .lp-appwindow { background: #fff; border-color: var(--lp-line); box-shadow: 0 1.5rem 4rem -1.5rem rgba(0, 0, 0, 0.22); }
-.lp-home :is(.lp-appbar, .lp-tourbar) { background: #fbfbfd; }
-.lp-home .lp-dots i { background: #d2d2d7; }
-.lp-home .lp-pricing { background: var(--lp-soft); }
-.lp-home .lp-plan-grid { max-width: 60rem; margin: 2.75rem auto 0; }
-.lp-home .lp-plan { align-items: flex-start; padding: 2.25rem 1.75rem; border: 0; border-radius: 1.875rem; background: #fff; box-shadow: none; text-align: start; }
-.lp-home .lp-plan::before, .lp-home .lp-plan::after { display: none; }
-.lp-home .lp-plan h3 { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em; }
-.lp-home .lp-plan-price { justify-content: flex-start; margin-top: 0.5rem; }
-.lp-home .lp-plan-price strong { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
-.lp-home .lp-plan-price span { font-size: 15px; }
-.lp-home .lp-plan-list li { font-size: 15px; }
-.lp-home .lp-faq-list summary:hover { color: #1d4fd0; }
-.lp-home .lp-footer { border: 0; background: var(--lp-soft); }
-.lp-home .lp-cta { margin-block: 0; padding: 5rem 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.lp-home .lp-cta::before, .lp-home .lp-cta::after { display: none; }
-@media (min-width: 768px) {
-  .lp-home .lp-intro, .lp-home .lp-pricing-head p { font-size: 1.5rem; }
-  .lp-home .lp-plan { padding: 2.75rem; }
-  .lp-home .lp-cta { padding-block: 7rem; }
 }

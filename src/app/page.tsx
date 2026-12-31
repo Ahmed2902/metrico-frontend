@@ -68,12 +68,12 @@ const organizationSchema = {
 
 export default function HomePage() {
   return (
-    <main className="lp-dark lp-home">
+    <main className="lp-site lp-home">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(softwareApplicationSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationSchema) }} />
       <LandingAnalytics />
       <LandingMotion />
-      <LandingNav light />
+      <LandingNav />
       <HomeHero />
       <MoneyStory />
       <Highlights />
@@ -82,7 +82,7 @@ export default function HomePage() {
       <PocketSection />
       <PricingSection />
       <FAQSection />
-      <LandingFooter light />
+      <LandingFooter />
     </main>
   );
 }
