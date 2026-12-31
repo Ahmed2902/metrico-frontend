@@ -21,6 +21,7 @@ import { useSession } from "@/modules/session/SessionProvider";
 import { BostaConnectionCard } from "@/modules/couriers/BostaConnectionCard";
 import { PaymentGatewayCards } from "@/modules/payments/PaymentGatewayCards";
 import { lockedReason } from "@/modules/team/roles";
+import { DemoAiSample } from "./DemoAiSample";
 import { DemoDataSources } from "./DemoDataSources";
 import { useDataSource } from "@/modules/demo-data/scenario";
 import { LiveAiConnections } from "@/modules/mcp/LiveAiConnections";
@@ -75,6 +76,7 @@ function AiConnections({ endpoint, requestId }: { endpoint: string; requestId: s
 
 function DemoAiConnections({ endpoint, requestId }: { endpoint: string; requestId: string }) {
   const { ai, loading, error } = useBillingAccess();
+  const { store } = useSession();
   const clients = useAreaData<AiClientRow[]>("connections", (c) => c.aiClients());
   if (error) return <StatePanel tone="error" title="Plan access could not be checked." description={error} />;
   if (loading) return <StatePanel title="Checking your plan…" />;
@@ -105,13 +107,7 @@ function DemoAiConnections({ endpoint, requestId }: { endpoint: string; requestI
               <li key={c.id} data-client={c.id}>
                 <div className="mx-finding-head"><strong>{c.name}</strong><Badge tone="neutral">{c.access}</Badge></div>
                 <p className="mx-note">Connected {relativeTime(c.connectedAt)} · {c.lastUsedAt ? `Last used ${relativeTime(c.lastUsedAt)}` : "Never used"}</p>
-                {c.sample ? (
-                  <figure className="mx-ai-sample" data-testid="ai-sample" aria-label={`A question ${c.name} asked, shown with sample data`}>
-                    <figcaption className="mx-note">Last question · read-only tool <code>{c.sample.tool}</code></figcaption>
-                    <p style={{ margin: 0 }}><strong>“{c.sample.question}”</strong></p>
-                    <pre className="mx-code" tabIndex={0} aria-label="Answer, sample data">{c.sample.answer.join("\n")}</pre>
-                  </figure>
-                ) : null}
+                {c.asked && store?.id ? <DemoAiSample storeId={store.id} client={c.name} /> : null}
                 <div className="mx-row"><Button disabled aria-label={`Revoke ${c.name}`}>Revoke</Button><span className="mx-note">{lockedReason()}</span></div>
               </li>
             ))}

@@ -4,9 +4,6 @@
 import type { Channel, Scenario } from "./types";
 
 export type Product = { id: string; title: string; price: number; /** Shopify unit cost. Null when the merchant has not entered one: shown as Unknown. */ cost: number | null; stock: number | null; leadTimeDays: number; safetyBufferDays: number; launchBias: number };
-/** Cost used in totals when Shopify has none: 40% of price, labelled Estimated wherever it appears. */
-export const FALLBACK_COST_SHARE = 0.4;
-export const unitCostForTotals = (p: Product) => p.cost ?? Math.round(p.price * FALLBACK_COST_SHARE);
 export type DeliveryOutcome = "assumed-delivered" | "delivered" | "refused" | "returned" | "in-transit" | "cancelled";
 export type DemoOrder = {
   id: string; date: string; customer: string; lines: { productId: string; qty: number }[];
@@ -32,8 +29,6 @@ export function regionOf(customer: string): Region {
 }
 
 export const WORLD_DAYS = 150;
-export const OPERATING_COST_PER_MONTH = 24_000;
-export const ONE_OFF_COST = { name: "Photo shoot", amount: 3_500, daysAgo: 20 };
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
