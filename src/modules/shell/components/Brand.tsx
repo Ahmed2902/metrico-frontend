@@ -16,8 +16,8 @@ export function Brand({
         className="brand-lockup"
         src={tone === "light" ? "/brand/wordmark-reverse.svg" : "/brand/wordmark.svg"}
         alt="Metrico"
-        width={compact ? 118 : 132}
-        height={compact ? 26 : 29}
+        width={compact ? 97 : 110}
+        height={compact ? 30 : 34}
         priority
       />
     </Link>
