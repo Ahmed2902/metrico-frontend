@@ -60,6 +60,7 @@ export type HomeData = {
   comparisonNote?: string | null;
   /** Up to which day ad spend is known. Absent when the store does not check it. */
   adFreshness?: import("@/modules/business-performance/ad-freshness.model").AdFreshness;
+  /** Real figures: the statement of the whole period, to say what it lacks. */ statement?: import("@/modules/business-performance/money-statement.api").MoneyStatement; /** The last day of the range. */ to?: string;
   kpis: { revenue: Num; orders: Num; adSpend: Num; netProfit: Num; /** Profit after variable costs and ads, before fixed costs. */ contribution: Num; roas: Num };
   /** Delivery KPIs: Connect a courier to see this without a courier; Courier-confirmed counts with Bosta. */
   delivery: { delivered: Num; refused: Num; deliveryRate: Num };
@@ -193,8 +194,9 @@ export type MoneyRow = {
   profit: number;
   /** Every cost of the period, read the same way as the Total costs card. Null when any of them is not fully known. */
   costs?: number | null;
+  /** What is known of the costs when `costs` is null, for the graph. */ knownCosts?: number | null;
   /** Live data: keys whose value is only the known part (the line is Unknown or partial). Shown as "at least". */
-  partial?: (keyof Omit<MoneyRow, "label" | "from" | "to" | "costs" | "partial">)[];
+  partial?: (keyof Omit<MoneyRow, "label" | "from" | "to" | "costs" | "knownCosts" | "partial">)[];
 };
 export type Granularity = "day" | "week" | "month";
 export type RevenueStateKey = "ASSUMED" | "PENDING_UNVERIFIED" | "DELIVERED" | "EXCLUDED" | "UNKNOWN";
@@ -208,6 +210,7 @@ export type CostBoard = {
   perOrder: { total: import("@/shared/design-system/kit").Metric; parts: { key: string; label: string; metric: import("@/shared/design-system/kit").Metric }[] };
 };
 export type MoneyData = {
+  /** Real data: what net profit of this period lacks. */ gaps?: import("@/modules/business-performance/known-days").Gaps;
   /** Why net profit moved against the period before, in the server's sentences. */
   why?: ProfitWhy | null;
   /** Real data: the dates the changes are against, and the server's reason when there are none. */

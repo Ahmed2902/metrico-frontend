@@ -47,7 +47,7 @@ test("public demo tabs have a single tab stop and support arrows, Home and End",
   await expect(demo.getByRole("tab", { name: "Ads" })).toBeFocused();
   await expect(demo.getByRole("tabpanel")).toHaveAccessibleName("Ads");
   await page.keyboard.press("End");
-  await expect(demo.getByRole("tab", { name: "Assistant" })).toHaveAttribute("aria-selected", "true");
+  await expect(demo.getByRole("tab", { name: "Visitors" })).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Home");
   await expect(first).toBeFocused();
   await expect(demo.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);

@@ -47,9 +47,12 @@ test("a cost that is only partly known is drawn at its known part, and the rest 
   expect(all).toContain("Not known yet: —");
   expect(all).not.toMatch(/Net profit/);
   await expect(page.getByTestId("gross-flow-unknown")).toContainText("Payment fees");
-  // Money out is not known for these periods: no line, and never 0.
-  await expect(page.getByTestId("money-in-out").locator("[data-layer='b'] circle, [data-layer='b'] path")).toHaveCount(0);
-  await expect(page.getByTestId("money-in-out").locator("table")).toContainText("Unknown");
+  // Money out is not fully known for these periods: its known part is drawn and marked, and the card says what is missing. The total stays unknown.
+  const inOut = page.getByTestId("money-in-out");
+  await expect(inOut.locator("[data-layer='b'] circle[data-part='true']").first()).toBeVisible();
+  await expect(inOut.locator("table")).toContainText("At least");
+  await expect(inOut.getByTestId("incomplete-note")).toContainText("Payment fees");
+  await expect(inOut.locator(".mx-tiles")).toContainText("Unknown");
 });
 
 test("real data without a courier says delivery is assumed, beside net revenue", async ({ page }) => {

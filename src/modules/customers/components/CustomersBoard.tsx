@@ -65,7 +65,7 @@ export function CustomersBoardView({ board, tables }: { board: Board; tables: Ta
           <ChangeChip metric={chosen} format={egp} showEmpty />
           <span className="mx-note">sales from {side === "new" ? "first orders" : "returning orders"}</span>
         </div>
-        {chosen.series ? <CompareChart mode="line" series={chosen.series} format={egp} height={220} ariaLabel={`Sales from ${side === "new" ? "first" : "returning"} orders by day against ${against}`} /> : null}
+        <CompareChart mode="line" series={chosen.series ?? { current: [], previous: [] }} format={egp} height={220} ariaLabel={`Sales from ${side === "new" ? "first" : "returning"} orders by day against ${against}`} />
       </Card>
 
       <CollapsibleSection id="customers-cohorts" index={2} title="Buy-again by first-order month" defaultOpen>

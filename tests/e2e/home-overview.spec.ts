@@ -20,12 +20,15 @@ const card = (page: Page, label: string) => page.locator('[data-testid="home-kpi
 
 const overviewDemo = courierDemo["/business-performance/overview"];
 
-test("money at risk from returns is Unknown with the reason when a parcel has no amount, never the known part", async ({ page }) => {
+test("money at risk from returns: with a parcel that has no amount the total is Unknown, and the days that are known are drawn and marked", async ({ page }) => {
   const { rtoExposure } = overviewDemo.kpiSeries;
   await open(page, "bosta", "days=30", { "GET /v1/stores/store_test_1/business-performance/overview": { json: { ...overviewDemo, kpiSeries: { ...overviewDemo.kpiSeries, rtoExposure: { ...rtoExposure, state: "PARTIAL", total: null } } } } });
   await page.getByRole("tab", { name: /^Money at risk from returns/ }).click();
-  await expect(page.getByTestId("hero-panel")).toContainText("so the total is not known");
-  await expect(page.getByTestId("hero-panel")).not.toContainText(/EGP \d/);
+  const panel = page.getByTestId("hero-panel");
+  await expect(page.getByRole("tab", { name: /^Money at risk from returns/ })).not.toContainText(/EGP \d/);
+  await expect(panel.locator(".mx-home-hero-big")).toHaveCount(0);
+  await expect(panel.locator("rect[data-layer='current'][data-part='true']").first()).toBeVisible();
+  await expect(panel.locator("rect[data-layer='current']:not([data-part])")).toHaveCount(0);
 });
 
 for (const scenario of ["no-courier", "bosta"] as const) {
@@ -43,8 +46,8 @@ for (const scenario of ["no-courier", "bosta"] as const) {
     await expect(page.getByTestId("hero-share")).toContainText("of net sales");
     // The rows are in order and add up to the hero number.
     const split = page.getByTestId("money-split");
-    await expect(split.getByRole("heading", { name: "Where each EGP 100 of sales goes" })).toBeVisible();
-    await expect(split).toContainText(/EGP \d+(\.\d)? kept/);
+    await expect(split.getByRole("heading", { name: "Share of net sales" })).toBeVisible();
+    await expect(split).toContainText(/\d+(\.\d)?% kept/);
     const rows = split.getByTestId("hero-breakdown").locator("li");
     // The demo store without a courier does not get VAT back, so the VAT on its ad bills is a line of its own.
     await expect(rows).toHaveCount(scenario === "no-courier" ? 12 : 11);

@@ -2,6 +2,7 @@
    API client and leaves every other area on demo data (AHM-154, criterion 4). */
 import { createDemoClient } from "./client";
 import { getCostPerOrder } from "@/modules/business-performance/cost-per-order.api";
+import { withKnownDays } from "@/modules/business-performance/known-days";
 import { adFreshness } from "@/modules/business-performance/ad-freshness.model";
 import { getMoneyStatement } from "@/modules/business-performance/money-statement.api";
 import { moneyDataFromResponse, moneyRowsFromResponse, comparedOf, whyOf } from "./live-money";
@@ -51,7 +52,7 @@ export function createLiveClient(storeId?: string | null): LiveClient {
           : { revenue: unknown, orders: unknown, adSpend: unknown, netProfit: unknown, contribution: unknown, roas: unknown },
         delivery: deliveryOf(delivery),
         daily: res ? dailyOf(res) : [],
-        metrics: homeMetricsFromApi(res?.metrics, overview?.metrics && options?.compare === "year" ? withoutPrevious(overview.metrics) : overview?.metrics),
+        metrics: homeMetricsFromApi(res ? withKnownDays(res.metrics, res, adFreshness(res)) : undefined, overview?.metrics && options?.compare === "year" ? withoutPrevious(overview.metrics) : overview?.metrics),
         channels: attribution ? { items: attribution.firstParty.sources.map((x) => ({ key: x.key ?? x.label, label: x.label, orders: x.orders, share: x.share === null ? null : x.share * 100 })), notAttributed: attribution.firstParty.states.noTouches } : undefined,
         topFindings: items.slice(0, 4).map(findingOf),
         trackingFindings: items.filter(isTrackingFinding).slice(0, 2).map(findingOf),
@@ -61,6 +62,8 @@ export function createLiveClient(storeId?: string | null): LiveClient {
         why: whyOf(res),
         ...comparedOf(res),
         adFreshness: res ? adFreshness(res) : undefined,
+        statement: t,
+        to: range.to,
         courierConnected: res ? res.courier.connected : delivery?.courierMode === "bosta",
         partial: t ? { revenue: t.revenue.netRevenue.state === "PARTIAL", adSpend: t.adSpend.state === "PARTIAL", contribution: t.contributionAfterAds.state === "PARTIAL" } : undefined,
       } as import("./types").HomeData;

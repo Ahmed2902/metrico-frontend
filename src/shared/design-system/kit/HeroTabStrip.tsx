@@ -4,6 +4,7 @@ import { useId, type ReactNode } from "react";
 import { RestrictedValue } from "../Restricted";
 import { ConnectCourierPrompt, UnknownValue } from "../ValueStates";
 import { moneyAllowed } from "@/shared/lib/money-access";
+import { EmptyChart } from "./EmptyChart";
 import { ChangeChip } from "./ChangeChip";
 import { isUnknown, type Formatter, type Metric } from "./metric";
 import { useUrlChoice } from "./useUrlChoice";
@@ -11,7 +12,7 @@ import { useUrlChoice } from "./useUrlChoice";
 export type HeroItem = { id: string; label: string; metric: Metric; format: Formatter; /** Only exists with a courier. Without one the slot and its panel say so instead of disappearing. */ courierOnly?: boolean; /** A money number: roles that may not see money get one plain state, with no change and no chart. */ money?: boolean };
 
 /* Three to five big numbers in a row. Choosing one shows its chart and breakdown underneath (`children`). The choice stays in the URL.
-   An unknown number reads "Unknown" in its slot, never 0, and a missing previous period shows no change. */
+   A number that is only partly known shows its known part and "Not complete", an unknown one reads "Unknown", never 0, and a missing previous period shows no change. */
 export const HERO_MAX = 5;
 
 export function HeroTabStrip({ items: all, param = "metric", ariaLabel, courierConnected = true, variant = "strip", children }: { items: HeroItem[]; param?: string; ariaLabel: string; courierConnected?: boolean; /** "card": one card with the chosen number and its chart on top, and the numbers to choose from as tiles under it. */ variant?: "strip" | "card"; children: (item: HeroItem) => ReactNode }) {
@@ -34,8 +35,8 @@ export function HeroTabStrip({ items: all, param = "metric", ariaLabel, courierC
             <span className="mx-hero-label">{item.label}</span>
             {item.money && !moneyAllowed() ? <span className="mx-hero-value" data-restricted="true"><RestrictedValue /></span> : item.courierOnly && !courierConnected ? <span className="mx-hero-value mx-hero-courier" data-value-state="connect-courier">Connect a courier to see this</span> : (
               <>
-                <span className="mx-hero-value">{isUnknown(item.metric) ? <UnknownValue /> : item.format(item.metric.value as number)}</span>
-                {isUnknown(item.metric) ? null : <ChangeChip metric={item.metric} format={item.format} />}
+                <span className="mx-hero-value">{!isUnknown(item.metric) ? item.format(item.metric.value as number) : item.metric.knownValue !== null ? item.format(item.metric.knownValue) : <UnknownValue />}</span>
+                {isUnknown(item.metric) ? (item.metric.knownValue !== null ? <span className="mx-change" data-tone="flat">Not complete</span> : null) : <ChangeChip metric={item.metric} format={item.format} />}
               </>
             )}
           </button>
@@ -43,7 +44,7 @@ export function HeroTabStrip({ items: all, param = "metric", ariaLabel, courierC
       </div>
   );
   const panel = (
-      <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${active.id}`} className="mx-hero-panel">{active.money && !moneyAllowed() ? <p className="mx-note" style={{ margin: 0 }}><RestrictedValue /></p> : active.courierOnly && !courierConnected ? <p style={{ margin: 0 }}><ConnectCourierPrompt /></p> : children(active)}</div>
+      <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${active.id}`} className="mx-hero-panel">{active.money && !moneyAllowed() ? <p className="mx-note" style={{ margin: 0 }}><RestrictedValue /></p> : active.courierOnly && !courierConnected ? <EmptyChart text="This graph needs a courier." action={<ConnectCourierPrompt />} height={260} /> : children(active)}</div>
   );
   return variant === "card"
     ? <div className="mx-hero mx-card mx-hero-card" data-variant="card">{panel}{strip}</div>

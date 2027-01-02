@@ -46,10 +46,10 @@ export function RowSheet({ head, cols, variant, children, ...rest }: { variant?:
 /** What a reader should know about the figures of a page, in one place at its end. */
 export const PageNotes = ({ testId, children }: { testId?: string; children: ReactNode }) => <Card title="Good to know"><div className="mx-notes" data-testid={testId}>{children}</div></Card>;
 
-/** Two amounts of the same months, as the server sent them, with their names under the picture. A month that is not fully known is a gap; with fewer than two months to draw there is no picture. */
+/** Two amounts of the same months, as the server sent them, with their names under the picture. A month that is not fully known is drawn with its known part when the server sends it, else it is a gap. */
 export function MonthPairCard({ title, testId, points, labelA, labelB, colorB = "var(--mx-chart-2)", format }: { title: string; testId: string; points: PairPoint[]; labelA: string; labelB: string; colorB?: string; format: (n: number) => string }) {
   const known = (key: "a" | "b") => points.filter((p) => p[key] !== null).length, a = known("a"), b = known("b");
-  if (Math.max(a, b) < 2) return null;
+  if (points.length === 0) return null;
   const side = (label: string, n: number, color: string) => (n ? <span><span className="mx-swatch" style={{ background: color }} aria-hidden="true" /> {label}</span> : null);
   const missing = [a ? null : labelA, b ? null : labelB].filter(Boolean);
   return (

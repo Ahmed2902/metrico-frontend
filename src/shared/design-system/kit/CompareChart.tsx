@@ -1,16 +1,18 @@
 import { UnknownValue } from "../ValueStates";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { comparedLabel, useComparedTo, useComparisonShown } from "./comparison";
-import type { Formatter, MetricSeries } from "./metric";
+import { EmptyChart } from "./EmptyChart";
+import { PartHatch } from "./PartHatch";
+import { drawnValue, isPartDay, type Formatter, type MetricSeries } from "./metric";
 
-/* This period against the previous one, bars or a line, the previous period as a lighter layer. A day with no value is a gap, never a zero.
+/* This period against the previous one, bars or a line, the previous period as a lighter layer. A day that is only partly known is drawn with its known part, striped, and a day with nothing known is a gap, never a zero.
    A table with the same points is provided for assistive technology, and every bar and point carries its value as a tooltip. */
 const short = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const compact = (n: number) => (Math.abs(n) >= 1_000_000 ? `${Number((n / 1_000_000).toFixed(1))}M` : Math.abs(n) >= 1000 ? `${Number((n / 1000).toFixed(1))}K` : String(Number(n.toFixed(1))));
 const niceMax = (v: number) => { const p = 10 ** Math.floor(Math.log10(v || 1)); const f = v / p; return ([1, 1.2, 1.6, 2, 2.4, 3.2, 4, 6, 8].find((s) => f <= s) ?? 10) * p; };
 const niceStep = (v: number) => { const p = 10 ** Math.floor(Math.log10(v || 1)); const f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
 
-export function CompareChart({ series, format, mode = "bars", ariaLabel, currentLabel = "This period", previousLabel: wantedLabel, height = 180 }: { series: MetricSeries; format: Formatter; mode?: "bars" | "line"; ariaLabel: string; currentLabel?: string; previousLabel?: string; height?: number }) {
+export function CompareChart({ series: given, format, mode = "bars", ariaLabel, currentLabel = "This period", previousLabel: wantedLabel, height = 180, emptyText = "No figures for these dates yet.", emptyAction }: { series: MetricSeries; format: Formatter; mode?: "bars" | "line"; ariaLabel: string; currentLabel?: string; previousLabel?: string; height?: number; /** Said in the graph when it has no figures. */ emptyText?: string; emptyAction?: ReactNode }) {
   const id = useId().replace(/:/g, "");
   const wrap = useRef<HTMLDivElement>(null);
   const shown = useComparisonShown();
@@ -24,8 +26,11 @@ export function CompareChart({ series, format, mode = "bars", ariaLabel, current
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // From here on a day's value is what is drawn for it; `part` says which days are not complete.
+  const part = given.current.map(isPartDay), someParts = part.some(Boolean);
+  const series = { current: given.current.map((p) => ({ date: p.date, value: drawnValue(p) })), previous: given.previous.map((p) => ({ date: p.date, value: drawnValue(p) })) };
   const n = series.current.length;
-  if (n === 0) return <p className="mx-note" style={{ margin: 0 }}>No days in this period.</p>;
+  if (series.current.every((p) => p.value === null)) return <div className="mx-compare" ref={wrap}><EmptyChart from={series.current[0]?.date} to={series.current[n - 1]?.date} text={emptyText} action={emptyAction} height={height} /></div>;
   const padL = 44, padR = 10, padT = 10, padB = 26;
   const all = [...series.current, ...series.previous].map((p) => p.value).filter((v): v is number => v !== null);
   // A day can be below zero (a loss): the scale then reaches down to it, and the bar hangs from the zero line.
@@ -68,9 +73,11 @@ export function CompareChart({ series, format, mode = "bars", ariaLabel, current
       <ul className="mx-compare-legend" aria-hidden="true">
         <li><span className="mx-swatch" data-layer="current" />{currentLabel}</li>
         {hasPrevious ? <li><span className="mx-swatch" data-layer="previous" data-mark={mode === "bars" ? "true" : undefined} />{previousLabel}</li> : null}
+        {someParts ? <li><span className="mx-swatch" data-layer="part" />Not complete</li> : null}
       </ul>
       <div className="mx-compare-plot" style={{ position: "relative" }} onMouseLeave={() => setHover(null)}>
         <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} role="img" aria-label={ariaLabel} className="mx-compare-svg" data-mode={mode} onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const i = Math.floor((e.clientX - r.left - padL) / slot); setHover(i >= 0 && i < n ? i : null); }}>
+          {someParts ? <defs><PartHatch id={`${id}-part`} color="var(--mx-chart-1)" /><PartHatch id={`${id}-part-loss`} color="var(--mx-danger)" /></defs> : null}
           {ticks.map((t) => (
             <g key={Math.round(t * 1000)}>
               <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="var(--mx-chart-grid)" strokeDasharray={Math.abs(t) < step / 1000 ? undefined : "3 4"} />
@@ -84,7 +91,7 @@ export function CompareChart({ series, format, mode = "bars", ariaLabel, current
               <g key={`${id}-${p.date}`}>
                 {/* A full-height track, this period as the bar on it, and the previous period as a mark across it. */}
                 <rect data-layer="track" x={x(i) - barW / 2} y={padT} width={barW} height={plotH} rx={radius} fill="var(--mx-surface-muted)" />
-                {p.value !== null && p.value !== 0 ? <rect data-layer="current" data-negative={p.value < 0 ? "true" : undefined} className="mx-bar" data-dim={hover !== null && hover !== i ? "true" : undefined} style={{ "--i": i } as React.CSSProperties} x={x(i) - barW / 2} y={Math.min(y(0), y(p.value))} width={barW} height={Math.max(2, Math.abs(y(0) - y(p.value)))} rx={radius} fill={p.value < 0 ? "var(--mx-danger)" : "var(--mx-chart-1)"}><title>{`${p.date}: ${format(p.value)}`}</title></rect> : null}
+                {p.value !== null && p.value !== 0 ? <rect data-layer="current" data-part={part[i] ? "true" : undefined} data-negative={p.value < 0 ? "true" : undefined} className="mx-bar" data-dim={hover !== null && hover !== i ? "true" : undefined} style={{ "--i": i } as React.CSSProperties} x={x(i) - barW / 2} y={Math.min(y(0), y(p.value))} width={barW} height={Math.max(2, Math.abs(y(0) - y(p.value)))} rx={radius} fill={part[i] ? `url(#${id}-part${p.value < 0 ? "-loss" : ""})` : p.value < 0 ? "var(--mx-danger)" : "var(--mx-chart-1)"}><title>{`${p.date}: ${format(p.value)}${part[i] ? ", not complete" : ""}`}</title></rect> : null}
                 {q && q.value !== null ? <rect data-layer="previous" x={x(i) - barW / 2 - 1.5} y={y(q.value) - 1.25} width={barW + 3} height="2.5" rx="1.25" fill="var(--mx-text)" opacity="0.55"><title>{`${q.date}: ${format(q.value)}`}</title></rect> : null}
               </g>
             );
@@ -94,6 +101,7 @@ export function CompareChart({ series, format, mode = "bars", ariaLabel, current
               {hasPrevious ? <path data-layer="previous" d={path(series.previous)} fill="none" stroke="var(--mx-chart-1)" strokeOpacity="0.35" strokeWidth="2" strokeDasharray="5 4" /> : null}
               <path d={area(series.current)} fill={`url(#${id}-g)`} stroke="none" />
               <path data-layer="current" d={path(series.current)} fill="none" stroke="var(--mx-chart-1)" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+              {series.current.map((p, i) => (part[i] && p.value !== null ? <circle key={p.date} data-part="true" cx={x(i)} cy={y(p.value)} r="3.2" fill="var(--mx-card)" stroke="var(--mx-chart-1)" strokeWidth="1.8" strokeDasharray="2 1.6" /> : null))}
               {hover !== null && cur && cur.value !== null ? <circle cx={x(hover)} cy={y(cur.value)} r="4" fill="var(--mx-surface)" stroke="var(--mx-chart-1)" strokeWidth="2" /> : null}
             </g>
           )}
@@ -103,6 +111,7 @@ export function CompareChart({ series, format, mode = "bars", ariaLabel, current
           <div className="mx-compare-tip" role="status" style={{ position: "absolute", insetBlockStart: 0, insetInlineStart: Math.min(Math.max(x(hover!) + 10, 0), W - 170), pointerEvents: "none" }}>
             <strong>{short(cur.date)}</strong>
             <span>{cur.value === null ? "No data" : format(cur.value)}</span>
+            {part[hover!] ? <span className="mx-note">Not complete</span> : null}
             {prev && prev.value !== null ? <span className="mx-note">{short(prev.date)}: {format(prev.value)}</span> : null}
           </div>
         ) : null}
@@ -110,7 +119,7 @@ export function CompareChart({ series, format, mode = "bars", ariaLabel, current
       <div className="mx-visually-hidden"><table>
         <caption>{ariaLabel}</caption>
         <thead><tr><th scope="col">Day</th><th scope="col">{currentLabel}</th><th scope="col">{previousLabel}</th></tr></thead>
-        <tbody>{series.current.map((p, i) => <tr key={p.date}><th scope="row">{p.date}</th><td>{p.value === null ? <UnknownValue /> : format(p.value)}</td><td>{series.previous[i]?.value == null ? "No data" : format(series.previous[i]!.value as number)}</td></tr>)}</tbody>
+        <tbody>{series.current.map((p, i) => <tr key={p.date}><th scope="row">{p.date}</th><td>{p.value === null ? <UnknownValue /> : `${format(p.value)}${part[i] ? ", not complete" : ""}`}</td><td>{series.previous[i]?.value == null ? "No data" : format(series.previous[i]!.value as number)}</td></tr>)}</tbody>
       </table></div>
     </div>
   );

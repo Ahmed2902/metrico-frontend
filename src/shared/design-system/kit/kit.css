@@ -296,3 +296,16 @@ html body .mx-card .mx-variant-costs .mx-table-wrap { margin: 0; }
 .mx-fix p { margin: 0; }
 html body .mx-fix .mx-card-link, .mx-fix .mx-link-button { text-decoration: underline; }
 @media (max-width: 720px) { .mx-fix :is(.mx-card-link, .mx-link-button) { display: inline-flex; align-items: center; min-block-size: 44px; } }
+
+/* Days that are not complete, graphs with no figures, and what a graph is missing. */
+.mx-swatch[data-layer="part"], .mx-compare-legend .mx-swatch[data-layer="part"] { border: 0; padding: 0; background: repeating-linear-gradient(135deg, var(--mx-chart-1) 0 2px, color-mix(in srgb, var(--mx-chart-1) 25%, transparent) 2px 4px); }
+.mx-part-key { display: inline-flex; align-items: center; gap: 6px; }
+.mx-emptychart { position: relative; min-inline-size: 0; }
+.mx-emptychart-text { position: absolute; inset: 0 0 26px; display: grid; place-content: center; justify-items: center; gap: 6px; padding-inline: 16px; text-align: center; font: 500 var(--mx-text-sm)/1.45 var(--mx-font); color: var(--mx-text-secondary); }
+.mx-emptychart-text p { max-inline-size: 42ch; margin: 0; padding: 2px 10px; border-radius: 8px; background: var(--mx-card, var(--mx-surface)); text-wrap: balance; }
+.mx-emptychart-text a { display: inline-flex; align-items: center; min-block-size: 44px; }
+.mx-incomplete { display: grid; gap: 4px; padding: 12px 14px; border-radius: 13px; background: var(--mx-warning-bg); color: var(--mx-text); font: 400 var(--mx-text-sm)/1.45 var(--mx-font); }
+.mx-incomplete p { margin: 0; }
+.mx-incomplete ul { display: grid; gap: 4px; margin: 0; padding-inline-start: 18px; list-style: disc; }
+html body .mx-incomplete .mx-card-link { text-decoration: underline; }
+@media (max-width: 720px) { .mx-incomplete .mx-card-link { display: inline-flex; align-items: center; min-block-size: 44px; } }

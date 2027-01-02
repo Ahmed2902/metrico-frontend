@@ -3,6 +3,7 @@
 import { humanize } from "../ads-detail.model";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChannelChip, DataTable, EmptyState, type Column, LoadingState, figure } from "@/shared/design-system";
+import { EmptyChart } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { getAdsTrend, type AdsTrend, type GoogleCampaignType, type TrendChannel, type TrendDay } from "../ads-read.api";
@@ -89,7 +90,7 @@ export function LiveAdsTrend({ storeId, timeZone, currency }: { storeId: string;
       <p className="mx-note" style={{ margin: 0 }}>Conversions and values are each platform&apos;s own counting. They are not Shopify orders or revenue and can overlap across platforms.</p>
       {data.channels.map((ch) => (
         <Card key={ch.provider} title={<span className="mx-row"><ChannelChip channel={CHANNEL_KEY[ch.provider]}>{ch.displayLabel}</ChannelChip> <Badge tone="neutral">Reported by the platform</Badge></span>}>
-          {ch.daysWithData === 0 && !ch.daysInOtherCurrency ? <p className="mx-note" style={{ margin: 0 }} data-testid={`trend-${ch.provider}`}>No ad figures from {ch.displayLabel} in these dates.</p> : <div className="mx-stack" data-testid={`trend-${ch.provider}`}>
+          {ch.daysWithData === 0 && !ch.daysInOtherCurrency ? <EmptyChart testId={`trend-${ch.provider}`} from={filters.from} to={filters.to} text={`No ad figures from ${ch.displayLabel} in these dates.`} /> : <div className="mx-stack" data-testid={`trend-${ch.provider}`}>
             {ch.totals ? (
               <dl className="mx-finding-meta" data-testid={`trend-totals-${ch.provider}`}>
                 <div><dt>Spend</dt><dd>{money(ch.totals.spend, cur)}</dd></div>

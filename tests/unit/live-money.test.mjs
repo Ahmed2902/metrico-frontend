@@ -6,7 +6,7 @@ import ts from 'typescript';
 function load(p) {
   const m = { exports: {} };
   const code = ts.transpileModule(readFileSync(p, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)((id) => { if (id === '@/modules/business-performance/ad-freshness.model') return load('src/modules/business-performance/ad-freshness.model.ts'); if (id === '@/shared/filters/compare') return load('src/shared/filters/compare.ts'); throw new Error('unexpected import ' + id); }, m, m.exports);
+  new Function('require', 'module', 'exports', code)((id) => { if (id === '@/shared/lib/money-access') return { guardMoney: (f) => f }; if (id.startsWith('@/modules/') && /known-days|profit-and-loss|expenses\.model|cash-forecast/.test(id)) return load(`src/${id.slice(2)}.ts`); if (id === './ad-freshness.model') return load('src/modules/business-performance/ad-freshness.model.ts'); if (id === '@/modules/business-performance/ad-freshness.model') return load('src/modules/business-performance/ad-freshness.model.ts'); if (id === '@/shared/filters/compare') return load('src/shared/filters/compare.ts'); throw new Error('unexpected import ' + id); }, m, m.exports);
   return m.exports;
 }
 const liveMoney = load('src/modules/demo-data/live-money.ts');

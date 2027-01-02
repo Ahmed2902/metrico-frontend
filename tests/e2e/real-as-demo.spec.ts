@@ -31,11 +31,17 @@ for (const path of PAGES) {
   });
 }
 
-test("what net profit waits for is said once, with where to set it, on Home and on Finance", async ({ page }) => {
+test("what net profit waits for is listed with where to set it, under the graph on Home and at the top of Finance", async ({ page }) => {
   await startLive(page);
   await setupApproved(page, thinStore());
-  for (const path of ["/app/overview", "/app/finance"]) {
-    await page.goto(path);
+  await page.goto("/app/overview");
+  const note = page.getByTestId("hero-panel").getByTestId("incomplete-note");
+  await expect(note.getByRole("listitem")).toHaveText([/Product costs: missing on \d+ of 3 products in your orders\. Add product costs/, /Payment fees: not known\. Set your payment fees/, /Meta is connected, but its spend was never read\. Open Connections/]);
+  // The graph is there all the same, and the box above the page is not said a second time.
+  await expect(page.getByTestId("hero-panel").locator("rect[data-layer='current']").first()).toBeVisible();
+  await expect(page.getByTestId("profit-gaps")).toHaveCount(0);
+  {
+    await page.goto("/app/finance");
     const box = page.getByTestId("profit-gaps");
     await expect(box.getByRole("listitem")).toHaveText([/2 sold units have no product cost\. Add product costs/, /2 orders have no payment fee\. Set your payment fees/, /Meta is connected, but its spend was never read\. Open Connections/]);
     await expect(box.getByRole("link", { name: "Add product costs" })).toHaveAttribute("href", "/app/finance?tab=expenses&view=settings");

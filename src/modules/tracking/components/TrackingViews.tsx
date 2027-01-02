@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Badge, BarList, Card, ChannelMark, DataTable, Donut, PerformanceChart, ScoreRing, Value } from "@/shared/design-system";
-import { GaugeCard } from "@/shared/design-system/kit";
+import { EmptyChart, GaugeCard } from "@/shared/design-system/kit";
 import "./funnel-board.css";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { CH_COLOR, isDevicesModel, sourceChannel, type AttributionModel, type DeliveryChartModel, type DevicesModel, type FunnelVisualModel, type PlatformCardModel } from "../tracking-views.model";
@@ -52,8 +52,8 @@ export function PlatformGrid({ cards }: { cards: PlatformCardModel[] }) {
 export function DeliveryChartCard({ chart, timeZone }: { chart: DeliveryChartModel; timeZone: string }) {
   return (
     <Card title="Purchase events sent per day">
-      {chart.metrics.length === 0 ? <p className="mx-note" style={{ margin: 0 }}>Nothing is being sent to an ad platform yet, so there is nothing to chart.</p>
-        : chart.dates.length < 2 ? <p className="mx-note" style={{ margin: 0 }}>Not enough days in this period to draw a chart.</p> : (
+      {chart.metrics.length === 0 ? <EmptyChart from={chart.dates[0]} to={chart.dates[chart.dates.length - 1]} text="Nothing is being sent to an ad platform yet." />
+        : (
           <>
             <PerformanceChart
               title="Daily"

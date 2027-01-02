@@ -46,7 +46,7 @@ export type MoneyResponse = {
   basis?: { orderDate?: string };
   orders: { total: number; cancelled: number; otherCurrency: number; counted: number };
   /** `totalCosts` is null when a cost of the period is Unknown. */
-  buckets: { from: string; to: string; statement: MoneyStatement; totalCosts?: number | null }[];
+  buckets: { from: string; to: string; statement: MoneyStatement; totalCosts?: number | null; /** What is known of it when it is null. */ knownTotalCosts?: number | null }[];
   total: MoneyStatement;
   comparison: { range: { from: string; to: string }; total: MoneyStatement; changes: Record<string, { absolute: number; percent: number | null } | null>; /** What moved net profit, as ready sentences in order. Absent on an older server. */ why?: string[] } | null;
   dataQuality: MoneyDataQualityItem[];

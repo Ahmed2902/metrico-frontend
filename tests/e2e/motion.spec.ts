@@ -13,11 +13,11 @@ test("a drawer slides in and its backdrop fades in", async ({ page }) => {
   expect(await animation(page.locator(".mx-drawer-backdrop"))).toBe("mx-fade-in");
 });
 
-test("tab panels fade up", async ({ page }) => {
+test("tab panels fade in, without moving: a moving panel would carry a drawer opened from it", async ({ page }) => {
   await setupApproved(page, {});
   await page.goto("/app/reports");
   await expect(page.locator(".mx-tabpanel").first()).toBeVisible();
-  expect(await animation(page.locator(".mx-tabpanel").first())).toBe("mx-fade-up");
+  expect(await animation(page.locator(".mx-tabpanel").first())).toBe("mx-fade-in");
 });
 
 test("with reduced motion nothing animates", async ({ page }) => {

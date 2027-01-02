@@ -43,6 +43,7 @@ export function useLiveHome(storeId: string | null, from: string, to: string): L
 /** Money at risk from returns as a hero number: the server's total and its days. It sends no earlier period, so there is no change to show. */
 export function rtoMetric(overview: Overview | null | undefined): Metric {
   const rto = overview?.kpiSeries.rtoExposure;
-  if (!rto || rto.total === null) return unavailableMetric("down");
+  // A total that is not known can still have days that are: they are drawn, and marked as not complete.
+  if (!rto || rto.total === null) return { ...unavailableMetric("down"), series: rto?.daily?.length ? { current: rto.daily.map((d) => ({ ...d, incomplete: true })), previous: [] } : null };
   return { ...unavailableMetric("down"), value: rto.total, knownValue: rto.total, state: "MEASURED", sources: ["BOSTA"], series: rto.daily.length ? { current: rto.daily, previous: rto.daily.map((d) => ({ date: d.date, value: null })) } : null };
 }

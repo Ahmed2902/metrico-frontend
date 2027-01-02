@@ -26,7 +26,7 @@ export function SpendByChannelCard({ rows, format, total, totalLabel }: { rows: 
             centerValue={total} centerLabel={totalLabel} formatValue={format}
             items={known.map((r) => ({ key: r.channel, label: r.label, value: r.spend!, share: null, display: format(r.spend!), color: CHANNEL_COLOR[r.channel] }))}
           />
-        ) : <p className="mx-note" style={{ margin: 0 }} data-testid="spend-by-channel-empty">No known spend in this period yet.</p>}
+        ) : <div data-testid="spend-by-channel-empty"><GaugeCard legend={false} ariaLabel="Ad spend by channel: no known spend" centerValue="—" centerLabel="No known spend yet" formatValue={format} items={[]} /></div>}
         <ul className="mx-chspend-tiles" aria-label="Spend and platform-reported ROAS by channel">
           {rows.map((r) => (
             <li key={r.channel} data-channel={r.channel}>

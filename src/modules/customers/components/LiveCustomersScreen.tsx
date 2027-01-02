@@ -4,7 +4,7 @@ import { SegmentsCards } from "./SegmentsCards";
 import "@/modules/reports/components/report-layout.css";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChannelChip, DataTable, DsPageHeader, EmptyState, KpiTile, PerformanceChart, ProductCell, ScoreRing, StackedBar, type Column, type ValueState, LoadingState, UnknownValue } from "@/shared/design-system";
-import { GaugeCard, LineIcon } from "@/shared/design-system/kit";
+import { EmptyChart, GaugeCard, LineIcon } from "@/shared/design-system/kit";
 import { ScenarioSwitch } from "@/modules/demo-data/ScenarioSwitch";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { CustomersBoardView } from "./CustomersBoard";
@@ -155,7 +155,7 @@ function Body({ d: answer, measure, setMeasure }: { d: CustomersResponse; measur
       {captured ? (
         <>
           <Card title="Average retention by month since first order">
-            {trendMonths.length >= 2 ? (
+            {trendMonths.length >= 1 ? (
               <PerformanceChart
                 title="Cohorts"
                 dates={trendMonths.map((x) => `M${x.k}`)}
@@ -163,7 +163,7 @@ function Body({ d: answer, measure, setMeasure }: { d: CustomersResponse; measur
                 longLabels={trendMonths.map((x) => `Month ${x.k} after the first order`)}
                 metrics={[{ key: "retention", label: "Retention", color: "var(--mx-chart-3)", values: trendMonths.map((x) => x.v), format: percent, axis: (n) => `${Math.round(n * 100)}%`, headline: "Share of customers who come back", note: "Averaged over the cohorts that have reached each month" }]}
               />
-            ) : <p className="mx-note" data-testid="retention-empty">Not enough history yet: a cohort needs at least two months after the first order.</p>}
+            ) : <EmptyChart testId="retention-empty" text="Not enough history yet. The graph starts a month after the first orders." />}
           </Card>
 
           <Card
@@ -228,7 +228,7 @@ function Body({ d: answer, measure, setMeasure }: { d: CustomersResponse; measur
         <>
           {["Average retention by month since first order", "Monthly cohorts", "By first-order channel", "By first product"].map((title) => (
             <Card key={title} title={title}>
-              <p className="mx-note" style={{ margin: 0 }} data-testid="needs-identity">Needs customer identity. Metrico cannot tell which orders came from the same customer yet, so this is not drawn rather than guessed.</p>
+              {title.startsWith("Average") ? <EmptyChart testId="needs-identity" text="This graph needs to know which orders came from the same customer. Metrico cannot tell that yet." /> : <p className="mx-note" style={{ margin: 0 }} data-testid="needs-identity">Needs customer identity. Metrico cannot tell which orders came from the same customer yet.</p>}
             </Card>
           ))}
         </>

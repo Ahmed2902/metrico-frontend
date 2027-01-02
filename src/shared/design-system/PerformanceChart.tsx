@@ -3,13 +3,16 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { moneyAllowed } from "@/shared/lib/money-access";
 import { RestrictedState } from "./Restricted";
+import { EmptyChart } from "./kit/EmptyChart";
 
 export type PerfMetric = {
   key: string;
   label: string;
   color: string;
-  /** One value per date. A day that is not known yet is null: it is a gap in the line, never a 0. */
+  /** One value per date. A day nothing is known of is null: it is a gap in the line, never a 0. */
   values: (number | null)[];
+  /** The days that are drawn with only their known part: they are marked. */
+  partial?: boolean[];
   /** Full value for tooltips and the headline, e.g. "EGP 12,400". */
   format: (value: number) => string;
   /** Short value for the axis, e.g. "12k". */
@@ -31,7 +34,7 @@ const defaultAxis = (n: number) => {
 };
 
 /** One-metric trend chart: headline number with change, metric switch, filled area, hover and keyboard inspection. */
-export function PerformanceChart({ title, dates, labels, longLabels, metrics: allMetrics, initial, height = 280 }: { title: string; dates: string[]; labels: string[]; longLabels: string[]; metrics: PerfMetric[]; initial?: string; height?: number }) {
+export function PerformanceChart({ title, dates, labels, longLabels, metrics: allMetrics, initial, height = 280, emptyText = "No figures for these dates yet." }: { title: string; dates: string[]; labels: string[]; longLabels: string[]; metrics: PerfMetric[]; initial?: string; height?: number; /** Said in the chart when it has no figures. */ emptyText?: string }) {
   const uid = useId().replace(/:/g, "");
   // Money metrics are left out for a role that may not see money; if nothing is left the chart says so.
   const metrics = moneyAllowed() ? allMetrics : allMetrics.filter((m) => !m.money);
@@ -49,7 +52,7 @@ export function PerformanceChart({ title, dates, labels, longLabels, metrics: al
   }, []);
   const metric = metrics.find((m) => m.key === key) ?? metrics[0];
   if (!metric && allMetrics.length > 0) return <RestrictedState title={title} />;
-  if (!metric || dates.length < 2) return <p className="mx-note">No daily trend is available for this period.</p>;
+  if (!metric) return <EmptyChart text={emptyText} height={height} />;
 
   const values = metric.values;
   const width = boxWidth;
@@ -106,9 +109,10 @@ export function PerformanceChart({ title, dates, labels, longLabels, metrics: al
           ))}
         </div>
       </div>
+      {metric.partial?.some((v, i) => v && values[i] !== null) ? <span className="mx-perf-note mx-part-key"><span className="mx-swatch" data-layer="part" aria-hidden="true" /> Some days are not complete</span> : null}
       <div className="mx-perf-plot" ref={plotRef} tabIndex={0} role="group" aria-label={`${metric.label} chart. Use the left and right arrow keys to inspect each day.`} onKeyDown={onKey} onBlur={() => setActive(null)}>
-        <span className="mx-visually-hidden" aria-live="polite">{active === null ? "Chart ready for inspection." : `${longLabels[inspect]}: ${values[inspect] === null ? "not known yet" : metric.format(values[inspect]!)} ${metric.label.toLowerCase()}`}</span>
-        <svg viewBox={`0 0 ${width} ${height}`} width={width} role="img" aria-label={`${metric.label} by day, ${longLabels[0]} to ${longLabels[longLabels.length - 1]}. Total ${total}.`} onPointerMove={onMove} onPointerLeave={() => setActive(null)} className="mx-perf-svg">
+        <span className="mx-visually-hidden" aria-live="polite">{active === null ? "Chart ready for inspection." : `${longLabels[inspect]}: ${values[inspect] == null ? "not known yet" : `${metric.format(values[inspect]!)}${metric.partial?.[inspect] ? ", not complete," : ""}`} ${metric.label.toLowerCase()}`}</span>
+        {known.length === 0 ? <EmptyChart from={dates[0]} to={dates[dates.length - 1]} text={emptyText} height={height} /> : <svg viewBox={`0 0 ${width} ${height}`} width={width} role="img" aria-label={`${metric.label} by day, ${longLabels[0] ?? ""} to ${longLabels[longLabels.length - 1] ?? ""}. Total ${total}.`} onPointerMove={onMove} onPointerLeave={() => setActive(null)} className="mx-perf-svg">
           <defs>
             <linearGradient id={`pf-${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={metric.color} stopOpacity=".22" /><stop offset="1" stopColor={metric.color} stopOpacity="0" /></linearGradient>
           </defs>
@@ -125,16 +129,17 @@ export function PerformanceChart({ title, dates, labels, longLabels, metrics: al
           <g key={metric.key} className="mx-reveal">{solid.map((r, k) => <polygon key={`a${k}`} points={`${x(r[0]!.i)},${base} ${pts(r)} ${x(r[r.length - 1]!.i)},${base}`} fill={`url(#pf-${uid})`} />)}
           {solid.map((r, k) => (r.length > 1 ? <polyline key={`l${k}`} points={pts(r)} fill="none" stroke={metric.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /> : <circle key={`l${k}`} cx={x(r[0]!.i)} cy={y(r[0]!.v)} r="2.5" fill={metric.color} />))}</g>
           {active !== null ? <line x1={x(inspect)} x2={x(inspect)} y1={top} y2={top + ph} stroke="var(--mx-border-strong)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" /> : null}
-          {values[inspect] !== null ? <circle cx={x(inspect)} cy={y(values[inspect]!)} r="5" fill="var(--mx-surface)" stroke={metric.color} strokeWidth="2.5" vectorEffect="non-scaling-stroke" /> : null}
+          {values.map((v, i) => (metric.partial?.[i] && v !== null ? <circle key={`p${i}`} data-part="true" cx={x(i)} cy={y(v)} r="3.4" fill="var(--mx-card)" stroke={metric.color} strokeWidth="1.8" strokeDasharray="2 1.6" /> : null))}
+          {values[inspect] != null ? <circle cx={x(inspect)} cy={y(values[inspect]!)} r="5" fill="var(--mx-surface)" stroke={metric.color} strokeWidth="2.5" vectorEffect="non-scaling-stroke" /> : null}
           {dates.map((d, i) => ((i % stride === 0 && dates.length - 1 - i >= Math.ceil(stride * 0.75)) || i === dates.length - 1 ? (
             <text key={d} x={x(i)} y={height - 10} textAnchor={i === 0 ? "start" : i === dates.length - 1 ? "end" : "middle"} fill="var(--mx-text-muted)" fontSize="11">{labels[i]}</text>
           ) : null))}
-        </svg>
-        {active !== null ? (
+        </svg>}
+        {active !== null && known.length > 0 ? (
           <div className="mx-perf-tip" style={{ insetInlineStart: `calc(${tipPct}% + 10px)`, transform: tipPct > 68 ? "translateX(-108%)" : undefined }}>
             <span>{longLabels[inspect]}</span>
             <strong>{values[inspect] === null ? "Not known yet" : metric.format(values[inspect]!)}</strong>
-            <span>{metric.label}</span>
+            <span>{metric.label}{metric.partial?.[inspect] ? " · not complete" : ""}</span>
           </div>
         ) : null}
       </div>

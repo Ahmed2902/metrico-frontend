@@ -106,7 +106,7 @@ export function LiveOverviewCards({ storeId, currency, ranked = true }: { storeI
         </Card>
       </div> : null}
 
-      {data.monthSoFar?.cumulative && data.monthSoFar.cumulative.length > 1 ? (
+      {data.monthSoFar?.cumulative && data.monthSoFar.cumulative.length > 0 ? (
         <Card title="Month so far" money>
           <div data-testid="month-so-far">
             <PerformanceChart
