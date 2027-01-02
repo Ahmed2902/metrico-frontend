@@ -8,7 +8,7 @@ new Function('require', 'module', 'exports', ts.transpileModule(readFileSync('sr
 const { waitingText, reasonErrors, linkFailureText, shipmentName } = m.exports;
 
 test('every reason a shipment waits has its own words, and an unknown one still says something', () => {
-  const codes = ['LINK', 'NO_REFERENCE', 'NO_ORDER', 'AMBIGUOUS_ORDER', 'AMBIGUOUS_SHIPMENT', 'MANUAL_HISTORY', 'ALREADY_LINKED', 'RACE', 'NOT_FOUND'];
+  const codes = ['LINK', 'NO_REFERENCE', 'NO_ORDER', 'AMBIGUOUS_ORDER', 'AMBIGUOUS_SHIPMENT', 'MANUAL_HISTORY', 'CONFLICT', 'PARCEL_OLDER_THAN_ORDER', 'REJECTED', 'ALREADY_LINKED', 'RACE', 'NOT_FOUND'];
   assert.equal(new Set(codes.map(waitingText)).size, codes.length);
   assert.equal(waitingText('SOMETHING_NEW'), 'It is waiting to be matched.');
   assert.match(waitingText('AMBIGUOUS_ORDER'), /will not guess/);
@@ -56,4 +56,17 @@ test('the waiting count is said only when the server sends it', () => {
   assert.equal(waitingCount(1, 1), '1 shipment is waiting.');
   assert.equal(waitingCount(120, 25), '120 shipments are waiting. Showing 25.');
   assert.equal(waitingCount(25, 25), '25 shipments are waiting.');
+});
+
+test('a suggestion says why in one sentence, and leaves out a reason it does not know', () => {
+  const { suggestionReasons } = m.exports;
+  assert.equal(suggestionReasons(['SAME_CASH', 'SAME_REGION', 'CLOSE_DATE']), 'Same cash amount, same governorate and sent soon after the order.');
+  assert.equal(suggestionReasons(['SAME_CASH', 'NEW_ONE']), 'Same cash amount.');
+  assert.equal(suggestionReasons([]), '');
+});
+
+test('likely matches are confirmed together only when no two shipments share the order', () => {
+  const { likelyMatches } = m.exports;
+  const s = (orderId, strength = 'LIKELY') => ({ orderId, orderName: orderId, strength });
+  assert.deepEqual(likelyMatches([{ id: 'a', suggestions: [s('1')] }, { id: 'b', suggestions: [s('2', 'POSSIBLE')] }, { id: 'c' }, { id: 'd', suggestions: [s('3')] }, { id: 'e', suggestions: [s('3')] }]), [{ shipmentId: 'a', orderId: '1' }]);
 });

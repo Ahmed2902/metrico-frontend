@@ -49,7 +49,7 @@ export type OrderProfit = { currency: string; /** What the return cost: goods th
 export type OrderDetail = { order: ShopifyOrder; costs: Section<OrderCosts>; shipping: Section<OrderShipping>; paymentFees: Section<OrderPaymentFees>; profit: Section<OrderProfit>; courier: Section<OrderCourier>; customer: OrderCustomer; region: Section<OrderRegion>; flags: OrderFlag[] };
 
 export type ShipmentEvent = { id: string; occurredAt: string; status: string; rawType: string | null; rawState: number | string | null; source: string | null; evidence: unknown; recordedAt?: string };
-export type ShipmentLinkEvent = { id: string; orderId: string | null; action: "LINKED" | "UNLINKED"; method: "AUTO_EXACT" | "MANUAL"; actorUserId: string | null; reason: string | null; createdAt: string };
+export type ShipmentLinkEvent = { id: string; orderId: string | null; action: "LINKED" | "UNLINKED" | "REJECTED"; method: "AUTO_EXACT" | "MANUAL"; actorUserId: string | null; reason: string | null; createdAt: string };
 export type ShipmentDetail = {
   id: string; provider: string; providerShipmentId: string; trackingNumber: string | null; merchantReference: string | null; kind: string; rawType: string | null; status: string;
   rawState: number | string | null; rawStatusLabel: string | null; statusOccurredAt: string | null; codAmount: number | null; currencyCode: string | null; shippingFeeAmount: number | null; codFeeAmount: number | null;
