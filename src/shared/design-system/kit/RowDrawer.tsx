@@ -16,7 +16,7 @@ export function RowDrawer({ open, onClose, title, metric, format, chartLabel, br
           <strong className="mx-rowdrawer-value">{isUnknown(metric) ? <UnknownValue /> : format(metric.value as number)}</strong>
           {isUnknown(metric) ? null : <ChangeChip metric={metric} format={format} showEmpty />}
         </div>
-        {metric.series ? <CompareChart series={metric.series} format={format} ariaLabel={chartLabel} /> : <p className="mx-note" style={{ margin: 0 }}>No daily figures for this row.</p>}
+        <CompareChart series={metric.series ?? { current: [], previous: [] }} format={format} ariaLabel={chartLabel} emptyText="No daily figures for this row." />
         {breakdown?.length ? (
           <dl className="mx-rowdrawer-breakdown">
             {breakdown.map((line) => {

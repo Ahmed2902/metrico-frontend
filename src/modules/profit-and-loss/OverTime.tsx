@@ -16,7 +16,9 @@ const fromOf = (period: Period, current: string) => (period === "year" ? `${curr
 
 function Picture({ d }: { d: PnlMonths }) {
   const cells = (key: string) => d.lines.find((l) => l.key === key)?.cells ?? [], sales = cells("netSales"), profit = cells("netProfit");
-  return <MonthPairCard title="Net sales and net profit, by month" testId="pnl-chart" labelA="Net sales" labelB="Net profit" colorB="var(--mx-chart-3)" format={(n) => exactAmount(n, d.currency)} points={d.months.map((m, i) => ({ key: m.month, label: shortMonth(m.month), a: sales[i]?.amount ?? null, b: profit[i]?.amount ?? null }))} />;
+  // A month that is not fully known is drawn with its known part when the server sends it.
+  const drawn = (c?: MonthCell) => c?.amount ?? c?.knownAmount ?? null, part = (c?: MonthCell) => !!c && c.amount === null && c.knownAmount != null;
+  return <MonthPairCard title="Net sales and net profit, by month" testId="pnl-chart" labelA="Net sales" labelB="Net profit" colorB="var(--mx-chart-3)" format={(n) => exactAmount(n, d.currency)} points={d.months.map((m, i) => ({ key: m.month, label: shortMonth(m.month), a: drawn(sales[i]), b: drawn(profit[i]), atLeast: { a: part(sales[i]), b: part(profit[i]) } }))} />;
 }
 
 /* Months side by side: the statement's own lines, one column per month and the total. Every figure is the server's. */

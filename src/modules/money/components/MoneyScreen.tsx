@@ -11,7 +11,7 @@ import { MoneyScreenGate } from "@/shared/components/MoneyGate";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Fragment, useState, type ReactNode } from "react";
 import { HideInEmbed, Badge, Card, DsPageHeader, EmptyState, KpiTile, SourceLabel, Tabs, Value, LoadingState, UnknownValue } from "@/shared/design-system";
-import { AreaPairChart, FlowChart, MetricCard, isUnknown } from "@/shared/design-system/kit";
+import { EmptyChart, IncompleteNote, AreaPairChart, FlowChart, MetricCard, isUnknown } from "@/shared/design-system/kit";
 import { plainMetric } from "@/modules/home/home-metrics";
 import { carryFilters } from "@/shared/filters/shared-filters";
 import Link from "next/link";
@@ -110,7 +110,7 @@ function PeriodTable({ rows, knownThrough }: { rows: MoneyRow[]; /** Ad spend is
 /** Where every pound of gross sales goes, line by line, with what is left. */
 function GrossFlow({ steps }: { steps: WaterfallStep[] }) {
   const flow = statementFlow(steps, egp);
-  if (!flow || flow.outflows.every((p) => p.value <= 0)) return <p className="mx-note" style={{ margin: 0 }}>Not enough data to split gross sales.</p>;
+  if (!flow || flow.outflows.every((p) => p.value <= 0)) return <EmptyChart text="There are no sales or costs to draw for these dates." />;
   return (
     <div data-testid="gross-flow">
       <FlowChart inflows={flow.inflows} outflows={flow.outflows} ariaLabel={`Where gross sales go: ${flow.outflows.filter((p) => p.value > 0).map((p) => `${p.label} ${p.display}`).join(", ")}`} />
@@ -205,9 +205,10 @@ function MoneyScreenBody({ ahead }: { ahead?: ReactNode }) {
                   <div className="mx-split">
                     <Card title="Money in and out" money>
                       <div data-testid="money-in-out" className="mx-money-inout">
-                        {!table.data ? <LoadingState /> : table.data.length === 0 ? <EmptyState title="No periods to draw" description="Nothing was recorded on these dates." /> : (
+                        {!table.data ? <LoadingState /> : (
                           <AreaPairChart points={inOutPoints(table.data, (r) => bucketLabel(r, effective))} labelA="Money in" labelB="Money out" format={egp} ariaLabel={`Net revenue against every cost, by ${effective}`} waiting={waiting} />
                         )}
+                        {data.gaps ? <IncompleteNote items={data.gaps.items} effect={data.gaps.onlyCosts ? "Some costs are not in it, so the real money out is higher." : null} /> : null}
                         <dl className="mx-tiles">
                           <div><dt><span className="mx-swatch" style={{ background: "var(--mx-chart-1)" }} aria-hidden="true" /> Money in (net revenue)</dt><dd><Value state={data.revenue} format={egp} /></dd></div>
                           <div><dt><span className="mx-swatch" style={{ background: "var(--mx-chart-2)" }} aria-hidden="true" /> Money out (total costs)</dt><dd>{costBoard ? (isUnknown(costBoard.total) ? <UnknownValue /> : egp(costBoard.total.value as number)) : <UnknownValue />}</dd></div>

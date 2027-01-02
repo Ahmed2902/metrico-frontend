@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Card, DataTable, DsPageHeader, EmptyState } from "@/shared/design-system";
 import {
-  CollapsibleSection, CompareChart, CoverageBar, DonutCard, FilterChips, HeroTabStrip, MetricCard, MetricGrid, RankedList, RowDrawer, TabbedCard, useUrlChoice, type HeroItem,
+  CollapsibleSection, CompareChart, CoverageBar, EmptyChart, IncompleteNote, DonutCard, FilterChips, HeroTabStrip, MetricCard, MetricGrid, RankedList, RowDrawer, TabbedCard, useUrlChoice, type HeroItem,
 } from "@/shared/design-system/kit";
 import { useWorkspaceTheme } from "@/modules/shell/workspace-theme";
 import { count, FIXTURE, money, OUTCOMES, percent, PRODUCTS, SHIPMENTS, SHIPMENT_CHIPS } from "./fixtures";
@@ -87,6 +87,11 @@ export function KitStory() {
         <CollapsibleSection id="kit-charts" index={3} title="This period against the previous period">
           <div className="mx-kit-two">
             <Card title="Net revenue, bars" money><CompareChart series={FIXTURE.netRevenue.series!} format={money} ariaLabel="Net revenue by day, bars" /></Card>
+            <Card title="Net revenue, some days not complete" money>
+              <CompareChart series={{ ...FIXTURE.netRevenue.series!, current: FIXTURE.netRevenue.series!.current.map((p, i) => (i % 5 === 3 ? { ...p, value: null, knownValue: p.value === null ? null : p.value * 0.6 } : p)) }} format={money} ariaLabel="Net revenue by day, some days not complete" />
+              <IncompleteNote links={false} items={[{ id: "cogs", text: "Product costs: missing on 12 of 40 products in your orders.", fix: null }]} />
+            </Card>
+            <Card title="A graph with no figures" money><EmptyChart from="2026-12-01" to="2026-12-14" text="No figures for these dates yet." /></Card>
             <Card title="Ad spend, line" money><CompareChart mode="line" series={FIXTURE.adSpend.series!} format={money} ariaLabel="Ad spend by day, line" /></Card>
           </div>
         </CollapsibleSection>

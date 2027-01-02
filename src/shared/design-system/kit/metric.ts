@@ -4,7 +4,18 @@
 export type MetricState = "MEASURED" | "ESTIMATED" | "ASSUMED" | "COURIER_CONFIRMED" | "UNKNOWN";
 export type MetricGoodWhen = "up" | "down";
 export type MetricChange = { absolute: number; /** Null when the previous value is 0, so there is nothing to divide by. */ percent: number | null };
-export type MetricSeriesPoint = { /** YYYY-MM-DD, store-local. */ date: string; value: number | null };
+export type MetricSeriesPoint = {
+  /** YYYY-MM-DD, store-local. */ date: string; value: number | null;
+  /** When `value` is null because only part of the day is known: the part that is. */ knownValue?: number | null;
+  /** The day has a value, and something that belongs to it is still to come in. */ incomplete?: boolean;
+};
+/** What a graph draws for a day: its value, or the part of it that is known. Null when nothing is. */
+export const drawnValue = (p: MetricSeriesPoint | undefined) => p?.value ?? p?.knownValue ?? null;
+/** The part of a figure that is known when the whole is not, or null. The server sends 0 when nothing is known: with no day to show for it, that is not a figure. */
+export const knownPart = (m: Pick<Metric, "value" | "knownValue" | "series">) =>
+  m.value !== null || m.knownValue === null || (m.knownValue === 0 && !(m.series?.current ?? []).some((p) => drawnValue(p) !== null)) ? null : m.knownValue;
+/** The day is drawn, and is not complete: the graph marks it. */
+export const isPartDay = (p: MetricSeriesPoint | undefined) => !!p && drawnValue(p) !== null && (p.value === null || !!p.incomplete);
 export type MetricSeries = { current: MetricSeriesPoint[]; /** Same length as `current`; point i is the same offset into the previous period. */ previous: MetricSeriesPoint[] };
 
 export type Metric = {
@@ -23,6 +34,8 @@ export type Metric = {
   /** Connections that fed it, for example SHOPIFY, META, BOSTA, MANUAL. */
   sources: string[];
   coverage: { known: number; total: number } | null;
+  /** What the metric lacks, in the codes of Profit and loss. Absent on an older server. */
+  missing?: { code: string; count: number | null; fixPath: string | null }[];
 };
 
 export type ChangeTone = "good" | "bad" | "flat";

@@ -221,7 +221,7 @@ test("fixed costs: add, change from a month, end; one-off expenses: add and remo
   await page.getByRole("button", { name: "Save change to Rent" }).click();
   expect(api.puts("PUT", `/costs/fixed/${FK1}`)[0]!.body).toEqual({ fromMonth: "2027-02", amount: 9500 });
   await page.getByRole("button", { name: "End Rent" }).click();
-  expect(api.puts("POST", `/costs/fixed/${FK1}/end`)[0]!.body).toEqual({ lastMonth: "2026-12" });
+  expect(api.puts("POST", `/costs/fixed/${FK1}/end`)[0]!.body).toEqual({ lastMonth: new Date().toISOString().slice(0, 7) });
 
   const oneOff = page.getByRole("form", { name: "Add a one-off expense" });
   await page.getByRole("button", { name: "New expense", exact: true }).click();

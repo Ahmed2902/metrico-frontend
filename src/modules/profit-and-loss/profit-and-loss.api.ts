@@ -42,7 +42,7 @@ export const getLineDetail = (storeId: string, key: string, month: string, demo 
 export const exportProfitAndLoss = (storeId: string, month: string): Promise<ApiFile> => apiFile(`/v1/stores/${storeId}/exports/profit-and-loss?month=${month}&format=csv`);
 
 /* The two views behind the statement: months side by side, and every order of a month. A server without them answers 404. */
-export type MonthCell = { amount: number | null; state: LineState; /** Percent of the net sales of that month. Null when those are not known, 0 or below. */ shareOfNetSales: number | null };
+export type MonthCell = { amount: number | null; /** The known part when it is not fully known. Absent on an older server. */ knownAmount?: number | null; state: LineState; /** Percent of the net sales of that month. Null when those are not known, 0 or below. */ shareOfNetSales: number | null };
 export type MonthsLine = Pick<PnlLine, "key" | "label" | "section" | "kind" | "sign" | "id" | "category"> & { /** One per month, in the order of `months`. */ cells: MonthCell[]; total: MonthCell };
 export type PnlMonths = { currency: string; firstMonth: string | null; currentMonth: string; months: { month: string; complete: boolean; closed?: boolean; orders: ProfitAndLoss["orders"]; pending?: Pending | null }[]; /** Months worked out with different rules. */ rulesDiffer?: boolean; revenue: { basis?: string; assumed: boolean }; lines: MonthsLine[] };
 export const ORDER_AMOUNTS = ["grossSales", "discounts", "refunds", "taxInPrices", "netSales", "productCosts", "shippingCharged", "shippingCost", "paymentFees", "otherOrderCosts", "profit"] as const;

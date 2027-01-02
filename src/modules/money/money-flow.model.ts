@@ -14,7 +14,7 @@ export type StatementFlow = { inflows: FlowPart[]; outflows: FlowPart[]; /** Nam
 
 export function statementFlow(steps: WaterfallStep[], format: (n: number) => string): StatementFlow | null {
   const gross = steps.find((s) => s.id === "gross");
-  const grossValue = gross ? amountOf(gross) : null;
+  const grossValue = gross ? amountOf(gross) ?? gross.atLeast ?? null : null;
   // Without gross sales there is nothing for the bands to be a share of.
   if (grossValue === null || grossValue <= 0) return null;
   const share = (n: number) => `${Number(((n / grossValue) * 100).toFixed(1))}%`;
@@ -39,7 +39,11 @@ export function statementFlow(steps: WaterfallStep[], format: (n: number) => str
   return { inflows, outflows, unknown, loss: profit !== null && profit < 0 ? -profit : null };
 }
 
-/** Money in is net revenue and money out is every cost of the period. A period where one of them is not fully known has no point for it. */
+/** Money in is net revenue and money out is every cost of the period. A period that is not fully known is drawn with its known part and says "at least". */
 export function inOutPoints(rows: MoneyRow[], label: (row: MoneyRow) => string) {
-  return rows.map((r) => ({ key: `${r.from}-${r.to}`, label: label(r), a: r.partial?.includes("net") ? null : r.net, b: r.costs ?? (r.costs === undefined && !r.partial?.length ? r.net - r.profit : null) }));
+  return rows.map((r) => {
+    const out = r.costs ?? (r.costs === undefined && !r.partial?.length ? r.net - r.profit : null), part = out === null ? r.knownCosts ?? null : null;
+    const a = !!r.partial?.includes("net"), b = part !== null;
+    return { key: `${r.from}-${r.to}`, label: label(r), a: r.net, b: out ?? part, ...(a || b ? { atLeast: { a, b } } : {}) };
+  });
 }

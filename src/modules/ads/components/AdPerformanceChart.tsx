@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, EmptyState, PerformanceChart } from "@/shared/design-system";
+import { EmptyChart } from "@/shared/design-system/kit";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
 import { activeAdChannels as launchFeatures } from "@/shared/config/ad-channels";
@@ -30,12 +31,12 @@ export function AdPerformanceChart({ storeId, scope, title, testid }: { storeId:
   }, [storeId, filters.from, filters.to, scope.provider, scope.campaignId, scope.groupId, scope.adId, attempt]);
 
   // A channel the store has not connected (any more) has no chart by day: the reporting layer refuses it, alone or in a total. That is said in words, not as a failure.
-  if (scope.provider && scope.provider !== "ALL" && !isLaunchProviderVisible(scope.provider, launchFeatures)) return <p className="mx-note" style={{ margin: 0 }} data-testid={testid ? `${testid}-not-ready` : undefined}>This ad channel is not connected, so its chart by day is not shown.</p>;
-  if (refused) return <p className="mx-note" style={{ margin: 0 }} data-testid={testid ? `${testid}-not-ready` : undefined}>These figures include an ad channel that is not connected now, so the chart by day is not shown.</p>;
+  if (scope.provider && scope.provider !== "ALL" && !isLaunchProviderVisible(scope.provider, launchFeatures)) return <EmptyChart testId={testid ? `${testid}-not-ready` : undefined} from={filters.from} to={filters.to} text="This ad channel is not connected. Connect it to fill this graph." />;
+  if (refused) return <EmptyChart testId={testid ? `${testid}-not-ready` : undefined} from={filters.from} to={filters.to} text="These figures include an ad channel that is not connected now. Connect it again to fill this graph." />;
   if (error) return <EmptyState title={`Could not load ${title.toLowerCase()}`} description={error} action={<Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>} />;
   if (!days) return <p className="mx-note" style={{ margin: 0 }}>Loading the chart…</p>;
   const { series: s, note } = chartDays(days, Boolean(scope.campaignId || scope.groupId || scope.adId));
-  if (!s || s.dates.length < 2) return <p className="mx-note" style={{ margin: 0 }} data-testid={testid ? `${testid}-empty` : undefined}>{s ? "Not enough days with data to draw a chart for this period." : "No ad figures in these dates."}</p>;
+  if (!s || s.dates.length === 0) return <EmptyChart testId={testid ? `${testid}-empty` : undefined} from={filters.from} to={filters.to} text="No ad figures in these dates." />;
   const cur = s.currency;
   const total = (v: number[]) => v.reduce((a, b) => a + b, 0);
   const metrics = [

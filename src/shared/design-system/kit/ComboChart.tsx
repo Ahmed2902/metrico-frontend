@@ -1,14 +1,16 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { Formatter, MetricSeriesPoint } from "./metric";
+import { EmptyChart } from "./EmptyChart";
+import { PartHatch } from "./PartHatch";
+import { drawnValue, isPartDay, type Formatter, type MetricSeriesPoint } from "./metric";
 
 const short = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const compact = (n: number) => (Math.abs(n) >= 1_000_000 ? `${Number((n / 1_000_000).toFixed(1))}M` : Math.abs(n) >= 1000 ? `${Number((n / 1000).toFixed(1))}K` : String(Number(n.toFixed(2))));
 const niceMax = (v: number) => { const p = 10 ** Math.floor(Math.log10(v || 1)); const f = v / p; return ([1, 1.2, 1.6, 2, 2.4, 3.2, 4, 6, 8].find((s) => f <= s) ?? 10) * p; };
 
 /* Two measures by day that belong together but not on one scale: bars read on the left axis, a line on the right one. The previous period of the line is a dashed line behind it.
-   A day with no value has no bar and a gap in the line, never a zero. A table with the same points is there for assistive technology. */
-export function ComboChart({ bars, line, linePrevious = [], barLabel, lineLabel, formatBar, formatLine, ariaLabel, height = 270 }: {
-  bars: MetricSeriesPoint[]; line: MetricSeriesPoint[]; linePrevious?: MetricSeriesPoint[]; barLabel: string; lineLabel: string; formatBar: Formatter; formatLine: Formatter; ariaLabel: string; height?: number;
+   A day that is only partly known is drawn with its known part and marked; a day with nothing known has no bar and a gap in the line, never a zero. A table with the same points is there for assistive technology. */
+export function ComboChart({ bars, line, linePrevious = [], barLabel, lineLabel, formatBar, formatLine, ariaLabel, height = 270, emptyText = "No figures for these dates yet." }: {
+  bars: MetricSeriesPoint[]; line: MetricSeriesPoint[]; linePrevious?: MetricSeriesPoint[]; barLabel: string; lineLabel: string; formatBar: Formatter; formatLine: Formatter; ariaLabel: string; height?: number; /** Said in the graph when it has no figures. */ emptyText?: string;
 }) {
   const id = useId().replace(/:/g, "");
   const wrap = useRef<HTMLDivElement>(null);
@@ -24,10 +26,11 @@ export function ComboChart({ bars, line, linePrevious = [], barLabel, lineLabel,
   // The two series are matched by date: one of them may miss a day.
   const dates = [...new Set([...bars, ...line].map((p) => p.date))].sort();
   const n = dates.length;
-  if (n === 0) return <p className="mx-note" style={{ margin: 0 }}>No days in this period.</p>;
-  const barOf = new Map(bars.map((p) => [p.date, p.value])), lineOf = new Map(line.map((p) => [p.date, p.value]));
+  if (![...bars, ...line].some((p) => drawnValue(p) !== null)) return <div className="mx-compare" ref={wrap}><EmptyChart from={dates[0]} to={dates[n - 1]} text={emptyText} height={height} /></div>;
+  const partBar = new Set(bars.filter(isPartDay).map((p) => p.date)), partLine = new Set(line.filter(isPartDay).map((p) => p.date));
+  const barOf = new Map(bars.map((p) => [p.date, drawnValue(p)])), lineOf = new Map(line.map((p) => [p.date, drawnValue(p)]));
   const known = (v: number | null | undefined): v is number => typeof v === "number";
-  const before = line.length === linePrevious.length ? new Map(line.map((p, i) => [p.date, linePrevious[i]!.value])) : new Map<string, number | null>();
+  const before = line.length === linePrevious.length ? new Map(line.map((p, i) => [p.date, drawnValue(linePrevious[i])])) : new Map<string, number | null>();
   const hasPrevious = [...before.values()].some(known);
   const padL = 44, padR = 40, padT = 10, padB = 26;
   const topBar = niceMax(Math.max(1, ...[...barOf.values()].filter(known)));
@@ -51,9 +54,11 @@ export function ComboChart({ bars, line, linePrevious = [], barLabel, lineLabel,
         <li><span className="mx-swatch" />{barLabel}</li>
         <li><span className="mx-swatch" data-layer="line" />{lineLabel}</li>
         {hasPrevious ? <li><span className="mx-swatch" data-layer="line-previous" />{lineLabel}, previous period</li> : null}
+        {partBar.size + partLine.size > 0 ? <li><span className="mx-swatch" data-layer="part" />Not complete</li> : null}
       </ul>
       <div style={{ position: "relative" }} onMouseLeave={() => setHover(null)}>
         <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} role="img" aria-label={ariaLabel} className="mx-compare-svg" data-mode="combo" onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const i = Math.floor((e.clientX - r.left - padL) / slot); setHover(i >= 0 && i < n ? i : null); }}>
+          {partBar.size ? <defs><PartHatch id={`${id}-part`} color="var(--mx-chart-1)" /></defs> : null}
           {[0, 0.25, 0.5, 0.75, 1].map((f) => (
             <g key={f}>
               <line x1={padL} x2={W - padR} y1={padT + (1 - f) * plotH} y2={padT + (1 - f) * plotH} stroke="var(--mx-chart-grid)" strokeDasharray={f === 0 ? undefined : "3 4"} />
@@ -64,14 +69,14 @@ export function ComboChart({ bars, line, linePrevious = [], barLabel, lineLabel,
           {dates.map((d, i) => { const v = barOf.get(d); return (
             <g key={`${id}-${d}`}>
               <rect data-layer="track" x={x(i) - barW / 2} y={padT} width={barW} height={plotH} rx={radius} fill="var(--mx-surface-muted)" />
-              {known(v) && v > 0 ? <rect data-layer="bar" className="mx-bar" data-dim={hover !== null && hover !== i ? "true" : undefined} style={{ "--i": i } as React.CSSProperties} x={x(i) - barW / 2} y={yBar(v)} width={barW} height={Math.max(2, yBar(0) - yBar(v))} rx={radius} fill="var(--mx-chart-1)"><title>{`${d}: ${formatBar(v)}`}</title></rect> : null}
+              {known(v) && v > 0 ? <rect data-layer="bar" data-part={partBar.has(d) ? "true" : undefined} className="mx-bar" data-dim={hover !== null && hover !== i ? "true" : undefined} style={{ "--i": i } as React.CSSProperties} x={x(i) - barW / 2} y={yBar(v)} width={barW} height={Math.max(2, yBar(0) - yBar(v))} rx={radius} fill={partBar.has(d) ? `url(#${id}-part)` : "var(--mx-chart-1)"}><title>{`${d}: ${formatBar(v)}`}</title></rect> : null}
             </g>
           ); })}
           <g key={`${dates[0]}-${n}`} className="mx-reveal">
             {hasPrevious ? <path data-layer="line-previous" d={path((d) => before.get(d))} fill="none" stroke="var(--mx-text-muted)" strokeWidth="1.6" strokeDasharray="4 4" strokeOpacity="0.75" /> : null}
             <path d={path((d) => lineOf.get(d))} fill="none" stroke="var(--mx-card)" strokeWidth="6" strokeLinejoin="round" />
             <path data-layer="line" d={path((d) => lineOf.get(d))} fill="none" stroke="var(--mx-chart-3)" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />
-            {dates.map((d, i) => { const v = lineOf.get(d); return known(v) && (i % labelEvery === 0 || hover === i || n <= 7) ? <circle key={d} cx={x(i)} cy={yLine(v)} r={hover === i ? 5 : 3.6} fill="var(--mx-card)" stroke="var(--mx-chart-3)" strokeWidth="2.4" /> : null; })}
+            {dates.map((d, i) => { const v = lineOf.get(d); return known(v) && (i % labelEvery === 0 || hover === i || n <= 7 || partLine.has(d)) ? <circle key={d} cx={x(i)} cy={yLine(v)} r={hover === i ? 5 : 3.6} fill="var(--mx-card)" stroke="var(--mx-chart-3)" strokeWidth="2.4" strokeDasharray={partLine.has(d) ? "2 1.6" : undefined} /> : null; })}
           </g>
           {dates.map((d, i) => (showLabel(i) ? <text key={d} x={x(i)} y={height - 8} fontSize="11" textAnchor="middle" fill="var(--mx-text-muted)">{short(d)}</text> : null))}
         </svg>
@@ -80,6 +85,7 @@ export function ComboChart({ bars, line, linePrevious = [], barLabel, lineLabel,
             <strong>{short(day)}</strong>
             <span>{barLabel}: {said(barOf.get(day), formatBar)}</span>
             <span>{lineLabel}: {said(lineOf.get(day), formatLine)}</span>
+            {partBar.has(day) || partLine.has(day) ? <span className="mx-note">Not complete</span> : null}
           </div>
         ) : null}
       </div>

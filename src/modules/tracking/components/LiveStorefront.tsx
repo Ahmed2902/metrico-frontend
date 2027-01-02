@@ -113,7 +113,7 @@ function FunnelView({ f, devices, timeZone }: { f: Funnel; devices: DeviceBreakd
         <p className="mx-note" style={{ margin: 0 }} data-testid="funnel-explanation">{p.explanation}</p>
       </Card>
 
-      {t.sessions > 0 && f.byDay.length >= 2 ? (
+      {f.byDay.length > 0 ? (
         <Card title="Sessions and orders per day">
           <PerformanceChart
             title="Daily"

@@ -2,8 +2,9 @@
 
 import type { ReactNode } from "react";
 import { BarList, Card, ChannelChip, DataTable, EmptyState, UnknownValue } from "@/shared/design-system";
-import { ChangeChip, ComboChart, FilterChips, MetricCard, MetricGrid, TabbedCard, isUnknown, useUrlChoice, type Metric } from "@/shared/design-system/kit";
+import { daysBetween, ChangeChip, ComboChart, FilterChips, MetricCard, MetricGrid, TabbedCard, isUnknown, useUrlChoice, type Metric } from "@/shared/design-system/kit";
 import type { AdsBoard, AdsBoardView, AdsPlatformKey, Channel } from "@/modules/demo-data/types";
+import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { egp, egp2 } from "@/shared/lib/display-currency";
 
 const x2 = (n: number) => `${n.toFixed(2)}×`;
@@ -29,6 +30,7 @@ export function AdsPerformance({ board, channels, manager, quiet = false, fatigu
   const platforms = PLATFORMS.filter((p) => board[p.id]);
   const [platform, setPlatform] = useUrlChoice("platform", platforms.map((p) => p.id), "all");
   const v = board[platform as AdsPlatformKey] ?? board.all;
+  const { filters } = useSharedFilters(), blank = daysBetween(filters.from, filters.to).map((date) => ({ date, value: null }));
   const why = quiet ? undefined : NOT_REPORTED, show: typeof cell = (m, f) => (quiet && isUnknown(m) ? <UnknownValue /> : cell(m, f));
   const roasNow = isUnknown(v.roas) ? <UnknownValue /> : x2(v.roas.value as number);
   return (
@@ -44,12 +46,11 @@ export function AdsPerformance({ board, channels, manager, quiet = false, fatigu
               </div>
               <FilterChips ariaLabel="Platform" value={platform} onChange={setPlatform} chips={platforms.map((p) => ({ id: p.id, label: p.label, count: null }))} />
             </div>
-            {quiet ? <EmptyState title="No ad spend yet" description="The chart fills in once a campaign spends." /> : v.spend?.series || v.roas.series ? (
-              <ComboChart
-                bars={v.spend?.series?.current ?? []} line={v.roas.series?.current ?? []} linePrevious={v.roas.series?.previous ?? []}
-                barLabel="Ad spend" lineLabel="ROAS" formatBar={egp} formatLine={x2} ariaLabel="Ad spend and platform-reported ROAS by day" height={320}
-              />
-            ) : <EmptyState title="No daily figures" description="There are no daily figures to draw for these dates." />}
+            <ComboChart
+              bars={quiet ? blank : v.spend?.series?.current ?? blank} line={quiet ? [] : v.roas.series?.current ?? []} linePrevious={quiet ? [] : v.roas.series?.previous ?? []}
+              barLabel="Ad spend" lineLabel="ROAS" formatBar={egp} formatLine={x2} ariaLabel="Ad spend and platform-reported ROAS by day" height={320}
+              emptyText={quiet ? "No ad spend yet. The graph fills in once a campaign spends." : "There are no daily ad figures for these dates."}
+            />
             <dl className="mx-tiles">
               <div data-testid="ads-roas"><dt>ROAS reported by the platform</dt><dd><span className="mx-metric-line"><span>{roasNow}</span><ChangeChip metric={v.roas} format={x2} showEmpty />{!isUnknown(v.roas) && v.roas.previous !== null ? <span className="mx-note">was {x2(v.roas.previous)}</span> : null}</span></dd></div>
               {v.roasDelivered ? <div data-testid="ads-roas-delivered"><dt>ROAS on delivered orders (Shopify, apart from the platform number)</dt><dd><span className="mx-metric-line"><span>{isUnknown(v.roasDelivered) ? <UnknownValue /> : x2(v.roasDelivered.value as number)}</span><ChangeChip metric={v.roasDelivered} format={x2} /></span></dd></div>
