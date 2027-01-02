@@ -90,5 +90,5 @@ test("Ads keeps a removed channel that spent in the period, with its note, so th
   const table = page.getByRole("table", { name: "Data quality by platform" });
   await expect(table.locator("tbody tr")).toHaveCount(2);
   await expect(table.getByTestId("freshness-TIKTOK")).toContainText("no longer connected");
-  await expect(page.getByRole("table", { name: "What each platform cannot report" })).toContainText("up to Nov 20. Spend after that is not counted.");
+  await expect(page.getByRole("table", { name: "What each platform cannot report" })).toContainText(/up to Nov 20(, 2026)?\. Spend after that is not counted\./); // the year shows once it is not this year
 });
