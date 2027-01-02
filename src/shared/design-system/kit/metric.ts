@@ -11,6 +11,9 @@ export type MetricSeriesPoint = {
 };
 /** What a graph draws for a day: its value, or the part of it that is known. Null when nothing is. */
 export const drawnValue = (p: MetricSeriesPoint | undefined) => p?.value ?? p?.knownValue ?? null;
+/** The part of a figure that is known when the whole is not, or null. The server sends 0 when nothing is known: with no day to show for it, that is not a figure. */
+export const knownPart = (m: Pick<Metric, "value" | "knownValue" | "series">) =>
+  m.value !== null || m.knownValue === null || (m.knownValue === 0 && !(m.series?.current ?? []).some((p) => drawnValue(p) !== null)) ? null : m.knownValue;
 /** The day is drawn, and is not complete: the graph marks it. */
 export const isPartDay = (p: MetricSeriesPoint | undefined) => !!p && drawnValue(p) !== null && (p.value === null || !!p.incomplete);
 export type MetricSeries = { current: MetricSeriesPoint[]; /** Same length as `current`; point i is the same offset into the previous period. */ previous: MetricSeriesPoint[] };

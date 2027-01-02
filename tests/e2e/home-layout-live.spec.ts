@@ -53,6 +53,14 @@ test("real data uses the same Home layout, in the store's currency, with the ser
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test("a net profit nothing is known of is a dash over an empty graph, never 0", async ({ page }) => {
+  await open(page, { ...metrics, netProfit: metric(null, { knownValue: 0, series: series(() => null) }) }, { [`GET ${scope}/business-performance/money`]: { json: { ...money({ buckets: [] }), metrics: { ...metrics, netProfit: metric(null, { knownValue: 0, series: series(() => null) }) } } } });
+  const panel = page.getByTestId("hero-panel");
+  await expect(panel.locator(".mx-emptychart")).toBeVisible();
+  await expect(panel).not.toContainText(/USD 0/);
+  await expect(page.getByRole("tab", { name: /^Net profit/ })).not.toContainText(/USD 0/);
+});
+
 test("an unknown net profit is Unknown at the top of the split, never 0 kept", async ({ page }) => {
   await open(page, { ...metrics, netProfit: metric(null) });
   const split = page.getByTestId("money-split");

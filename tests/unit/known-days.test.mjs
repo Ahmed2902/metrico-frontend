@@ -46,3 +46,14 @@ test('what is missing is named line by line, and a channel that is not connected
   assert.deepEqual(gapsOf('netProfit', statement()).items, []);
   assert.equal(gapsOf('netProfit', statement({ revenue: { ...statement().revenue, netRevenue: line(null, 50) } })).onlyCosts, false);
 });
+
+test('a known part of 0 with no day behind it is no figure, and a real one is', () => {
+  const { knownPart } = load('src/shared/design-system/kit/metric.ts');
+  const m = (knownValue, values, value = null) => ({ value, knownValue, series: { current: values.map((v) => ({ date: 'd', value: null, ...(v === null ? {} : { knownValue: v }) })), previous: [] } });
+  assert.deepEqual([knownPart(m(0, [null, null])), knownPart(m(0, [5, -5])), knownPart(m(12, [null])), knownPart(m(null, [3])), knownPart(m(3, [3], 9))], [null, 0, 12, null, null]);
+});
+
+test('a server that lists what is missing is believed, also for a code without a place to fix it', () => {
+  const gaps = gapsOf('codCollected', undefined, [{ code: 'COURIER_AMOUNT', count: 1, fixPath: null }]);
+  assert.deepEqual(gaps.items.map((i) => [i.text, i.fix]), [['The courier gave no cash amount for 1 parcel.', null]]);
+});

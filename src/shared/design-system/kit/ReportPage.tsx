@@ -55,7 +55,7 @@ export function MonthPairCard({ title, testId, points, labelA, labelB, colorB = 
   return (
     <Card title={title} money>
       <div className="mx-chart-keys" data-testid={testId}>
-        <AreaPairChart points={points} labelA={labelA} labelB={labelB} colorB={colorB} format={format} ariaLabel={`${labelA} and ${labelB}, by month`} />
+        <AreaPairChart lowerBound={false} points={points} labelA={labelA} labelB={labelB} colorB={colorB} format={format} ariaLabel={`${labelA} and ${labelB}, by month`} />
         <p className="mx-note">{side(labelA, a, "var(--mx-chart-1)")}{side(labelB, b, colorB)}{missing.length ? <span>{missing.join(" and ")} is not fully known in any of these months.</span> : points.some((p) => p.atLeast?.a || p.atLeast?.b) ? <span>Some months are not fully known. Only the known part is drawn.</span> : a < points.length || b < points.length ? <span>A month that is not fully known is left out of its line.</span> : null}</p>
       </div>
     </Card>

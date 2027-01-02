@@ -62,6 +62,7 @@ const MISSING: Record<string, { text: (n: number | null) => string; short: strin
   ADS_BEFORE_FIRST_READ: { text: () => "Ad spend of the first days was never read by Metrico.", short: "ad spend", fix: "", path: null },
   ADS_NOT_AVAILABLE: { text: () => "Your plan needs you to choose an ad channel first.", short: "ad spend", fix: "Open your plan", path: "/app/settings?tab=billing" },
   ADS_OTHER_CURRENCY: { text: (n) => `${many(n, "ad account is", "ad accounts are", "Some ad accounts are")} in another currency, and some days have no exchange rate.`, short: "ad spend", fix: "Check your ad accounts", path: "/app/integrations" },
+  COURIER_AMOUNT: { text: (n) => `The courier gave no cash amount for ${many(n, "parcel", "parcels", "some parcels")}.`, short: "courier amounts", fix: "", path: null },
   TOO_MANY_ORDERS: { text: () => "This month has more orders than Metrico can add up at once, so no line from your orders is shown.", short: "your orders", fix: "", path: null },
 };
 /** The ad codes can come once per channel. The server's path says which one. */

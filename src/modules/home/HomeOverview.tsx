@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { Card, EmptyState, LoadingState, PerformanceChart, UnknownValue } from "@/shared/design-system";
 import {
-  ChangeChip, CollapsibleSection, CompareChart, EmptyChart, GaugeCard, HeroTabStrip, IncompleteNote, MetricCard, MetricGrid, RankedList, TabbedCard, drawnValue, isPartDay, isUnknown, type Metric, type HeroItem,
+  ChangeChip, CollapsibleSection, CompareChart, EmptyChart, GaugeCard, HeroTabStrip, IncompleteNote, MetricCard, MetricGrid, RankedList, TabbedCard, drawnValue, isPartDay, isUnknown, knownPart, type Metric, type HeroItem,
 } from "@/shared/design-system/kit";
 import { LAST_YEAR, useComparedTo } from "@/shared/design-system/kit/comparison";
 import { moneyAllowed } from "@/shared/lib/money-access";
@@ -98,7 +98,7 @@ const ICON = {
 };
 
 /** The figure of the statement behind each headline number, to say what it lacks. */
-const HERO_KEY: Record<string, string> = { profit: "netProfit", roas: "roasOnDelivered", "per-order": "profitPerOrder" };
+const HERO_KEY: Record<string, string> = { profit: "netProfit", roas: "roasOnDelivered", "per-order": "profitPerOrder", cod: "codCollected" };
 /** A daily series with nothing known in it, or nothing but zeros for a period whose total is zero or unknown, is no data: it is not drawn as a flat line at 0. */
 function hasNoSeriesData(metric: { value: number | null; series: Metric["series"] }) {
   const known = (metric.series?.current ?? []).filter((p) => drawnValue(p) !== null);
@@ -137,7 +137,7 @@ export function HomeOverview({ data, fmt, courier, compare, timeZone, link, live
   // A day that is not fully known is drawn with its known part and marked; a day nothing is known of is a gap.
   const valuesOf = (metric: Metric | undefined, all: number[]) => (metric?.series?.current.length === all.length ? metric.series.current.map(drawnValue) : all);
   const partOf = (metric: Metric | undefined) => (metric?.series?.current.length === daily.length ? metric.series.current.map(isPartDay) : undefined);
-  const headline = (metric: Metric | undefined) => (!metric ? undefined : !isUnknown(metric) ? fmt(metric.value as number) : metric.knownValue !== null ? fmt(metric.knownValue) : "—");
+  const headline = (metric: Metric | undefined) => (!metric ? undefined : !isUnknown(metric) ? fmt(metric.value as number) : knownPart(metric) !== null ? fmt(knownPart(metric)!) : "—");
   const noSeries = { current: daily.map((d) => ({ date: d.date, value: null })), previous: [] };
   /** What a figure lacks, in one list. A channel that stopped is said in the server's words, which name the day. */
   const missingOf = (key: string, metric: Metric | undefined) => {
@@ -175,12 +175,12 @@ export function HomeOverview({ data, fmt, courier, compare, timeZone, link, live
             <div className="mx-home-hero-chart" data-testid="hero-panel" data-metric={item.id}>
               <div className="mx-home-hero-head">
                 <span className="mx-perf-title">{item.label}</span>
-                {isUnknown(item.metric) ? (item.metric.knownValue !== null ? <span className="mx-metric-line"><strong className="mx-home-hero-big">{item.format(item.metric.knownValue)}</strong><span className="mx-change" data-tone="flat">Not complete</span></span> : null) : <span className="mx-metric-line"><strong className="mx-home-hero-big">{item.format(item.metric.value as number)}</strong><ChangeChip metric={item.metric} format={item.format} />{item.metric.share !== null ? <span className="mx-metric-sub" data-testid="hero-share">{pct1(item.metric.share)} of net sales</span> : null}</span>}
+                {isUnknown(item.metric) ? (knownPart(item.metric) !== null ? <span className="mx-metric-line"><strong className="mx-home-hero-big">{item.format(knownPart(item.metric)!)}</strong><span className="mx-change" data-tone="flat">Not complete</span></span> : null) : <span className="mx-metric-line"><strong className="mx-home-hero-big">{item.format(item.metric.value as number)}</strong><ChangeChip metric={item.metric} format={item.format} />{item.metric.share !== null ? <span className="mx-metric-sub" data-testid="hero-share">{pct1(item.metric.share)} of net sales</span> : null}</span>}
               </div>
               <CompareChart series={item.metric.series && !hasNoSeriesData(item.metric) ? item.metric.series : noSeries} format={item.format} height={300} ariaLabel={`${item.label}, by day, against ${against}`}
                 emptyText={m.orders?.value === 0 ? "Nothing was ordered on these dates. Older orders are not lost." : item.id === "roas" ? "ROAS on delivered orders needs revenue counted on delivery and some ad spend." : item.id === "rto" ? "Some returned parcels have no amount yet, or none has finished in these dates, so the total is not known." : item.id === "cod" ? "There are no daily figures for cash collected yet." : undefined}
                 emptyAction={m.orders?.value === 0 ? <Link className="mx-card-link" href={link("/app/overview?days=90")} data-testid="widen-range">Show the last 90 days</Link> : undefined} />
-              {HERO_KEY[item.id] ? (() => { const gaps = missingOf(HERO_KEY[item.id]!, item.metric); return <IncompleteNote items={gaps.items} links={live} effect={gaps.onlyCosts && item.id !== "roas" ? `Some costs are not in it, so the real ${item.label.toLowerCase()} is lower.` : null} />; })() : null}
+              {HERO_KEY[item.id] ? (() => { const gaps = missingOf(HERO_KEY[item.id]!, item.metric); return <IncompleteNote items={gaps.items} links={live} effect={gaps.onlyCosts && (item.id === "profit" || item.id === "per-order") ? `Some costs are not in it, so the real ${item.label.toLowerCase()} is lower.` : null} />; })() : null}
               {item.id === "profit" && data.adFreshness ? [data.adFreshness.note, ...(isUnknown(item.metric) ? [] : data.adFreshness.warnings)].filter(Boolean).map((text) => <p key={text} className="mx-note" style={{ margin: 0 }} data-testid="hero-ad-spend">{text}</p>) : null}
               {item.id === "roas" ? <Breakdown rows={heroBreakdown("roas", m)} format={fmt} formatOf={{ roasOnDelivered: x2 }} />
                 : item.id === "per-order" ? <Breakdown rows={heroBreakdown("profitPerOrder", m)} format={fmt} formatOf={{ orders: n0 }} />

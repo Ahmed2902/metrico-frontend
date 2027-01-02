@@ -6,7 +6,7 @@ import { ConnectCourierPrompt, UnknownValue } from "../ValueStates";
 import { moneyAllowed } from "@/shared/lib/money-access";
 import { EmptyChart } from "./EmptyChart";
 import { ChangeChip } from "./ChangeChip";
-import { isUnknown, type Formatter, type Metric } from "./metric";
+import { isUnknown, knownPart, type Formatter, type Metric } from "./metric";
 import { useUrlChoice } from "./useUrlChoice";
 
 export type HeroItem = { id: string; label: string; metric: Metric; format: Formatter; /** Only exists with a courier. Without one the slot and its panel say so instead of disappearing. */ courierOnly?: boolean; /** A money number: roles that may not see money get one plain state, with no change and no chart. */ money?: boolean };
@@ -35,8 +35,8 @@ export function HeroTabStrip({ items: all, param = "metric", ariaLabel, courierC
             <span className="mx-hero-label">{item.label}</span>
             {item.money && !moneyAllowed() ? <span className="mx-hero-value" data-restricted="true"><RestrictedValue /></span> : item.courierOnly && !courierConnected ? <span className="mx-hero-value mx-hero-courier" data-value-state="connect-courier">Connect a courier to see this</span> : (
               <>
-                <span className="mx-hero-value">{!isUnknown(item.metric) ? item.format(item.metric.value as number) : item.metric.knownValue !== null ? item.format(item.metric.knownValue) : <UnknownValue />}</span>
-                {isUnknown(item.metric) ? (item.metric.knownValue !== null ? <span className="mx-change" data-tone="flat">Not complete</span> : null) : <ChangeChip metric={item.metric} format={item.format} />}
+                <span className="mx-hero-value">{!isUnknown(item.metric) ? item.format(item.metric.value as number) : knownPart(item.metric) !== null ? item.format(knownPart(item.metric)!) : <UnknownValue />}</span>
+                {isUnknown(item.metric) ? (knownPart(item.metric) !== null ? <span className="mx-change" data-tone="flat">Not complete</span> : null) : <ChangeChip metric={item.metric} format={item.format} />}
               </>
             )}
           </button>
