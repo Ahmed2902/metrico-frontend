@@ -49,7 +49,7 @@ test("shipments waiting for an order are listed with why, newest first, and no v
   await expect(a1).toContainText("BST-a1");
   await expect(a1).toContainText("Out for delivery");
   await expect(a1).toContainText("Reference 1042. No Shopify order has this reference yet");
-  await expect(box.locator('[data-shipment="a2"]')).toContainText("No reference. The courier sent no order reference");
+  await expect(box.locator('[data-shipment="a2"]')).toContainText("No reference. The courier sent no order number, and no order has this tracking number.");
   await expect(box).not.toContainText(/EGP|price|cash/i);
 });
 
@@ -197,4 +197,65 @@ test("the shipment's link history names the person; an automatic link says Autom
   await expect(history.getByRole("row", { name: /Wrong order/ })).toContainText("A team member");
   await expect(history.getByRole("row", { name: /Automatic exact match/ })).toContainText("Automatic");
   await expect(history).not.toContainText(/User [0-9a-f]{8}/);
+});
+
+const suggestion = (orderId: string, orderName: string, over: Record<string, unknown> = {}) => ({ orderId, orderName, orderedAt: "2026-12-01T10:00:00.000Z", strength: "LIKELY", reasons: ["SAME_CASH", "SAME_REGION", "CLOSE_DATE"], ...over });
+const waiting = (id: string, suggestions: unknown[]) => item(id, { merchantReference: null, waitingBecause: "NO_REFERENCE", codAmount: 570, currencyCode: "EGP", destinationCity: "Cairo", createdAtCourier: "2026-12-02T10:00:00.000Z", suggestions });
+function suggesting(opts: { role?: string; unmatched: unknown[]; result?: string; status?: number }) {
+  const a = api({ ...opts, total: opts.unmatched.length });
+  for (const [path, done] of [["confirm", "LINKED"], ["refuse", "REFUSED"]] as const)
+    a.routes[`POST ${scope}/shipments/suggestions/${path}`] = (r) => {
+      const body = r.postDataJSON() as { items: object[] };
+      a.calls.push({ method: "POST", path: `/suggestions/${path}`, body });
+      return opts.status ? { status: opts.status, json: { message: "no", code: "X" } } : { json: { items: body.items.map((i, n) => ({ ...i, result: n === 0 ? (opts.result ?? done) : done })) } };
+    };
+  return a;
+}
+
+test("an order that looks right is flagged with why, and links only when a person confirms it", async ({ page }) => {
+  const a = suggesting({ unmatched: [waiting("a1", [suggestion(O1, "#1042")])] });
+  await open(page, a);
+  const row = page.getByTestId("unmatched-shipments").locator('[data-shipment="a1"]');
+  await expect(row.getByTestId("unmatched-facts-a1")).toContainText(/Made Dec 2, 2026 · to Cairo · .*570.* to collect/);
+  await expect(row).toContainText("Likely match");
+  await expect(row).toContainText("Same cash amount, same governorate and sent soon after the order.");
+  expect(a.writes()).toHaveLength(0);
+  await row.getByRole("button", { name: "Link BST-a1 to #1042" }).click();
+  await expect(page.getByTestId("unmatched-message")).toHaveText("BST-a1: Linked to #1042.");
+  expect(a.writes()).toEqual([{ method: "POST", path: "/suggestions/confirm", body: { items: [{ shipmentId: "a1", orderId: O1 }] } }]);
+  await expect(page.getByTestId("unmatched-shipments").locator("li[data-shipment]")).toHaveCount(0);
+});
+
+test("not this order takes the suggestion away and keeps the shipment waiting", async ({ page }) => {
+  const a = suggesting({ unmatched: [waiting("a1", [suggestion(O1, "#1042", { strength: "POSSIBLE" }), suggestion(O2, "#1043", { strength: "POSSIBLE" })])] });
+  await open(page, a);
+  const row = page.getByTestId("unmatched-shipments").locator('[data-shipment="a1"]');
+  await expect(row.getByText("Possible match")).toHaveCount(2);
+  await row.getByRole("button", { name: "#1042 is not the order of BST-a1" }).click();
+  await expect(row.locator("[data-suggestion]")).toHaveCount(1);
+  await expect(row.locator(`[data-suggestion="${O2}"]`)).toBeVisible();
+  expect(a.writes()).toEqual([{ method: "POST", path: "/suggestions/refuse", body: { items: [{ shipmentId: "a1", orderId: O1 }] } }]);
+});
+
+test("all likely matches link together; possible ones, and one that changed meanwhile, stay", async ({ page }) => {
+  const a = suggesting({ unmatched: [waiting("a1", [suggestion(O1, "#1042")]), waiting("a2", [suggestion(O2, "#1043")]), waiting("a3", [suggestion("33333333-3333-4333-8333-333333333333", "#1044", { strength: "POSSIBLE" })])], result: "CHANGED" });
+  await open(page, a);
+  await page.getByRole("button", { name: "Link all 2 likely matches" }).click();
+  await expect(page.getByTestId("suggestion-error")).toContainText("One shipment changed meanwhile and was not linked.");
+  const box = page.getByTestId("unmatched-shipments");
+  await expect(box.locator('[data-shipment="a2"]')).toHaveCount(0);
+  await expect(box.locator('[data-shipment="a1"]')).toBeVisible();
+  await expect(box.locator('[data-shipment="a3"]')).toBeVisible();
+  expect(a.writes()[0]!.body).toEqual({ items: [{ shipmentId: "a1", orderId: O1 }, { shipmentId: "a2", orderId: O2 }] });
+});
+
+test("an analyst sees the flag without buttons, and a refused write keeps the row", async ({ page }) => {
+  await open(page, suggesting({ role: "ANALYST", unmatched: [waiting("a1", [suggestion(O1, "#1042")])] }));
+  const row = page.getByTestId("unmatched-shipments").locator('[data-shipment="a1"]');
+  await expect(row).toContainText("Likely match");
+  await expect(row.locator("[data-suggestion]").getByRole("button")).toHaveCount(0);
+  await open(page, suggesting({ status: 429, unmatched: [waiting("a1", [suggestion(O1, "#1042")])] }));
+  await row.getByRole("button", { name: "Link BST-a1 to #1042" }).click();
+  await expect(page.getByTestId("suggestion-error")).toContainText("Too many link changes this hour");
+  await expect(row).toBeVisible();
 });

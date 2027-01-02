@@ -1,12 +1,15 @@
 /* Words and checks for linking courier shipments to orders. Pure functions. */
 
 const WAITING: Record<string, string> = {
-  LINK: "Exactly one order has this reference, so it should link on its own shortly.",
-  NO_REFERENCE: "The courier sent no order reference, so Metrico cannot match it.",
+  LINK: "Exactly one order matches, so it should link on its own shortly.",
+  NO_REFERENCE: "The courier sent no order number, and no order has this tracking number.",
   NO_ORDER: "No Shopify order has this reference yet. If the order is still syncing it will link on its own; otherwise link it by hand.",
-  AMBIGUOUS_ORDER: "More than one order has this reference, so Metrico will not guess.",
-  AMBIGUOUS_SHIPMENT: "More than one shipment carries this reference, so Metrico will not guess.",
+  AMBIGUOUS_ORDER: "More than one order has this reference or tracking number, so Metrico will not guess.",
+  AMBIGUOUS_SHIPMENT: "More than one shipment carries this reference or tracking number, so Metrico will not guess.",
   MANUAL_HISTORY: "A person changed this shipment's link, so it stays as it is until a person links it.",
+  CONFLICT: "Its order number points to one order and its tracking number to another, so Metrico will not guess.",
+  PARCEL_OLDER_THAN_ORDER: "The order with this number was placed after this shipment was made, so it is not its order.",
+  REJECTED: "A person said it does not belong to the order that matches it.",
   ALREADY_LINKED: "It is already linked. Reload the list.",
   RACE: "It changed while being matched. Reload the list.",
   NOT_FOUND: "It could not be found.",
@@ -52,3 +55,26 @@ export function waitingCount(total: number | undefined | null, shown: number): s
 
 /** What a shipment is called in a list. */
 export const shipmentName = (s: { trackingNumber: string | null; merchantReference: string | null; providerShipmentId?: string; id: string }) => s.trackingNumber ?? s.merchantReference ?? s.providerShipmentId ?? s.id.slice(0, 8);
+
+const REASONS: Record<string, string> = {
+  ORDER_NUMBER_IN_NOTE: "the order number is written on the shipment",
+  SAME_CASH: "same cash amount",
+  SAME_REGION: "same governorate",
+  SAME_AREA: "same area",
+  SAME_ITEMS: "same number of items",
+  CLOSE_DATE: "sent soon after the order",
+};
+/** Why an order is suggested, as one sentence. A reason this app does not know is left out. */
+export function suggestionReasons(reasons: string[]): string {
+  const known = reasons.flatMap((r) => (REASONS[r] ? [REASONS[r]] : []));
+  if (known.length === 0) return "";
+  const text = known.length === 1 ? known[0]! : `${known.slice(0, -1).join(", ")} and ${known[known.length - 1]}`;
+  return `${text[0]!.toUpperCase()}${text.slice(1)}.`;
+}
+
+type WithSuggestions = { id: string; suggestions?: Array<{ orderId: string; orderName: string; strength: string }> };
+/** The likely matches that can be confirmed together: one order for each shipment, and no order twice. */
+export function likelyMatches(items: WithSuggestions[]) {
+  const likely = items.flatMap((i) => (i.suggestions ?? []).filter((s) => s.strength === "LIKELY").slice(0, 1).map((s) => ({ shipmentId: i.id, orderId: s.orderId })));
+  return likely.filter((a) => likely.filter((b) => b.orderId === a.orderId).length === 1);
+}

@@ -102,7 +102,7 @@ export function LiveShipmentPanel({ storeId, shipmentId, timeZone, onOpenOrder, 
         {(named ?? d.linkHistory).length === 0 ? <p className="mx-note" style={{ margin: 0 }}>It has not been linked or unlinked.</p> : (
           <DataTable caption="Shipment link history" rows={named ?? d.linkHistory} rowKey={(l) => l.id} columns={[
             { key: "w", header: "When", render: (l) => at(l.createdAt) },
-            { key: "a", header: "What", render: (l) => (l.action === "LINKED" ? "Linked to an order" : "Unlinked") },
+            { key: "a", header: "What", render: (l) => (l.action === "LINKED" ? "Linked to an order" : l.action === "REJECTED" ? "Said it is not that order" : "Unlinked") },
             { key: "m", header: "How", render: (l) => (l.method === "MANUAL" ? "By a person" : "Automatic exact match") },
             { key: "b", header: "By", render: (l) => (l.actorUserId ? actorText(l as { actorUserId: string | null; actorName?: string | null }) : <span className="mx-note">Automatic</span>) },
             { key: "r", header: "Reason", render: (l) => l.reason ?? <span className="mx-note">None given</span> },
