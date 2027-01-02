@@ -9,7 +9,6 @@ import { DEMO_READ_ONLY_TEXT } from "@/shared/lib/demo-guard";
 import { formatStoreDate, storeToday } from "@/shared/lib/store-time";
 import { getBuyingPlan, getPurchases, getSuppliers, type BuyingPlan as Plan, type PlanItem, type PlanSupplier, type Purchase, type PurchaseList, type SupplierTerms } from "../buying-plan.api";
 import { money, COVER_CHOICES, NO_SUPPLIER, blankDraft, draftFromGroup, draftFromPurchase, itemBadge, itemName, laterItems, knownCostText, planChoices, splitItems, termsSentence, whenText, type PurchaseDraft } from "../buying-plan.model";
-import { useProductImage } from "../ProductMediaProvider";
 import { CostsForm } from "./CostsForm";
 import { PaymentsForm } from "./PaymentsForm";
 import { PurchaseForm } from "./PurchaseForm";
@@ -197,7 +196,6 @@ function ItemTable({ items, currency, today, caption, calm = false }: { items: P
 }
 
 function ItemRow({ item: i, currency, today }: { item: PlanItem; currency: string; today: string }) {
-  const src = useProductImage(i.productId);
   const s = itemBadge(i);
   const date = (d: string | null) => (d ? <>{day(d)}<small>{whenText(d, today)}</small></> : "—");
   const cells: React.ReactNode[] = [
@@ -211,7 +209,7 @@ function ItemRow({ item: i, currency, today }: { item: PlanItem; currency: strin
     <tr role="row" data-status={i.status} data-testid={`plan-item-${i.variantId}`}>
       <td role="cell">
         <div className="mx-buy-item">
-          <ProductImage productId={i.productId} title={i.productTitle} src={src} size="md" />
+          <ProductImage productId={i.productId} title={i.productTitle} size="md" />
           <div><strong>{itemName(i)}</strong> <Badge tone={s.tone}>{s.text}</Badge>{i.sku ? <small>SKU {i.sku}</small> : null}<span className="mx-note">{i.reason}</span></div>
         </div>
       </td>

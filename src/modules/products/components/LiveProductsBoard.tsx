@@ -57,7 +57,7 @@ export function LiveProductsExplorer({ storeId, currency, onOpen }: { storeId: s
   const dash = (why: string) => <span className="mx-note" title={why} data-testid="no-sales-dash">—</span>;
   const unknown = (why?: string) => <UnknownValue title={why} />;
   const columns: Column<ProductListItem>[] = [
-    { key: "t", header: "Product", render: (i) => <button type="button" className="mx-link-button" aria-label={`Open ${i.product.title}`} onClick={() => onOpen(i.product.id)}><ProductCell productId={i.product.id} title={i.product.title} src={i.product.imageUrl ?? null} /></button> },
+    { key: "t", header: "Product", render: (i) => <button type="button" className="mx-link-button" aria-label={`Open ${i.product.title}`} onClick={() => onOpen(i.product.id)}><ProductCell productId={i.product.id} title={i.product.title} src={i.product.imageUrl} /></button> },
     { key: "u", header: "Units", align: "end", render: (i) => <>{n0(i.current.soldUnits)}<DeliveryUnits delivery={i.current.delivery} /></> },
     { key: "n", header: "Net revenue", align: "end", render: (i) => (i.current.netProductRevenue === null ? <UnknownFigure {...whyOf(i, "netProductRevenue")} /> : money(i.current.netProductRevenue)) },
     { key: "c", header: "COGS", align: "end", render: (i) => (i.current.cogs === null ? <UnknownFigure {...whyOf(i, "cogs")} note={false} fallback={NEEDS_COST} /> : money(i.current.cogs)) },

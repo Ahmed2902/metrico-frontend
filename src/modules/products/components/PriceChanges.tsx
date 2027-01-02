@@ -10,7 +10,6 @@ import { can } from "@/modules/team/roles";
 import { useCanViewMoney } from "@/shared/components/MoneyGate";
 import { useSharedFilters } from "@/shared/filters/useSharedFilters";
 import { formatStoreDate } from "@/shared/lib/store-time";
-import { useProductImage } from "../ProductMediaProvider";
 import { getPriceChanges, type PriceChange, type PriceChanges as Data } from "../price-changes.api";
 import { PRICE_PERIODS, VERDICT, amount, compareRows, pageBack, profitBars, profitChip, signedAmount, signedPercent, totalLabel } from "../price-changes.model";
 import "./price-changes.css";
@@ -82,7 +81,6 @@ export function PriceChanges({ storeId, productId, demo = false, onOpen }: { sto
 
 function Entry({ c, currency, day, onOpen }: { c: PriceChange; currency: string; day: (d: string) => string; onOpen?: (id: string) => void }) {
   const { store } = useSession();
-  const image = useProductImage(c.productId);
   // The date of the change carries the year.
   const short = (d: string) => formatStoreDate(d, "UTC", { month: "short", day: "numeric" }).replace(" ", "\u00a0");
   const verdict = VERDICT[c.verdict];
@@ -93,7 +91,7 @@ function Entry({ c, currency, day, onOpen }: { c: PriceChange; currency: string;
   return (
     <li data-verdict={c.verdict} data-testid="price-change">
       <div className="mx-price-head">
-        <ProductImage productId={c.productId} title={c.productTitle} src={image} size="md" />
+        <ProductImage productId={c.productId} title={c.productTitle} size="md" />
         <div>
           <h3>{onOpen ? <button type="button" className="mx-link-button" onClick={() => onOpen(c.productId)}>{c.productTitle}</button> : c.productTitle}</h3>
           <span className="mx-note">{c.variantTitle ? `${c.variantTitle} · ` : ""}{day(c.changedOn)}{c.source === "ORDERS" ? " · Found from past orders" : ""}</span>

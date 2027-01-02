@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChannelChip, ChannelMark, Drawer, EmptyState, KpiTile, LoadingState } from "@/shared/design-system";
+import { AdPicture } from "./AdPicture";
 import { ProductImage } from "@/shared/design-system";
 import { getTopCreatives, CREATIVE_PROVIDERS, type CreativeProvider, type TopCreative, type TopCreativesResponse } from "../creatives.api";
 import { PROVIDER_CHANNEL, PROVIDER_LABEL, WEEK_OPTIONS, costPerPurchaseText, ctrText, fatigueChanges, fatigueReason, frequencyText, isShopifyBacked, money, picture, showFatigueTag } from "../creatives.model";
@@ -92,15 +93,11 @@ export function LiveTopCreatives({ storeId, currency, timeZone, full = false, on
 
 function Picture({ c, size }: { c: TopCreative; size: "card" | "detail" }) {
   const url = picture(c);
-  const [broken, setBroken] = useState(false);
   const label = c.creative?.title ?? c.name;
   return (
-    <span className={`mx-creative-thumb mx-creative-thumb-${size === "detail" ? "lg" : "md"}`} data-creative={c.name} data-has-image={Boolean(url && !broken)}>
+    <span className={`mx-creative-thumb mx-creative-thumb-${size === "detail" ? "lg" : "md"}`} data-creative={c.name} data-has-image={Boolean(url)}>
       <span className="mx-creative-art">
-        {url && !broken
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img className="mx-pimg mx-pimg-fill mx-pimg-square" src={url} alt={`Preview of the ad “${label}”`} loading="lazy" onError={() => setBroken(true)} />
-          : <ProductImage productId={null} title={`No preview for the ad “${label}”`} size="fill" rounded={false} />}
+        <AdPicture className="mx-pimg mx-pimg-fill mx-pimg-square" src={url} names={[c.creative?.title, c.name]} alt={`Preview of the ad “${label}”`} fallback={<ProductImage productId={null} title={`No preview for the ad “${label}”`} size="fill" rounded={false} />} />
       </span>
       <span className="mx-creative-chip"><ChannelMark channel={PROVIDER_CHANNEL[c.provider]} size={18} /></span>
       {c.creative?.hasVideo ? <span className="mx-creative-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span> : null}

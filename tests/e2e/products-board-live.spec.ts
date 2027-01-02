@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { setupApproved } from "./helpers/approved-fixture";
 import { goLive } from "./helpers/live";
+import { servePictures } from "./helpers/pictures";
 
 /* AHM-310 and AHM-309 on real data: the Products explorer with filter chips, return rate, break-even ROAS and stock, and the discounts card. */
 const scope = "/v1/stores/store_test_1";
@@ -34,6 +35,7 @@ const perf = { range: { from: "2026-11-09", to: "2026-12-06", timezone: "UTC" },
 
 async function open(page: Page, extra: Record<string, unknown> = {}) {
   const filters: (string | null)[] = [];
+  await servePictures(page, "cdn.example.com");
   await setupApproved(page, {
     [`GET ${scope}/costs/returns/products`]: { json: perf },
     [`GET ${scope}/analytics/products/leaderboard`]: (r: Request) => { const f = new URL(r.url()).searchParams.get("filter"); filters.push(f); return { json: listFor(f) }; },

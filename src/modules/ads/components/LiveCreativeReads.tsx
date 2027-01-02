@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChannelChip, DataTable, Drawer, EmptyState, ProductImage, type Column, LoadingState, UnknownValue } from "@/shared/design-system";
+import { AdPicture } from "./AdPicture";
 import { getCreativeReads, type CreativeRead, type CreativeReads } from "../creative-reads.api";
 import { CHECKPOINT_NOTE, EVIDENCE_LABEL, EVIDENCE_TONE, ageText, creativeName, creditedText, curveRows, fatigueHint, largestDropText, rateText, secondsText, videoSummary, weekRows } from "../creative-reads.model";
 import { PROVIDER_CHANNEL, PROVIDER_LABEL } from "../creatives.model";
@@ -30,7 +31,7 @@ export function LiveCreativeReads({ storeId, currency }: { storeId: string; curr
   if (hidden) return null;
 
   const cols: Column<CreativeRead>[] = [
-    { key: "n", header: "Creative", render: (c) => <span className="mx-pcell"><ProductImage productId={c.productId ?? c.creativeId} title={creativeName(c)} src={picture(c) ?? undefined} size="sm" /><span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => setOpen(c)} data-testid={`read-${c.creativeId}`}>{creativeName(c)}</button><span className="mx-pcell-sub">{c.media === "VIDEO" ? "Video" : "Image"}{ageText(c.ageDays) ? ` · ${ageText(c.ageDays)}` : ""}</span></span></span> },
+    { key: "n", header: "Creative", render: (c) => <span className="mx-pcell"><AdPicture className="mx-pimg mx-pimg-sm" src={picture(c)} names={[c.title, c.name]} alt={creativeName(c)} fallback={<ProductImage productId={null} title={creativeName(c)} size="sm" />} /><span className="mx-pcell-text"><button type="button" className="mx-link-button" onClick={() => setOpen(c)} data-testid={`read-${c.creativeId}`}>{creativeName(c)}</button><span className="mx-pcell-sub">{c.media === "VIDEO" ? "Video" : "Image"}{ageText(c.ageDays) ? ` · ${ageText(c.ageDays)}` : ""}</span></span></span> },
     { key: "p", header: "Platform", render: (c) => <ChannelChip channel={PROVIDER_CHANNEL[c.provider]}>{PROVIDER_LABEL[c.provider]}</ChannelChip> },
     { key: "s", header: "Spend this week", align: "end", render: (c) => <span>{money(c.current.spend, c.currency ?? currency)}{c.current.spendShare !== null ? <span className="mx-note"> · {percent(c.current.spendShare)} of the platform&apos;s creative spend{c.currency && c.currency !== currency ? ` in ${c.currency}` : ""}</span> : null}</span> },
     { key: "h", header: "Hook rate", align: "end", render: (c) => (c.video ? (c.video.state === "KNOWN" && c.video.hookRate !== null ? rateText(c.video.hookRate) : unknown(c.video.reason)) : <span className="mx-note">n/a</span>) },

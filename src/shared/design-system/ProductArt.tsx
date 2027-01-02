@@ -1,11 +1,12 @@
-import { useId, type ReactNode } from "react";
+"use client";
 
-/* Product pictures for the demo store. Real stores pass `src` (the Shopify image URL); demo products draw a
-   flat illustration so a product is never shown as plain text. Used everywhere a product appears (AHM UI polish). */
+import { useId, useState, type ReactNode } from "react";
+import { useDemoPhoto, useProductImage } from "./product-media";
+
+/* Product pictures, used everywhere a product appears. The drawings are for the design story page. */
 
 type Art = { bg: [string, string]; draw: () => ReactNode };
 
-const W = "#ffffff";
 const shirt = (fill: string, trim: string, extra?: ReactNode) => (
   <>
     <path d="M40 26 L52 22 Q60 31 68 22 L80 26 L98 44 L88 54 L82 49 L82 98 L38 98 L38 49 L32 54 L22 44 Z" fill={fill} />
@@ -117,13 +118,17 @@ const FALLBACK: Art = { bg: ["#eceef0", "#dde1e5"], draw: () => (
 
 export type ProductImageSize = "xs" | "sm" | "md" | "lg" | "xl" | "fill";
 
-/** One product picture. Pass `src` for a real Shopify image; demo products draw their illustration. */
-export function ProductImage({ productId, title, src, size = "md", rounded = true }: { productId?: string | null; title: string; src?: string | null; size?: ProductImageSize; rounded?: boolean }) {
+/** One product picture. `src` is the Shopify picture when the caller has it, null when Shopify has none; left out, it is asked for by `productId`. A demo product without one shows the demo
+    picture for its name; a real product without one, or with one that no longer loads, gets the plain box. */
+export function ProductImage({ productId, title, src: given, size = "md", rounded = true }: { productId?: string | null; title: string; src?: string | null; size?: ProductImageSize; rounded?: boolean }) {
   const id = useId().replace(/:/g, "");
+  const asked = useProductImage(given === undefined ? productId : null), demo = useDemoPhoto(title);
+  const [broken, setBroken] = useState<string | null>(null);
+  const src = [given ?? asked, demo].find((url) => url && url !== broken);
   const cls = `mx-pimg mx-pimg-${size}${rounded ? "" : " mx-pimg-square"}`;
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img className={cls} src={src} alt={title} loading="lazy" />;
+    return <img className={cls} src={src} alt={title} loading="lazy" onError={() => setBroken(src)} />;
   }
   const art = (productId && ART[productId]) || FALLBACK;
   return (
@@ -153,13 +158,3 @@ export function ProductCell({ productId, title, sub, size = "sm", src }: { produ
     </span>
   );
 }
-
-export { W as PRODUCT_ART_WHITE };
-
-const DEMO_TITLES: Record<string, string> = {
-  "Linen shirt": "p-linen-shirt", "Canvas tote": "p-canvas-tote", "Wool scarf": "p-wool-scarf", "Denim jacket": "p-denim-jacket",
-  "Leather belt": "p-leather-belt", "Cotton tee": "p-cotton-tee", "Sun hat": "p-sun-hat", "Everyday sneakers": "p-sneakers",
-  "Silk scarf": "p-silk-scarf", "Daily backpack": "p-backpack", "Sock set": "p-socks", "Card wallet": "p-wallet",
-};
-/** For rows that only carry a product title (grouped tables). Real stores should pass the product id or image URL instead. */
-export const demoProductIdFromTitle = (title: string) => DEMO_TITLES[title] ?? null;

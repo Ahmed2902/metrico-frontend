@@ -214,7 +214,7 @@ function VariantPanel({ storeId, variantId, timeZone }: { storeId: string; varia
   return (
     <div className="mx-stack" data-testid="variant-drawer">
       <section aria-label="Variant">
-        <div className="mx-row" style={{ flexWrap: "nowrap", alignItems: "center" }}><ProductImage title={d.product.title} src={d.product.imageUrl ?? null} size="lg" /><h3 className="mx-section-title" style={{ margin: 0 }}>{variantName(d)}</h3></div>
+        <div className="mx-row" style={{ flexWrap: "nowrap", alignItems: "center" }}><ProductImage productId={d.product.id} title={d.product.title} src={d.product.imageUrl} size="lg" /><h3 className="mx-section-title" style={{ margin: 0 }}>{variantName(d)}</h3></div>
         <dl className="mx-finding-meta">
           <Row label="Product">{d.product.title}</Row>
           <Row label="Product status">{d.product.status.toLowerCase()}</Row>
