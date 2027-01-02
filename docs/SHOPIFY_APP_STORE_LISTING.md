@@ -98,7 +98,7 @@ Six desktop screenshots at 1600 × 900 are in `docs/app-store/`. They are the re
 
 | File | Screen | Caption | Alt text |
 | --- | --- | --- | --- |
-| `1-home.png` | Home | See what your store really keeps | Home with net sales, ad spend, orders, and daily net profit beside where each 100 of sales goes |
+| `1-home.png` | Home | See what your store really keeps | Home with net sales, ad spend, orders, and daily net profit beside the share of net sales each cost takes |
 | `2-finance.png` | Finance, Entries | Follow every cost from sales to profit | Finance with net revenue, total costs, net profit and margin, and a chart of where gross sales go |
 | `3-ads.png` | Ads, Creatives (Pro) | Compare your ads side by side | Ads with spend and return for eight creatives, and a table of results as the platforms report them |
 | `4-products.png` | Business, Products | Check stock before you spend more | Products with top sellers, sales from ads, and days of stock left on advertised products |
